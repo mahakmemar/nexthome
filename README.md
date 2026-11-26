@@ -26,6 +26,10 @@ For a manual deployment with the dedicated key, set `DEPLOY_SSH_KEY` and
 `DEPLOY_KNOWN_HOSTS` to their local file paths, then run `bash scripts/deploy.sh`.
 No local database, environment files, or demo seed data is deployed.
 
+Hourly SQLite backups run independently of app deployments and upload to the
+private `theswapcommunity-sqlite-backups` Google Cloud Storage bucket. See
+[backup operations and restore instructions](ops/backup/README.md).
+
 ## Getting Started
 
 First, run the development server:

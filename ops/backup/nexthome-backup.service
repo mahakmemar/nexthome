@@ -1,0 +1,18 @@
+[Unit]
+Description=Back up NextHome SQLite to Google Cloud Storage
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=3600
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock --nonblock /home/ec2-user/nexthome/deploy.lock /usr/bin/docker run --rm --name nexthome-hourly-backup --user 1000:1000 --mount type=volume,source=nexthome_data,target=/database,readonly --mount type=bind,source=/home/ec2-user/nexthome/backup/gcs-service-account.json,target=/run/secrets/gcs.json,readonly --env GOOGLE_APPLICATION_CREDENTIALS=/run/secrets/gcs.json --env GCS_BACKUP_BUCKET=theswapcommunity-sqlite-backups --cap-drop ALL --security-opt no-new-privileges nexthome-backup:1
+TimeoutStartSec=20min
+Restart=on-failure
+RestartSec=5min
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
