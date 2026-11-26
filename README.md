@@ -1,5 +1,31 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Production at theswapcommunity.com
+
+The app runs on the same EC2 server as Rinkside, as the separate `nexthome`
+Docker Compose project under `/home/ec2-user/nexthome`. A dedicated Cloudflare
+tunnel serves `theswapcommunity.com` and `www.theswapcommunity.com`; no host
+ports are published. The tunnel token stays in the server-only `.env.tunnel`.
+
+Every push to `main` runs lint, TypeScript and a production build in GitHub
+Actions, then uploads the committed source and builds a native ARM64 image on
+the server. Deployments are serialized. Prisma migrations run at startup, and
+the new release must pass its database health check before `current` is updated.
+The SQLite database lives in the persistent `nexthome_data` volume. Existing
+databases are backed up before upgrades under `backups/<revision>.db`; startup
+failure restores the previous app image. Schema rollback requires restoring the
+database backup manually.
+
+Actions secrets `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS` hold a dedicated
+deployment key and the server host key. The SSH key is restricted to `upload
+<commit>` and `activate <commit>` commands through `scripts/deploy-gateway.sh`.
+An administrator installs that gateway and `scripts/activate.sh` outside release
+directories; update those server copies when changing deployment behavior.
+
+For a manual deployment with the dedicated key, set `DEPLOY_SSH_KEY` and
+`DEPLOY_KNOWN_HOSTS` to their local file paths, then run `bash scripts/deploy.sh`.
+No local database, environment files, or demo seed data is deployed.
+
 ## Getting Started
 
 First, run the development server:
