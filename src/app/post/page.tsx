@@ -14,10 +14,11 @@ import { PhotosStep } from "@/components/wizard/PhotosStep";
 import { ProhibitedStep } from "@/components/wizard/ProhibitedStep";
 import { PriceStep } from "@/components/wizard/PriceStep";
 import { PublishStep } from "@/components/wizard/PublishStep";
+import { SELECTABLE_CATEGORIES } from "@/lib/types";
 
 const TITLES: Record<(typeof STEPS)[number], string> = {
-  category: "What do you need help with?",
-  subCategory: "What do you need help with?",
+  category: "What are you posting?",
+  subCategory: "What kind of item is it?",
   "time-slots": "Select time slot(s) for pick-up",
   address: "Address",
   "location-details": "Floor and door code",
@@ -28,10 +29,15 @@ const TITLES: Record<(typeof STEPS)[number], string> = {
   publish: "Publish ad",
 };
 
+// SwapCommunity is for giving things away, so there is one category. With only one choice there
+// is nothing to ask: posting starts at "What kind of item is it?" with that category already set.
+const ONLY_CATEGORY = SELECTABLE_CATEGORIES.length === 1 ? SELECTABLE_CATEGORIES[0].key : null;
+const FIRST_STEP_INDEX = ONLY_CATEGORY ? STEPS.indexOf("subCategory") : 0;
+
 export default function PostWizardPage() {
   const router = useRouter();
-  const [stepIndex, setStepIndex] = useState(0);
-  const [data, setData] = useState<WizardData>(INITIAL_WIZARD_DATA);
+  const [stepIndex, setStepIndex] = useState(FIRST_STEP_INDEX);
+  const [data, setData] = useState<WizardData>({ ...INITIAL_WIZARD_DATA, category: ONLY_CATEGORY });
   const [submitting, setSubmitting] = useState(false);
 
   const step = STEPS[stepIndex];
@@ -45,11 +51,11 @@ export default function PostWizardPage() {
   }
 
   function goBack() {
-    if (stepIndex === 0) {
+    if (stepIndex === FIRST_STEP_INDEX) {
       router.push("/");
       return;
     }
-    setStepIndex((i) => Math.max(i - 1, 0));
+    setStepIndex((i) => Math.max(i - 1, FIRST_STEP_INDEX));
   }
 
   async function publish() {
@@ -73,7 +79,7 @@ export default function PostWizardPage() {
     <div className="pb-28">
       <StepHeader
         title={TITLES[step]}
-        onBack={stepIndex > 0 ? goBack : undefined}
+        onBack={stepIndex > FIRST_STEP_INDEX ? goBack : undefined}
         onClose={() => router.push("/")}
       />
 

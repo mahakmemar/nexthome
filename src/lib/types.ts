@@ -8,21 +8,21 @@ export const CATEGORIES = [
   },
   {
     key: "MOVE_DELIVER",
-    selectable: false, // hidden from the "What do you need help with?" picker; set to true to bring it back
+    selectable: false, // hidden from the "What are you posting?" picker; set to true to bring it back
     label: "Move & deliver",
     subTypes: ["Small moves", "Blocket delivery", "From a store", "Pick up lost items"],
     gradient: "from-blue-500 to-blue-900",
   },
   {
     key: "BUY_FOR_ME",
-    selectable: false, // hidden from the "What do you need help with?" picker; set to true to bring it back
+    selectable: false, // hidden from the "What are you posting?" picker; set to true to bring it back
     label: "Buy for me",
     subTypes: ["Grocery run", "Hardware store", "Pharmacy", "Other purchase"],
     gradient: "from-fuchsia-600 to-indigo-900",
   },
   {
     key: "REMOVE_RECYCLE",
-    selectable: true,
+    selectable: false, // hidden from the "What are you posting?" picker: SwapCommunity is for giving things away; set to true to bring it back
     label: "Remove & recycle",
     subTypes: ["Garden waste", "Furniture", "Electronics", "General junk"],
     gradient: "from-emerald-500 to-teal-800",
