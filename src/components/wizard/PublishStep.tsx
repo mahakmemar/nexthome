@@ -26,7 +26,7 @@ export function PublishStep({
 
   return (
     <div className="pb-28">
-      <div className="border-b border-brand-border px-4 py-3 text-xs font-semibold uppercase tracking-wide text-brand-pink">
+      <div className="border-b border-brand-border px-4 py-3 text-sm font-semibold text-brand-pink-dark">
         Drop-off
       </div>
 
@@ -62,7 +62,7 @@ export function PublishStep({
         <button
           onClick={onPublish}
           disabled={!confirmed || submitting}
-          className="w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-white shadow-lg disabled:opacity-40"
+          className="w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-on-cta shadow-lg disabled:opacity-40"
         >
           {submitting ? "PUBLISHING..." : "PUBLISH AD"}
         </button>

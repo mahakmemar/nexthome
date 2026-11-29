@@ -140,7 +140,7 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
 
   return (
     <div className="relative px-4 py-3">
-      <div className="flex items-center gap-2 rounded-[var(--radius-btn)] border border-brand-border bg-neutral-50 px-3 py-2.5">
+      <div className="flex items-center gap-2 rounded-[var(--radius-btn)] border border-brand-border bg-background px-3 py-2.5">
         <MagnifyingGlassIcon className="h-4 w-4 flex-none text-neutral-400" />
         <input
           value={query}

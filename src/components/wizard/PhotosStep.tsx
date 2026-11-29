@@ -83,7 +83,7 @@ export function PhotosStep({
       </p>
       <p
         aria-live="polite"
-        className={`mb-4 text-center text-sm font-medium ${full ? "text-brand-pink" : "text-neutral-700"}`}
+        className={`mb-4 text-center text-sm font-medium ${full ? "text-brand-pink-dark" : "text-neutral-700"}`}
       >
         {value.length}/{MAX_PHOTOS} photos
       </p>

@@ -71,9 +71,7 @@ export default async function AccountPage() {
         <span className="font-semibold text-neutral-800">Your pick-up record: </span>
         <ReputationLine reputation={reputation} />
       </p>
-      <p className="text-sm text-neutral-500">
-        Payment methods and verification aren&apos;t part of this clone yet.
-      </p>
+      
       <LogoutButton />
     </div>
   );

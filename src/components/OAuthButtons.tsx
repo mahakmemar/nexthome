@@ -3,7 +3,7 @@ export function OAuthButtons({ next }: { next?: string }) {
   const query = next ? `?next=${encodeURIComponent(next)}` : "";
   // Plain links, not <Link>: they leave the app for Google/Facebook and must not be prefetched.
   const button =
-    "flex w-full items-center justify-center gap-3 rounded-[var(--radius-btn)] border border-brand-border bg-white py-3 text-sm font-semibold text-neutral-800 hover:bg-neutral-50";
+    "flex w-full items-center gap-3 rounded-[var(--radius-btn)] border border-brand-border bg-white px-4 py-3.5 text-sm font-semibold text-foreground hover:bg-brand-tint/40";
 
   return (
     <div className="mb-6">
@@ -25,7 +25,7 @@ export function OAuthButtons({ next }: { next?: string }) {
           Continue with Facebook
         </a>
       </div>
-      <div className="mt-6 flex items-center gap-3 text-xs text-neutral-400">
+      <div className="mt-6 flex items-center gap-3 text-sm text-neutral-500">
         <span className="h-px flex-1 bg-brand-border" />
         or use your email
         <span className="h-px flex-1 bg-brand-border" />

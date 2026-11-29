@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { BottomNav } from "@/components/BottomNav";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
@@ -13,8 +13,16 @@ const THEME_INIT_SCRIPT = `
   } catch (e) {}
 `;
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Headings, prices and the wordmark.
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+});
+
+// Everything else.
+const instrument = Instrument_Sans({
+  variable: "--font-instrument",
   subsets: ["latin"],
 });
 
@@ -48,7 +56,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${instrument.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

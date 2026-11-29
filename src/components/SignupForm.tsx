@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, FormEvent } from "react";
+import { AuthShell } from "@/components/AuthShell";
 import { OAuthButtons } from "@/components/OAuthButtons";
 import { signupSchema } from "@/lib/validation";
 
@@ -68,12 +69,12 @@ export function SignupForm({ next }: { next?: string }) {
 
   if (success) {
     return (
-      <div className="flex flex-col items-center px-6 py-16 text-center">
-        <h1 className="text-2xl font-bold text-neutral-900">You&apos;re all set</h1>
+      <div className="px-6 py-16">
+        <h1 className="text-3xl font-bold text-foreground">You&apos;re all set</h1>
         <p className="mt-2 text-neutral-600">Your account has been created with {email} and you are signed in.</p>
         <Link
           href="/"
-          className="mt-6 w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-white"
+          className="mt-6 w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-on-cta"
         >
           Go to home
         </Link>
@@ -82,18 +83,20 @@ export function SignupForm({ next }: { next?: string }) {
   }
 
   return (
-    <div className="px-6 py-10">
-      <h1 className="mb-1 text-center text-2xl font-bold text-neutral-900">Create your account</h1>
-      <p className="mb-8 text-center text-sm text-neutral-500">
-        Already have an account?{" "}
-        <Link
-          href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
-          className="font-semibold text-brand-blue"
-        >
-          Log in
-        </Link>
-      </p>
-
+    <AuthShell
+      title="Create your account"
+      subtitle={
+        <>
+          Already have an account?{" "}
+          <Link
+            href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
+            className="font-semibold text-brand-blue underline underline-offset-2"
+          >
+            Log in
+          </Link>
+        </>
+      }
+    >
       <OAuthButtons next={next} />
 
       <form onSubmit={handleSubmit} className="space-y-5">
@@ -104,7 +107,7 @@ export function SignupForm({ next }: { next?: string }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
-            className="w-full rounded-[var(--radius-btn)] border border-brand-border px-4 py-3 outline-none focus:border-brand-blue"
+            className="w-full rounded-[var(--radius-btn)] border border-brand-border bg-white px-4 py-3.5 text-base outline-none focus:border-brand-navy focus:ring-4 focus:ring-brand-tint"
           />
         </Field>
 
@@ -115,7 +118,7 @@ export function SignupForm({ next }: { next?: string }) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="At least 8 characters"
-            className="w-full rounded-[var(--radius-btn)] border border-brand-border px-4 py-3 outline-none focus:border-brand-blue"
+            className="w-full rounded-[var(--radius-btn)] border border-brand-border bg-white px-4 py-3.5 text-base outline-none focus:border-brand-navy focus:ring-4 focus:ring-brand-tint"
           />
         </Field>
 
@@ -126,19 +129,19 @@ export function SignupForm({ next }: { next?: string }) {
             value={repeatPassword}
             onChange={(e) => setRepeatPassword(e.target.value)}
             placeholder="Repeat your password"
-            className="w-full rounded-[var(--radius-btn)] border border-brand-border px-4 py-3 outline-none focus:border-brand-blue"
+            className="w-full rounded-[var(--radius-btn)] border border-brand-border bg-white px-4 py-3.5 text-base outline-none focus:border-brand-navy focus:ring-4 focus:ring-brand-tint"
           />
         </Field>
 
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-white disabled:opacity-50"
+          className="w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-on-cta disabled:opacity-50"
         >
-          {submitting ? "Creating account..." : "SIGN UP"}
+          {submitting ? "Creating account..." : "Sign up"}
         </button>
       </form>
-    </div>
+    </AuthShell>
   );
 }
 
@@ -153,7 +156,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-semibold text-neutral-800">{label}</span>
+      <span className="mb-1.5 block text-sm font-semibold text-foreground">{label}</span>
       {children}
       {error && <span className="mt-1 block text-sm text-red-600">{error}</span>}
     </label>

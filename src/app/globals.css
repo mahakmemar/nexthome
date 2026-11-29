@@ -2,19 +2,22 @@
 
 :root,
 [data-theme="brand"] {
-  --background: #f4f5f7;
-  --foreground: #17162b;
+  /* "Curbside": fog and paper, deep teal for brand and selection, turquoise for the one action. */
+  --background: #eff4f4;
+  --foreground: #12252a;
 
-  --brand-navy: #1f1b4d;
-  --brand-navy-light: #322b7a;
-  --brand-pink: #eb0a6e;
-  --brand-pink-dark: #c40a5c;
-  --brand-blue: #2f7de1;
-  --brand-green: #1aa36a;
-  --brand-border: #e5e5ea;
+  --brand-navy: #0f4c52; /* deep teal */
+  --brand-navy-light: #17707a;
+  --brand-pink: #26cdc3; /* turquoise: the main action and the "Free" stamp */
+  --brand-pink-dark: #0b7a75; /* turquoise for text on white (5.3:1) */
+  --brand-blue: #0e7490; /* harbour: links */
+  --brand-green: #2e7d5b;
+  --brand-border: #d1dfe0;
+  --brand-tint: #d3efec; /* sea glass: soft fills */
+  --on-cta: #12252a; /* ink on turquoise */
 
-  --radius-card: 0.75rem;
-  --radius-btn: 0.5rem;
+  --radius-card: 1rem;
+  --radius-btn: 0.75rem;
 }
 
 [data-theme="sunset"] {
@@ -28,6 +31,8 @@
   --brand-blue: #dc2626;
   --brand-green: #15803d;
   --brand-border: #f0dfc9;
+  --brand-tint: #fde8d3;
+  --on-cta: #ffffff;
 
   --radius-card: 1.25rem;
   --radius-btn: 999px;
@@ -44,6 +49,8 @@
   --brand-blue: #0a0a0a;
   --brand-green: #0a0a0a;
   --brand-border: #d4d4d4;
+  --brand-tint: #efefef;
+  --on-cta: #ffffff;
 
   --radius-card: 0.125rem;
   --radius-btn: 0.125rem;
@@ -59,9 +66,26 @@
   --color-brand-blue: var(--brand-blue);
   --color-brand-green: var(--brand-green);
   --color-brand-border: var(--brand-border);
+  --color-brand-tint: var(--brand-tint);
+  --color-on-cta: var(--on-cta);
   --radius-card: var(--radius-card);
   --radius-btn: var(--radius-btn);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-instrument), ui-sans-serif, sans-serif;
+}
+
+/* Headings, prices and the wordmark use the display face; everything else is the body face. */
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
 }
 
 body {
