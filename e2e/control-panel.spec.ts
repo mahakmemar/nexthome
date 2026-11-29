@@ -8,7 +8,7 @@ test("the control panel loads a scenario, logs in, moves the clock and releases 
   // Load a scenario (it asks first, because it wipes the simulate database).
   page.once("dialog", (d) => d.accept());
   await page.getByLabel("Choose a scenario").selectOption("booked-ads");
-  await expect(page.getByText("Bea booked a 10:00-11:00 slot")).toBeVisible();
+  await expect(page.getByText("Bea booked today 10:00-11:00")).toBeVisible();
   await page.getByRole("button", { name: "Load scenario" }).click();
   await expect(page.getByTestId("sim-message")).toContainText('Loaded "booked-ads"');
 
@@ -19,21 +19,21 @@ test("the control panel loads a scenario, logs in, moves the clock and releases 
 
   const bookings = page.getByRole("region", { name: "Bookings" });
   await expect(bookings.getByRole("link", { name: "Free bookshelf (dated slot)" })).toBeVisible();
-  await expect(bookings.getByText("Auto-release: Sat 5 Dec, 12:00")).toBeVisible();
+  await expect(bookings.getByText("Auto-release: Sat 5 Dec, 11:00")).toBeVisible();
 
   // Log in as a persona.
   await page.getByRole("button", { name: "Pat Poster" }).click();
   await expect(page.getByTestId("sim-viewer")).toHaveText("Logged in as Pat Poster (poster@sim.test)");
 
   // Step the clock forward.
-  await page.getByRole("button", { name: "+1 hour" }).click();
-  await expect(clock).toContainText("10:00:00");
+  await page.getByRole("button", { name: "+15 min" }).click();
+  await expect(clock).toContainText("09:15:00");
   await expect(page.getByTestId("sim-message")).toContainText("Nothing was due for release.");
 
   // Jump straight to the bookshelf's release time: it is released and listed as a no-show.
   await bookings.locator("li", { hasText: "Free bookshelf (dated slot)" }).getByRole("button", { name: "Jump to release time" }).click();
   await expect(page.getByTestId("sim-message")).toContainText("Released 1 missed pick-up.");
-  await expect(clock).toContainText("12:00:00");
+  await expect(clock).toContainText("11:00:00");
   await expect(bookings.getByText(/Free bookshelf \(dated slot\) · Bea Buyer · .* · counted as no-show/)).toBeVisible();
 
   // The yellow bar on every page leads back here.

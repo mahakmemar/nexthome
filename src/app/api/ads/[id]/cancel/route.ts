@@ -30,7 +30,7 @@ export async function POST(
   // can't release a booking that has since changed.
   const released = await db.ad.updateMany({
     where: { id, status: "CLAIMED", claimedById: user.id },
-    data: { status: "ACTIVE", claimedById: null, claimedAt: null, claimedSlot: null },
+    data: { status: "ACTIVE", claimedById: null, claimedAt: null, claimedSlot: null, onTheWayAt: null },
   });
   if (released.count === 0) {
     return NextResponse.json({ error: "This booking has already changed" }, { status: 409 });

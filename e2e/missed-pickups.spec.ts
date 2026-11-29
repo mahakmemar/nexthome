@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 import { loadScenario, pageAs, setClock, setRules } from "./sim";
 
 // Scenario "booked-ads" starts frozen at Sat 5 Dec 2026 09:00:
-//   dated   - Bea booked the 10:00-11:00 slot   -> released at 12:00 if nobody rates it
-//   asap    - Ben booked "as soon as possible"  -> released 24h after booking
-//   anytime - Ben booked "anytime"              -> released 72h after booking
+//   dated    - Bea booked today 10:00-11:00      -> released at 11:00 if she never says she's on the way
+//   tomorrow - Ben booked tomorrow 10:00-11:00   -> released when that slot ends (Sun 6 Dec, 11:00)
+//   monday   - Ben booked Monday 10:00-11:00     -> released when that slot ends (Mon 7 Dec, 11:00)
 
-test("a dated booking nobody confirmed is released 1 hour after the slot ends", async ({ browser, request }) => {
+test("a dated booking is released when the slot ends if the buyer never said they were on the way", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
   const poster = await pageAs(browser, "poster");
   const buyer = await pageAs(browser, "buyer");
@@ -14,13 +14,15 @@ test("a dated booking nobody confirmed is released 1 hour after the slot ends", 
   await poster.goto(`/ads/${ads.dated}`);
   await expect(poster.getByText("You can rate the pick-up once the booked time has started.")).toBeVisible();
 
-  // One minute before the release time: still booked.
-  await setClock(request, "2026-12-05T11:59");
+  // One minute before the slot ends: still booked.
+  await setClock(request, "2026-12-05T10:59");
   await poster.reload();
-  await expect(poster.getByText("Bea Buyer is on the way")).toBeVisible();
+  await expect(poster.getByTestId("booking-status")).toHaveText(
+    "Bea Buyer has booked this for Today 10:00–11:00, but hasn't said they're on the way yet.",
+  );
 
-  // Release time.
-  const { jobs } = await setClock(request, "2026-12-05T12:00");
+  // The slot ends: released.
+  const { jobs } = await setClock(request, "2026-12-05T11:00");
   expect(jobs.releasedMissedPickups).toEqual([ads.dated]);
 
   await poster.reload();
@@ -88,26 +90,32 @@ test("the correction window closes after 48 hours", async ({ browser, request })
   await expect(poster.getByText("Did they actually come?")).toHaveCount(0);
 });
 
-test("'as soon as possible' and 'anytime' bookings are released after 24h and 72h", async ({ request }) => {
+test("every booking is released when its own slot ends", async ({ request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
-  expect((await setClock(request, "2026-12-06T08:59")).jobs.releasedMissedPickups).toEqual([ads.dated]);
-  expect((await setClock(request, "2026-12-06T09:00")).jobs.releasedMissedPickups).toEqual([ads.asap]);
-  expect((await setClock(request, "2026-12-08T08:59")).jobs.releasedMissedPickups).toEqual([]);
-  expect((await setClock(request, "2026-12-08T09:00")).jobs.releasedMissedPickups).toEqual([ads.anytime]);
+  expect((await setClock(request, "2026-12-05T10:59")).jobs.releasedMissedPickups).toEqual([]);
+  expect((await setClock(request, "2026-12-05T11:00")).jobs.releasedMissedPickups).toEqual([ads.dated]);
+  expect((await setClock(request, "2026-12-06T10:59")).jobs.releasedMissedPickups).toEqual([]);
+  expect((await setClock(request, "2026-12-06T11:00")).jobs.releasedMissedPickups).toEqual([ads.tomorrow]);
+  expect((await setClock(request, "2026-12-07T10:59")).jobs.releasedMissedPickups).toEqual([]);
+  expect((await setClock(request, "2026-12-07T11:00")).jobs.releasedMissedPickups).toEqual([ads.monday]);
 });
 
 test("a released ad can be booked by someone else, and a late correction leaves that booking alone", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
   const poster = await pageAs(browser, "poster");
   const buyer = await pageAs(browser, "buyer");
-  await setClock(request, "2026-12-06T09:00"); // releases Ben's "as soon as possible" booking
+  await setClock(request, "2026-12-06T11:00"); // Ben's tomorrow 10:00 slot has ended, so his booking is released
 
-  await buyer.goto(`/ads/${ads.asap}`);
+  // Only Monday 10:00 is still ahead, so that is what Bea can book.
+  await buyer.goto(`/ads/${ads.tomorrow}`);
+  await buyer.getByRole("radio", { name: "10:00–11:00" }).click();
   await buyer.getByRole("button", { name: "PICK UP" }).click();
-  await expect(buyer.getByText("You have booked to pick up this item as soon as possible.")).toBeVisible();
+  await expect(buyer.getByText(/You have booked .*10:00–11:00 to pick up this item\./)).toBeVisible();
 
-  // The poster now sees two separate forms: rate Bea's new booking, and correct Ben's old no-show.
-  await poster.goto(`/ads/${ads.asap}`);
+  // Monday 10:00 arrives. The poster now sees two separate forms: rate Bea's new booking, and
+  // correct Ben's old no-show.
+  await setClock(request, "2026-12-07T10:30");
+  await poster.goto(`/ads/${ads.tomorrow}`);
   await expect(poster.getByRole("region", { name: "Rate Bea Buyer's pick-up" })).toBeVisible();
   const correction = poster.getByRole("region", { name: "Correct Ben Second's missed pick-up" });
   await correction.getByRole("radio", { name: "Came on time" }).click();
@@ -116,7 +124,7 @@ test("a released ad can be booked by someone else, and a late correction leaves 
 
   // Ben's record is fixed, and the ad stays with Bea.
   await expect(correction).toHaveCount(0);
-  await expect(poster.getByText("Bea Buyer is on the way")).toBeVisible();
+  await expect(poster.getByTestId("booking-status")).toContainText("Bea Buyer has booked this for");
   const ben = await pageAs(browser, "buyer2");
   await ben.goto("/account");
   await expect(ben.getByText("4.0 stars · 1 pick-up · 100% on time")).toBeVisible();

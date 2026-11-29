@@ -89,7 +89,7 @@ export function PickUpButton({
       <button
         onClick={handlePickUp}
         disabled={disabled || loading}
-        className="w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-white shadow-lg disabled:opacity-50"
+        className="w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-on-cta shadow-lg disabled:bg-neutral-200 disabled:text-neutral-500"
       >
         {loading ? "Picking up..." : "PICK UP"}
       </button>

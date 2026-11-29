@@ -1,9 +1,10 @@
 import { expect, type APIRequestContext, type Browser, type Page } from "@playwright/test";
+import { pngPhoto } from "./images";
 
 // Helpers for driving simulate mode from tests (see src/app/api/sim/*).
 
 export type Persona = "poster" | "buyer" | "buyer2" | "flaky";
-export type Scenario = "empty" | "booked-ads" | "buyer-at-limit" | "flaky-buyer";
+export type Scenario = "empty" | "booked-ads" | "buyer-at-limit" | "flaky-buyer" | "seller-and-buyer";
 
 const HOUR = 60 * 60 * 1000;
 export const hours = (n: number) => n * HOUR;
@@ -54,3 +55,21 @@ export const EMAILS = {
   buyer2: "buyer2@sim.test",
   flaky: "flaky@sim.test",
 } as const;
+
+/** Posts an ad through the app as whoever `page` is logged in as, and returns its id. */
+export async function postAd(page: Page, ad: { title: string; timeSlots: string[]; price?: number }) {
+  const upload = await page.request.post("/api/uploads", {
+    multipart: { file: { name: "photo.png", mimeType: "image/png", buffer: await pngPhoto() } },
+  });
+  expect(upload.ok(), await upload.text()).toBeTruthy();
+  const { url } = await upload.json();
+  const res = await page.request.post("/api/ads", {
+    data: {
+      title: ad.title, description: "Posted by a test.", category: "GIVE_AWAY", subCategory: "Furniture",
+      size: "M", photos: [url], address: "800 Robson Street, V6Z 3B7 Vancouver", latitude: 49.2827,
+      longitude: -123.1207, timeSlots: ad.timeSlots, price: ad.price ?? 0,
+    },
+  });
+  expect(res.ok(), await res.text()).toBeTruthy();
+  return (await res.json()).id as string;
+}

@@ -14,6 +14,7 @@ type Booking = {
   releaseAt: string;
   releaseInput: string | null;
   overdue: boolean;
+  onTheWay: boolean;
 };
 type Released = { id: string; adId: string; title: string; buyer: string; at: string; corrected: boolean };
 
@@ -23,9 +24,10 @@ const HOUR = 60 * MINUTE;
 // Rules shown in friendly units. The API takes milliseconds for timings.
 const RULE_FIELDS: { key: keyof Rules; label: string; unit: "count" | "hours" }[] = [
   { key: "maxActiveBookings", label: "Booking limit per person", unit: "count" },
-  { key: "releaseAfterSlotEndsMs", label: "Release dated booking, hours after slot ends", unit: "hours" },
-  { key: "releaseAsapAfterMs", label: "Release ASAP booking, hours after booking", unit: "hours" },
-  { key: "releaseAnytimeAfterMs", label: "Release anytime booking, hours after booking", unit: "hours" },
+  { key: "remindBuyerBeforeSlotMs", label: "Remind buyer to say they're on the way, hours before slot", unit: "hours" },
+  { key: "releaseAfterSlotEndsMs", label: "Release dated booking (buyer didn't say on the way), hours after slot ends", unit: "hours" },
+  { key: "releaseOnTheWayAfterSlotEndsMs", label: "Release dated booking (buyer said on the way), hours after slot ends", unit: "hours" },
+  { key: "releaseUndatedAfterMs", label: "Release old undated booking, hours after booking", unit: "hours" },
   { key: "undoWindowMs", label: "Poster can correct a no-show for, hours", unit: "hours" },
 ];
 const toField = (key: keyof Rules, rules: Rules) =>
@@ -203,7 +205,7 @@ export function SimPanel({
             {bookings.map((b) => (
               <li key={b.id} className="text-sm">
                 <Link href={`/ads/${b.id}`} className="font-semibold text-brand-navy underline">{b.title}</Link>
-                <p className="text-neutral-600">{b.buyer} · {b.slot}</p>
+                <p className="text-neutral-600">{b.buyer} · {b.slot}{b.onTheWay ? " · said on the way" : ""}</p>
                 <p className={b.overdue ? "font-semibold text-red-600" : "text-neutral-500"}>
                   Auto-release: {b.releaseAt}{b.overdue ? " (due now: run jobs)" : ""}
                 </p>

@@ -6,13 +6,21 @@ test("Home shows active ads, and a buyer's own bookings @desktop", async ({ page
   await page.goto("/");
   await expect(page.getByText("Active ads in your area")).toBeVisible();
   await expect(page.getByText("Free desk (open to book)")).toBeVisible();
+  // Nobody is logged in, so the way in is shown right under the name.
+  const links = page.getByTestId("home-auth-links");
+  await expect(links.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
+  await expect(links.getByRole("link", { name: "Sign up" })).toHaveAttribute("href", "/signup");
   // Booked ads are not offered to others.
   await expect(page.getByText("Free bookshelf (dated slot)")).toHaveCount(0);
 
   const buyer = await pageAs(browser, "buyer", testInfo.project.use.viewport ?? null);
   await buyer.goto("/");
+  await expect(buyer.getByText("Hello Bea Buyer")).toBeVisible();
+  await expect(buyer.getByTestId("home-auth-links")).toHaveCount(0); // logged in: no login links
   await expect(buyer.getByText("Ads you have booked to pick up")).toBeVisible();
-  await expect(buyer.getByText("Free bookshelf (dated slot)")).toBeVisible();
+  await expect(buyer.getByRole("link", { name: /Free bookshelf \(dated slot\)/ })).toBeVisible();
+  // It is 09:00 and her bookshelf pick-up is 10:00-11:00, so she is also reminded.
+  await expect(buyer.getByTestId("home-reminder")).toContainText("Your pick-up of “Free bookshelf (dated slot)” is Today 10:00–11:00.");
 });
 
 test("searching a place shows only ads near it", async ({ page, request }) => {
@@ -35,7 +43,7 @@ test("the Ads page lists only active ads, and an ad page shows its details", asy
   await page.goto("/ads");
   await expect(page.getByRole("heading", { name: "All active ads" })).toBeVisible();
   await expect(page.getByText("Free desk (open to book)")).toBeVisible();
-  await expect(page.getByText("Free lamp (as soon as possible)")).toHaveCount(0);
+  await expect(page.getByText("Free lamp (Ben, tomorrow 10:00)")).toHaveCount(0);
 
   await page.goto(`/ads/${ads.open}`);
   await expect(page.getByRole("heading", { name: "Free desk (open to book)" })).toBeVisible();

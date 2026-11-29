@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { isSlotInPast, parseSlots } from "@/lib/slots";
+import { isSlotInPast, parseSlots, slotLabel } from "@/lib/slots";
 import { bookingLimitMessage } from "@/lib/bookings";
 import { currentTime } from "@/lib/now";
 import { getRules } from "@/lib/rules";
@@ -25,21 +25,28 @@ export async function POST(
 
   const ad = await db.ad.findUnique({ where: { id } });
   if (!ad) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  // A buyer holds one time slot per item. Their other times stay unavailable until they cancel.
+  if (ad.status === "CLAIMED" && ad.claimedById === user.id) {
+    const when = ad.claimedSlot ? ` for ${slotLabel(ad.claimedSlot)}` : "";
+    return NextResponse.json(
+      { error: `You have already booked this item${when}. Cancel your spot to pick a different time.`, code: "ALREADY_BOOKED_BY_YOU" },
+      { status: 409 },
+    );
+  }
   if (ad.status !== "ACTIVE") {
     return NextResponse.json({ error: "Ad is no longer available" }, { status: 409 });
   }
 
+  // Every ad has time slots, so a booking always names one of them.
   const offered = parseSlots(ad.timeSlots);
-  if (offered.length > 0) {
-    if (typeof slot !== "string" || !offered.includes(slot)) {
-      return NextResponse.json(
-        { error: "Pick one of the available time slots" },
-        { status: 400 },
-      );
-    }
+  if (typeof slot !== "string" || !offered.includes(slot)) {
+    return NextResponse.json(
+      { error: "Pick one of the available time slots" },
+      { status: 400 },
+    );
   }
 
-  if (typeof slot === "string" && isSlotInPast(slot)) {
+  if (isSlotInPast(slot)) {
     return NextResponse.json({ error: "That time slot has already passed" }, { status: 400 });
   }
 
@@ -55,7 +62,8 @@ export async function POST(
         status: "CLAIMED",
         claimedById: user.id,
         claimedAt: currentTime(),
-        claimedSlot: typeof slot === "string" ? slot : null,
+        claimedSlot: slot,
+        onTheWayAt: null,
       },
     });
     if (claimed.count === 0) return { error: "TAKEN" as const };

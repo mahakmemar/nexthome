@@ -34,8 +34,7 @@ export type RatingInput = z.infer<typeof ratingSchema>;
 
 /**
  * True once the booked time has begun, so it makes sense to say how it went.
- * Flexible ("asap" / "anytime") and legacy undated slots have no clock to check,
- * so those can be rated any time after booking.
+ * Legacy undated slots have no clock to check, so those can be rated any time after booking.
  */
 export function hasPickupStarted(slot: string | null | undefined, now = currentTime()) {
   const dated = slot ? parseDatedSlot(slot) : null;

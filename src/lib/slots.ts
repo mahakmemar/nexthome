@@ -1,13 +1,13 @@
 // Time slots a poster offers and a helper picks from.
 //
-// A poster offers either ONE flexible option ("asap" or "anytime"), or between
-// 1 and MAX_TIME_SLOTS dated one-hour slots, which can be on different days.
+// Every ad offers between 1 and MAX_TIME_SLOTS dated one-hour slots, which can be on different
+// days. There is no "as soon as possible" or "anytime": a pick-up always has a time.
 // A helper claims an ad by picking exactly one of the offered slots.
 //
 // Slot formats stored on Ad.timeSlots (a JSON list of strings):
-//   "asap" | "anytime"            flexible
 //   "2026-11-27@21-22"            a date and a one-hour slot (local time)
 //   "21-22"                       legacy slot with no date: "today" 21-23, "tomorrow" 00-08
+//                                 (only read for old data; new ads can't use it)
 //
 // Dated slots are read in the server's local time zone, which keeps this simple
 // for a single-region app. A multi-region app would store a time zone too.
@@ -22,8 +22,6 @@ export const BOOKING_WINDOW_DAYS = 14;
 /** Hours a poster can offer on a date: the slot starts between 07:00 and 21:00. */
 export const FIRST_START_HOUR = 7;
 export const LAST_START_HOUR = 21;
-
-export const FLEXIBLE_SLOTS = ["asap", "anytime"] as const;
 
 // Legacy undated slots (older ads and demo data still use these).
 export const TODAY_SLOTS = ["21-22", "22-23", "23-00"];
@@ -78,7 +76,7 @@ function slotEnd(slot: string) {
   return p ? new Date(p.y, p.mo - 1, p.d, p.startHour + 1, 0) : null;
 }
 
-/** True for a dated slot that has already finished. Flexible and legacy slots never expire. */
+/** True for a dated slot that has already finished. Legacy undated slots never expire. */
 export function isSlotInPast(slot: string, now = currentTime()) {
   const end = slotEnd(slot);
   return end ? end.getTime() <= now.getTime() : false;
@@ -86,12 +84,8 @@ export function isSlotInPast(slot: string, now = currentTime()) {
 
 // ---------- checks ----------
 
-export function isFlexibleSlot(slot: string) {
-  return (FLEXIBLE_SLOTS as readonly string[]).includes(slot);
-}
-
 export function isValidSlot(slot: string) {
-  return isFlexibleSlot(slot) || LEGACY_SLOTS.includes(slot) || parseDatedSlot(slot) !== null;
+  return LEGACY_SLOTS.includes(slot) || parseDatedSlot(slot) !== null;
 }
 
 /** Parse the JSON string stored on Ad.timeSlots into a clean list. */
@@ -108,9 +102,9 @@ export function parseSlots(raw: string | null | undefined): string[] {
 
 /**
  * Validate the slots a poster is offering. Returns the cleaned list, or an
- * error message. Rules: 1 to MAX_TIME_SLOTS unique, known slots; a flexible
- * option ("asap"/"anytime") cannot be combined with other slots; dated slots
- * must be in the future and within the booking window.
+ * error message. Rules: 1 to MAX_TIME_SLOTS unique dated slots (every ad needs a time, so
+ * "as soon as possible" and "anytime" no longer exist); each must be in the future and within
+ * the booking window.
  */
 export function validateOfferedSlots(
   input: unknown,
@@ -123,14 +117,9 @@ export function validateOfferedSlots(
   if (slots.length === 0) {
     return { ok: false, error: "Select at least one time slot" };
   }
-  if (slots.some((s) => !isValidSlot(s))) {
+  // New ads use dated slots only. Older undated slots (and "asap"/"anytime") are rejected.
+  if (slots.some((s) => parseDatedSlot(s) === null)) {
     return { ok: false, error: "Unknown time slot" };
-  }
-  if (slots.some(isFlexibleSlot) && slots.length > 1) {
-    return {
-      ok: false,
-      error: "As soon as possible and Anytime can't be combined with other slots",
-    };
   }
   if (slots.length > MAX_TIME_SLOTS) {
     return { ok: false, error: `You can offer up to ${MAX_TIME_SLOTS} time slots` };
@@ -177,8 +166,6 @@ export function hoursLabel(slot: string) {
 
 /** Human-readable label, e.g. "Fri 27 Nov 21:00–22:00" or "Today 21:00–22:00". */
 export function slotLabel(slot: string, now = currentTime()) {
-  if (slot === "asap") return "As soon as possible";
-  if (slot === "anytime") return "Anytime";
   const dated = parseDatedSlot(slot);
   if (dated) return `${dayLabel(dated.date, now)} ${hoursLabel(slot)}`;
   if (TODAY_SLOTS.includes(slot)) return `Today ${hoursLabel(slot)}`;
@@ -186,10 +173,9 @@ export function slotLabel(slot: string, now = currentTime()) {
   return slot;
 }
 
-/** Flexible first, then dated slots in time order, then legacy slots. */
+/** Dated slots in time order, then legacy slots. */
 export function sortSlots(slots: string[]) {
   const key = (slot: string) => {
-    if (isFlexibleSlot(slot)) return `0-${slot}`;
     const dated = parseDatedSlot(slot);
     if (dated) return `1-${dated.date}-${pad(dated.startHour)}`;
     return `2-${String(LEGACY_SLOTS.indexOf(slot)).padStart(3, "0")}`;
@@ -197,10 +183,10 @@ export function sortSlots(slots: string[]) {
   return [...slots].sort((a, b) => key(a).localeCompare(key(b)));
 }
 
-/** Non-flexible slots grouped by day, in time order, for showing as a picker. */
+/** Slots grouped by day, in time order, for showing as a picker. */
 export function groupSlotsByDay(slots: string[], now = currentTime()) {
   const groups: { key: string; title: string; items: { slot: string; label: string }[] }[] = [];
-  for (const slot of sortSlots(slots.filter((s) => !isFlexibleSlot(s)))) {
+  for (const slot of sortSlots(slots)) {
     const dated = parseDatedSlot(slot);
     const key = dated ? dated.date : TODAY_SLOTS.includes(slot) ? "legacy-today" : "legacy-tomorrow";
     const title = dated
@@ -215,13 +201,74 @@ export function groupSlotsByDay(slots: string[], now = currentTime()) {
   return groups;
 }
 
+// ---------- where a booking stands ----------
+
+/**
+ * Where a booking stands at `now`:
+ *   "before"   the booked time hasn't started yet
+ *   "during"   it is the booked time now
+ *   "after"    the booked time is over (the poster can rate it; it may be released)
+ *   "undated"  an old booking with no date (before every ad needed a dated time slot)
+ */
+export type BookingPhase = "before" | "during" | "after" | "undated";
+
+export function bookingPhase(slot: string | null | undefined, now = currentTime()): BookingPhase {
+  const dated = slot ? parseDatedSlot(slot) : null;
+  if (!slot || !dated) return "undated";
+  const start = new Date(dated.y, dated.mo - 1, dated.d, dated.startHour, 0);
+  if (now.getTime() < start.getTime()) return "before";
+  return isSlotInPast(slot, now) ? "after" : "during";
+}
+
+/** When the buyer can say "I'm on the way": from `remindBeforeMs` before a dated slot until it ends. */
+export function onTheWayWindow(slot: string | null | undefined, remindBeforeMs: number) {
+  const dated = slot ? parseDatedSlot(slot) : null;
+  if (!dated) return null; // an old undated booking can say it at any time
+  const start = new Date(dated.y, dated.mo - 1, dated.d, dated.startHour, 0);
+  return { opens: new Date(start.getTime() - remindBeforeMs), closes: slotEnd(slot!)! };
+}
+
+/** True when the buyer should be asked "If you're on the way, notify the seller". */
+export function canSayOnTheWay(slot: string | null | undefined, remindBeforeMs: number, now = currentTime()) {
+  const window = onTheWayWindow(slot, remindBeforeMs);
+  if (!window) return true;
+  return now.getTime() >= window.opens.getTime() && now.getTime() < window.closes.getTime();
+}
+
+/** The badge on an ad card for a booked ad. */
+export function bookingBadge(onTheWay: boolean) {
+  return onTheWay ? "HELP'S ON THE WAY" : "BOOKED";
+}
+
+/**
+ * What everyone except the person who booked sees about a booking. The buyer is only "on the
+ * way" once they have said so; until then the seller sees when it is booked for.
+ */
+export function bookingStatusSentence(
+  name: string,
+  slot: string | null | undefined,
+  onTheWay: boolean,
+  now = currentTime(),
+) {
+  if (onTheWay) return `${name} is on the way to pick this up.`;
+  const label = slot ? slotLabel(slot, now) : "";
+  switch (bookingPhase(slot, now)) {
+    case "before":
+      return `${name} has booked this for ${label}.`;
+    case "during":
+      return `${name} has booked this for ${label}, but hasn't said they're on the way yet.`;
+    case "after":
+      return `${name} was booked for ${label}, and that time has passed.`;
+    default:
+      return label ? `${name} has booked this for ${label}.` : `${name} has booked this.`;
+  }
+}
+
 /**
  * Sentence for the helper who booked: "You have booked Today 21:00–22:00 to pick
- * up this item." Flexible slots read differently, so they get their own wording.
+ * up this item."
  */
 export function bookedSentence(slot: string | null | undefined) {
-  if (slot === "asap") return "You have booked to pick up this item as soon as possible.";
-  if (slot === "anytime") return "You have booked to pick up this item at any time.";
   if (slot) return `You have booked ${slotLabel(slot)} to pick up this item.`;
   return "You have booked this item for pick-up.";
 }

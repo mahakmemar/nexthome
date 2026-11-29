@@ -25,19 +25,29 @@ export default async function MyAdsPage() {
       : Promise.resolve([]),
   ]);
 
+  // Finished pick-ups (the seller marked them completed) go to the Completed section at the end,
+  // whether you posted the ad or picked it up.
+  const isDone = (ad: { status: string }) => ad.status === "COMPLETED";
+  const completed = [...posted, ...claimed]
+    .filter(isDone)
+    .filter((ad, i, all) => all.findIndex((other) => other.id === ad.id) === i)
+    .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+  const postedOpen = posted.filter((ad) => !isDone(ad));
+  const claimedOpen = claimed.filter((ad) => !isDone(ad));
+
   return (
     <div className="px-4 py-5">
       <h1 className="mb-4 text-2xl font-bold text-neutral-900">My ads</h1>
 
       <section className="mb-8">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+        <h2 className="mb-3 text-lg font-bold text-foreground">
           Posted by you
         </h2>
-        {posted.length === 0 ? (
+        {postedOpen.length === 0 ? (
           <p className="text-sm text-neutral-500">You haven&apos;t posted any ads yet.</p>
         ) : (
           <div className="grid grid-cols-2 gap-3">
-            {posted.map((ad) => (
+            {postedOpen.map((ad) => (
               <AdCard key={ad.id} ad={ad} className="w-full" />
             ))}
           </div>
@@ -45,7 +55,7 @@ export default async function MyAdsPage() {
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+        <h2 className="mb-3 text-lg font-bold text-foreground">
           Picked up by you
         </h2>
         {!viewer ? (
@@ -59,11 +69,26 @@ export default async function MyAdsPage() {
             </Link>{" "}
             to see ads you&apos;ve picked up.
           </p>
-        ) : claimed.length === 0 ? (
+        ) : claimedOpen.length === 0 ? (
           <p className="text-sm text-neutral-500">You haven&apos;t picked up any tasks yet.</p>
         ) : (
           <div className="grid grid-cols-2 gap-3">
-            {claimed.map((ad) => (
+            {claimedOpen.map((ad) => (
+              <AdCard key={ad.id} ad={ad} className="w-full" />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="mt-8" aria-labelledby="completed-heading">
+        <h2 id="completed-heading" className="mb-3 text-lg font-bold text-foreground">
+          Completed
+        </h2>
+        {completed.length === 0 ? (
+          <p className="text-sm text-neutral-500">Nothing completed yet.</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            {completed.map((ad) => (
               <AdCard key={ad.id} ad={ad} className="w-full" />
             ))}
           </div>

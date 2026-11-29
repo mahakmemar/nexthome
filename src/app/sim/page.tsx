@@ -62,6 +62,7 @@ export default async function SimPage() {
           releaseAt: due ? label(due) : "Never",
           releaseInput: due ? localInput(due) : null,
           overdue: Boolean(due && due.getTime() <= now.getTime()),
+          onTheWay: Boolean(ad.onTheWayAt),
         };
       })}
       released={released.map((r) => ({

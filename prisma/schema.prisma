@@ -107,6 +107,7 @@ model Ad {
   claimedBy   User?   @relation("ClaimedAds", fields: [claimedById], references: [id])
   claimedAt   DateTime?
   claimedSlot String? // the one time slot the helper picked when claiming
+  onTheWayAt  DateTime? // when the helper said "I'm on the way" (cleared when the booking ends)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

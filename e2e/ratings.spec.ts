@@ -58,7 +58,9 @@ test("other people see neither the buyer's record nor the rating form", async ({
   await setClock(request, "2026-12-05T10:30");
   const stranger = await pageAs(browser, "buyer");
   await stranger.goto(`/ads/${ads.booked}`);
-  await expect(stranger.getByText("Fay Flaky is on the way")).toBeVisible();
+  await expect(stranger.getByTestId("booking-status")).toHaveText(
+    "Fay Flaky has booked this for Today 10:00–11:00, but hasn't said they're on the way yet.",
+  );
   await expect(stranger.getByText(/pick-ups|no-show/)).toHaveCount(0);
   await expect(stranger.getByText("How did the pick-up go")).toHaveCount(0);
 });

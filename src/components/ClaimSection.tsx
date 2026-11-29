@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PickUpButton } from "@/components/PickUpButton";
-import { groupSlotsByDay, isFlexibleSlot, slotLabel } from "@/lib/slots";
+import { groupSlotsByDay } from "@/lib/slots";
 
 /**
  * Lets a helper choose exactly ONE of the time slots the poster offered, then
@@ -38,7 +38,6 @@ export function ClaimSection({
         : null,
   );
 
-  const flexible = timeSlots.filter(isFlexibleSlot);
   const days = groupSlotsByDay(timeSlots);
   const hasSlots = timeSlots.length > 0;
 
@@ -77,22 +76,9 @@ export function ClaimSection({
           <p className="mb-3 text-sm text-neutral-500">Choose one to pick this up.</p>
 
           <div role="radiogroup" aria-labelledby="slots-heading" className="space-y-3">
-            {flexible.length > 0 && (
-              <div className="grid grid-cols-1 gap-2">
-                {flexible.map((slot) => (
-                  <SlotOption
-                    key={slot}
-                    slot={slot}
-                    label={slotLabel(slot)}
-                    selected={selected === slot}
-                    onSelect={setSelected}
-                  />
-                ))}
-              </div>
-            )}
             {days.map((day) => (
               <div key={day.key}>
-                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">
+                <p className="mb-1.5 text-sm font-semibold text-neutral-600">
                   {day.title}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -146,7 +132,7 @@ function SlotOption({
       className={`rounded-[var(--radius-btn)] border py-3 text-center text-sm font-semibold ${
         selected
           ? "border-brand-navy bg-brand-navy text-white"
-          : "border-brand-border bg-neutral-100 text-neutral-700"
+          : "border-brand-border bg-white text-foreground"
       }`}
     >
       {label}

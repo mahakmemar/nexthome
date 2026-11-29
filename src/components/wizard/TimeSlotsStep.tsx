@@ -10,7 +10,6 @@ import {
   LAST_START_HOUR,
   MAX_TIME_SLOTS,
   addDays,
-  isFlexibleSlot,
   isSlotInPast,
   localDateString,
   makeDatedSlot,
@@ -26,7 +25,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
  * Pick a date, then one or more hours on it. Slots can be on different days, up
- * to MAX_TIME_SLOTS in total. "As soon as possible" and "Anytime" replace them.
+ * to MAX_TIME_SLOTS in total. Every ad needs at least one time.
  */
 export function TimeSlotsStep({
   value,
@@ -46,20 +45,15 @@ export function TimeSlotsStep({
   // Late in the evening there may be no hours left today, so start on the next day.
   const [date, setDate] = useState(() => days.find(hasOpenHour) ?? days[0]);
 
-  const chosen = sortSlots(value.filter((s) => !isFlexibleSlot(s)));
+  const chosen = sortSlots(value);
   const atLimit = chosen.length >= MAX_TIME_SLOTS;
 
   function toggle(slot: string) {
     if (value.includes(slot)) {
       onChange(value.filter((s) => s !== slot));
     } else if (!atLimit) {
-      // Choosing a real slot replaces "asap"/"anytime".
       onChange([...chosen, slot]);
     }
-  }
-
-  function chooseQuick(option: "asap" | "anytime") {
-    onChange([option]);
   }
 
   return (
@@ -69,27 +63,10 @@ export function TimeSlotsStep({
       </p>
       <p
         aria-live="polite"
-        className={`mb-5 text-center text-sm font-medium ${atLimit ? "text-brand-pink" : "text-neutral-700"}`}
+        className={`mb-5 text-center text-sm font-medium ${atLimit ? "text-brand-pink-dark" : "text-neutral-700"}`}
       >
         {chosen.length}/{MAX_TIME_SLOTS} selected
       </p>
-
-      <div className="mb-6 grid grid-cols-2 gap-3">
-        {(["asap", "anytime"] as const).map((option) => (
-          <button
-            key={option}
-            onClick={() => chooseQuick(option)}
-            aria-pressed={value.includes(option)}
-            className={`rounded-[var(--radius-btn)] border p-4 text-center text-sm font-semibold ${
-              value.includes(option)
-                ? "border-brand-navy bg-brand-navy text-white"
-                : "border-brand-border bg-neutral-100 text-neutral-700"
-            }`}
-          >
-            {slotLabel(option)}
-          </button>
-        ))}
-      </div>
 
       <p className="mb-2 text-center font-medium text-neutral-700">Pick a date</p>
       <div
@@ -120,7 +97,7 @@ export function TimeSlotsStep({
               <span className="text-base font-bold">{d}</span>
               <span>{dt.toLocaleDateString("en-GB", { month: "short" })}</span>
               {picked > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-pink px-1 text-[11px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-pink px-1 text-[11px] font-bold text-on-cta">
                   {picked}
                 </span>
               )}

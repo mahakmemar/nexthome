@@ -4,15 +4,15 @@ import { getRules, type Rules } from "@/lib/rules";
 import { parseDatedSlot } from "@/lib/slots";
 
 // A booking the poster never confirmed is released automatically once the pick-up time has
-// clearly passed. The item goes back up for others, and the buyer gets a no-show recorded by
-// the system (the poster can correct it for a while: "they actually came").
+// passed. The item goes back up for others, and the buyer gets a no-show recorded by the system
+// (the poster can correct it for a while: "they actually came").
 //
-//   dated slot            -> release after the slot ENDS plus a grace period (default 1 hour)
-//   "as soon as possible" -> release 24 hours after booking
-//   "anytime" / older     -> release 72 hours after booking
+//   dated slot, buyer never said "I'm on the way" -> release when the slot ENDS
+//   dated slot, buyer said "I'm on the way"       -> release 1 hour after the slot ends
+//   old booking with no dated slot                 -> release 72 hours after booking
 // All of the timings live in src/lib/rules.ts, where simulate mode can override them.
 
-type Booking = { claimedAt: Date | null; claimedSlot: string | null };
+type Booking = { claimedAt: Date | null; claimedSlot: string | null; onTheWayAt?: Date | null };
 
 /** When this booking becomes due for release, or null if it never does. */
 export function releaseDueAt(booking: Booking, rules: Rules): Date | null {
@@ -20,11 +20,11 @@ export function releaseDueAt(booking: Booking, rules: Rules): Date | null {
   if (dated) {
     // A slot ending at 00 ends at midnight: hour 24 rolls over to the next day.
     const end = new Date(dated.y, dated.mo - 1, dated.d, dated.startHour + 1, 0);
-    return new Date(end.getTime() + rules.releaseAfterSlotEndsMs);
+    const grace = booking.onTheWayAt ? rules.releaseOnTheWayAfterSlotEndsMs : rules.releaseAfterSlotEndsMs;
+    return new Date(end.getTime() + grace);
   }
   if (!booking.claimedAt) return null;
-  const after = booking.claimedSlot === "asap" ? rules.releaseAsapAfterMs : rules.releaseAnytimeAfterMs;
-  return new Date(booking.claimedAt.getTime() + after);
+  return new Date(booking.claimedAt.getTime() + rules.releaseUndatedAfterMs);
 }
 
 /**
@@ -36,7 +36,7 @@ export async function releaseMissedPickups(now: Date = currentTime()) {
   const rules = getRules();
   const booked = await db.ad.findMany({
     where: { status: "CLAIMED", claimedById: { not: null } },
-    select: { id: true, posterId: true, claimedById: true, claimedAt: true, claimedSlot: true },
+    select: { id: true, posterId: true, claimedById: true, claimedAt: true, claimedSlot: true, onTheWayAt: true },
   });
 
   const released: string[] = [];
@@ -49,7 +49,7 @@ export async function releaseMissedPickups(now: Date = currentTime()) {
       const changed = await tx.ad.updateMany({
         // Still booked by the same person, and not rated or cancelled in the meantime.
         where: { id: ad.id, status: "CLAIMED", claimedById: buyerId },
-        data: { status: "ACTIVE", claimedById: null, claimedAt: null, claimedSlot: null },
+        data: { status: "ACTIVE", claimedById: null, claimedAt: null, claimedSlot: null, onTheWayAt: null },
       });
       if (changed.count === 0) return;
       await tx.rating.create({

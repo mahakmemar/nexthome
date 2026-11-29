@@ -12,8 +12,10 @@ import { HorizontalScroller } from "@/components/HorizontalScroller";
 import { LocationSearch } from "@/components/LocationSearch";
 import { getSessionUser } from "@/lib/session";
 import { releaseMissedPickups } from "@/lib/auto-release";
-import { slotLabel } from "@/lib/slots";
-import { BoltIcon, CreditCardIcon, ShieldCheckIcon, UserGroupIcon } from "@heroicons/react/24/outline";
+import { canSayOnTheWay, onTheWayWindow, slotLabel } from "@/lib/slots";
+import { getRules } from "@/lib/rules";
+import { UserGroupIcon } from "@heroicons/react/24/outline";
+import { TagMark } from "@/components/TagMark";
 
 export const dynamic = "force-dynamic";
 
@@ -65,38 +67,71 @@ export default async function HomePage({
         orderBy: { claimedAt: "desc" },
       })
     : [];
+  // The in-app reminder: from 1 hour before a dated booking until it ends, ask the buyer to let
+  // the seller know they're on the way.
+  const remindBefore = getRules().remindBuyerBeforeSlotMs;
+  const reminders = booked.filter(
+    (ad) => !ad.onTheWayAt && onTheWayWindow(ad.claimedSlot, remindBefore) && canSayOnTheWay(ad.claimedSlot, remindBefore),
+  );
 
   return (
     <div className="pb-6">
-      <header className="flex items-center justify-center border-b border-brand-border py-5 pr-24 min-[430px]:pr-0">
-        <span className="text-xl font-black italic tracking-tight text-brand-navy min-[430px]:text-2xl">
-          SwapCommunity
-        </span>
+      {reminders.map((ad) => (
+        <div
+          key={ad.id}
+          role="status"
+          data-testid="home-reminder"
+          className="mx-4 mt-4 rounded-[var(--radius-card)] bg-amber-50 p-4 text-sm text-neutral-800"
+        >
+          <p className="font-semibold">
+            Your pick-up of &ldquo;{ad.title}&rdquo; is {ad.claimedSlot ? slotLabel(ad.claimedSlot) : "soon"}.
+          </p>
+          <p className="mt-1">If you&apos;re on the way, notify the seller.</p>
+          <Link href={`/ads/${ad.id}`} className="mt-2 inline-block font-bold text-brand-navy underline">
+            Open the booking
+          </Link>
+        </div>
+      ))}
+      <header className="px-5 pb-4 pt-6 pr-24 min-[430px]:pr-5">
+        <div className="flex items-center gap-2">
+          <TagMark className="h-7 w-7 text-brand-navy [--tag-hole:#ffffff]" />
+          <span className="font-display text-2xl font-extrabold tracking-tight text-brand-navy">
+            SwapCommunity
+          </span>
+        </div>
+        <p className="mt-1 text-sm text-neutral-600">Free things from your neighbours.</p>
+
+        {viewer ? (
+          <p className="mt-4 font-display text-lg font-bold text-foreground">Hello {viewer.name}</p>
+        ) : (
+          // Nobody is logged in: offer the way in, right under the name.
+          <p data-testid="home-auth-links" className="mt-4 flex flex-wrap items-center gap-2">
+            <Link
+              href="/login"
+              className="rounded-[var(--radius-btn)] border border-brand-navy px-4 py-2 text-sm font-bold text-brand-navy"
+            >
+              Log in
+            </Link>
+            <Link
+              href="/signup"
+              className="rounded-[var(--radius-btn)] bg-brand-pink px-4 py-2 text-sm font-bold text-on-cta"
+            >
+              Sign up
+            </Link>
+          </p>
+        )}
       </header>
 
-      {viewer && (
-        <p className="border-b border-brand-border px-4 py-3 text-center text-base font-semibold text-neutral-800">
-          Hello {viewer.name}
-        </p>
-      )}
-
-      <div className="grid grid-cols-3 gap-2 border-b border-brand-border px-4 py-5 text-center text-xs text-neutral-500">
-        <div className="flex flex-col items-center gap-1">
-          <BoltIcon className="h-5 w-5 text-neutral-400" />
-          <p className="font-semibold text-neutral-700">Quick</p>
-          <p>Get help right away</p>
-        </div>
-        <div className="flex flex-col items-center gap-1">
-          <CreditCardIcon className="h-5 w-5 text-neutral-400" />
-          <p className="font-semibold text-neutral-700">Smooth</p>
-          <p>Pay in-app</p>
-        </div>
-        <div className="flex flex-col items-center gap-1">
-          <ShieldCheckIcon className="h-5 w-5 text-neutral-400" />
-          <p className="font-semibold text-neutral-700">Safe</p>
-          <p>Verified helpers</p>
-        </div>
-      </div>
+      <ol className="mx-5 mb-5 grid grid-cols-3 gap-2 border-y border-brand-border py-3 text-sm text-neutral-700">
+        {["Find it", "Pick a time", "Pick it up"].map((step, i) => (
+          <li key={step} className="flex items-center gap-2">
+            <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-brand-tint font-display text-xs font-bold text-brand-navy">
+              {i + 1}
+            </span>
+            <span className="font-medium">{step}</span>
+          </li>
+        ))}
+      </ol>
 
       <LocationSearch key={area ? `${area.latitude},${area.longitude}` : "all"} initialPlace={area?.place} />
 

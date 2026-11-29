@@ -24,7 +24,7 @@ function toCoordinate(value: unknown, limit: number) {
 export async function POST(req: NextRequest) {
   const body = await req.json();
 
-  // 1 to 5 valid time slots (or a single "asap"/"anytime"), checked server-side
+  // 1 to 5 valid dated time slots (every ad needs a time), checked server-side
   // so the limit can't be bypassed by calling the API directly.
   const slots = validateOfferedSlots(body.timeSlots);
   if (!slots.ok) {

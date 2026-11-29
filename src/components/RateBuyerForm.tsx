@@ -125,7 +125,7 @@ export function RateBuyerForm({
         type="button"
         onClick={submit}
         disabled={!ready || loading}
-        className="mt-3 w-full rounded-[var(--radius-btn)] bg-brand-pink py-3 text-sm font-bold text-white disabled:opacity-50"
+        className="mt-3 w-full rounded-[var(--radius-btn)] bg-brand-pink py-3 text-sm font-bold text-on-cta disabled:opacity-50"
       >
         {loading ? "Saving..." : correcting ? "Yes, they came" : "Submit rating"}
       </button>

@@ -60,7 +60,7 @@ export async function POST(
         where: { id, status: "CLAIMED", claimedById: buyerId },
         data:
           outcome === "NO_SHOW"
-            ? { status: "ACTIVE", claimedById: null, claimedAt: null, claimedSlot: null }
+            ? { status: "ACTIVE", claimedById: null, claimedAt: null, claimedSlot: null, onTheWayAt: null }
             : { status: "COMPLETED" },
       });
       if (changed.count === 0) throw new Error("CHANGED");

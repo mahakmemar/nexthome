@@ -55,7 +55,7 @@ export function CancelSpotButton({ adId }: { adId: string }) {
           type="button"
           onClick={cancel}
           disabled={loading}
-          className="rounded-[var(--radius-btn)] bg-brand-pink py-3 text-sm font-bold text-white disabled:opacity-50"
+          className="rounded-[var(--radius-btn)] bg-brand-pink py-3 text-sm font-bold text-on-cta disabled:opacity-50"
         >
           {loading ? "Cancelling..." : "Yes, cancel"}
         </button>

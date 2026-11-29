@@ -9,6 +9,8 @@
     "lint": "eslint",
     "seed": "tsx prisma/seed.ts",
     "seed:demo": "tsx prisma/seed-demo.ts",
+    "slots:ensure": "tsx prisma/ensure-slots.ts",
+    "slots:ensure:simulate": "DATABASE_URL=file:./simulate.db SLOT_NOW=2026-12-05T09:00:00 tsx prisma/ensure-slots.ts",
     "sim:db": "DATABASE_URL=file:./simulate.db prisma db push",
     "dev:simulate": "npm run sim:db && SIMULATE=1 DATABASE_URL=file:./simulate.db NEXT_DIST_DIR=.next-sim next dev -p 3000",
     "build:simulate": "NEXT_DIST_DIR=.next-sim next build",
