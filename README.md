@@ -42,6 +42,17 @@ Provider identities are stored in `OAuthAccount`; an existing password account
 with the same email is not automatically linked. Facebook remains unconfigured
 until its separate app credentials are installed.
 
+Facebook setup uses a Facebook Login app with the exact redirect
+`https://theswapcommunity.com/api/auth/facebook/callback`. Install its
+`FACEBOOK_APP_ID` and `FACEBOOK_APP_SECRET` in the private server environment file
+and recreate the app container. The Facebook integration uses Graph API v27.0,
+requests only `public_profile`, and sends server-side app-secret proof. It stores
+the provider ID and display name without requesting or saving a Facebook email.
+The privacy and deletion-instructions URL is
+`https://theswapcommunity.com/privacy#deletion`. Meta developer registration and
+the app's dashboard publishing/access requirements must be complete before public
+Facebook login can be enabled.
+
 `node --import tsx --test tests/oauth.test.mts` checks PKCE, expiring signed state,
 server-side token exchange, returning users and email collision protection against
 a disposable migrated database. User uploads persist in `nexthome_uploads` across
