@@ -6,32 +6,38 @@ import { StepHeader } from "@/components/wizard/StepHeader";
 import { INITIAL_WIZARD_DATA, STEPS, WizardData } from "@/lib/wizard";
 import { CategoryStep } from "@/components/wizard/CategoryStep";
 import { SubCategoryStep } from "@/components/wizard/SubCategoryStep";
-import { PaymentInfoStep } from "@/components/wizard/PaymentInfoStep";
 import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
 import { AddressStep } from "@/components/wizard/AddressStep";
 import { LocationDetailsStep } from "@/components/wizard/LocationDetailsStep";
 import { DetailsStep } from "@/components/wizard/DetailsStep";
+import { PhotosStep } from "@/components/wizard/PhotosStep";
 import { ProhibitedStep } from "@/components/wizard/ProhibitedStep";
 import { PriceStep } from "@/components/wizard/PriceStep";
 import { PublishStep } from "@/components/wizard/PublishStep";
+import { SELECTABLE_CATEGORIES } from "@/lib/types";
 
 const TITLES: Record<(typeof STEPS)[number], string> = {
-  category: "What do you need help with?",
-  subCategory: "What do you need help with?",
-  "payment-info": "",
+  category: "What are you posting?",
+  subCategory: "What kind of item is it?",
   "time-slots": "Select time slot(s) for pick-up",
   address: "Address",
   "location-details": "Floor and door code",
   details: "Title & description",
+  photos: "Add photos",
   prohibited: "",
-  price: "I will pay",
+  price: "Price",
   publish: "Publish ad",
 };
 
+// SwapCommunity is for giving things away, so there is one category. With only one choice there
+// is nothing to ask: posting starts at "What kind of item is it?" with that category already set.
+const ONLY_CATEGORY = SELECTABLE_CATEGORIES.length === 1 ? SELECTABLE_CATEGORIES[0].key : null;
+const FIRST_STEP_INDEX = ONLY_CATEGORY ? STEPS.indexOf("subCategory") : 0;
+
 export default function PostWizardPage() {
   const router = useRouter();
-  const [stepIndex, setStepIndex] = useState(0);
-  const [data, setData] = useState<WizardData>(INITIAL_WIZARD_DATA);
+  const [stepIndex, setStepIndex] = useState(FIRST_STEP_INDEX);
+  const [data, setData] = useState<WizardData>({ ...INITIAL_WIZARD_DATA, category: ONLY_CATEGORY });
   const [submitting, setSubmitting] = useState(false);
 
   const step = STEPS[stepIndex];
@@ -45,24 +51,20 @@ export default function PostWizardPage() {
   }
 
   function goBack() {
-    if (stepIndex === 0) {
+    if (stepIndex === FIRST_STEP_INDEX) {
       router.push("/");
       return;
     }
-    setStepIndex((i) => Math.max(i - 1, 0));
+    setStepIndex((i) => Math.max(i - 1, FIRST_STEP_INDEX));
   }
 
   async function publish() {
     setSubmitting(true);
     try {
-      const seed = encodeURIComponent(data.title || "task");
       const res = await fetch("/api/ads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...data,
-          photos: [`https://picsum.photos/seed/${seed}/900/700`],
-        }),
+        body: JSON.stringify(data),
       });
       if (!res.ok) throw new Error("Failed to publish ad");
       const ad = await res.json();
@@ -77,7 +79,7 @@ export default function PostWizardPage() {
     <div className="pb-28">
       <StepHeader
         title={TITLES[step]}
-        onBack={stepIndex > 0 ? goBack : undefined}
+        onBack={stepIndex > FIRST_STEP_INDEX ? goBack : undefined}
         onClose={() => router.push("/")}
       />
 
@@ -102,8 +104,6 @@ export default function PostWizardPage() {
         />
       )}
 
-      {step === "payment-info" && <PaymentInfoStep onContinue={goNext} />}
-
       {step === "time-slots" && (
         <TimeSlotsStep
           value={data.timeSlots}
@@ -114,8 +114,10 @@ export default function PostWizardPage() {
 
       {step === "address" && (
         <AddressStep
-          value={data.address}
-          onChange={(address) => update({ address })}
+          address={data.address}
+          latitude={data.latitude}
+          longitude={data.longitude}
+          onChange={update}
           onContinue={goNext}
         />
       )}
@@ -138,6 +140,14 @@ export default function PostWizardPage() {
           description={data.description}
           size={data.size}
           onChange={update}
+          onContinue={goNext}
+        />
+      )}
+
+      {step === "photos" && (
+        <PhotosStep
+          value={data.photos}
+          onChange={(photos) => update({ photos })}
           onContinue={goNext}
         />
       )}

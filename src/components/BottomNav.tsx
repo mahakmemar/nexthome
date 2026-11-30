@@ -18,7 +18,7 @@ import {
 const NAV_ITEMS = [
   { href: "/", label: "Home", Icon: HomeIcon, ActiveIcon: HomeIconSolid },
   { href: "/ads", label: "Ads", Icon: Squares2X2Icon, ActiveIcon: Squares2X2IconSolid },
-  { href: "/post", label: "Get help now", Icon: PlusCircleIcon, ActiveIcon: PlusCircleIcon, isCta: true },
+  { href: "/post", label: "Post an item", Icon: PlusCircleIcon, ActiveIcon: PlusCircleIcon, isCta: true },
   { href: "/my-ads", label: "My ads", Icon: ChatBubbleLeftRightIcon, ActiveIcon: ChatBubbleLeftRightIcon },
   { href: "/account", label: "Account", Icon: UserCircleIcon, ActiveIcon: UserCircleIconSolid },
 ];
@@ -37,9 +37,9 @@ export function BottomNav() {
             <Link
               key={href}
               href={href}
-              className="flex flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium text-neutral-600"
+              className="flex flex-1 flex-col items-center justify-center gap-1 py-2 text-xs font-semibold text-foreground"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-pink text-white">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-pink text-on-cta">
                 <ItemIcon className="h-5 w-5" />
               </span>
               <span>{label}</span>
@@ -51,8 +51,8 @@ export function BottomNav() {
           <Link
             key={href}
             href={href}
-            className={`flex flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium ${
-              active ? "text-brand-navy" : "text-neutral-500"
+            className={`flex flex-1 flex-col items-center justify-center gap-1 py-2 text-xs ${
+              active ? "font-bold text-brand-navy" : "font-medium text-neutral-500"
             }`}
           >
             <ItemIcon className="h-6 w-6" />

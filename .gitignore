@@ -48,3 +48,16 @@ next-env.d.ts
 
 # allow the env template
 !.env.example
+
+# photos people upload to ads (kept out of git)
+/uploads/
+
+# simulate mode
+/.sim/
+/.next-sim/
+/playwright-report/
+/test-results/
+/simulate.db
+/playwright-report-normal/
+/.next-e2e-normal/
+/e2e-normal.db

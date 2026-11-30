@@ -20,7 +20,7 @@ export function DetailsStep({
   return (
     <div className="px-4 py-6">
       <div className="mb-2 flex items-baseline justify-between">
-        <span className="text-sm font-semibold text-neutral-800">What do you need help with?</span>
+        <span className="text-sm font-semibold text-neutral-800">Describe the item</span>
         <span className="text-xs text-neutral-400">{title.length}/25</span>
       </div>
       <input

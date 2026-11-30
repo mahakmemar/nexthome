@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 const THEMES = [
-  { key: "brand", label: "Brand", swatch: "#eb0a6e" },
+  { key: "brand", label: "Brand", swatch: "#26cdc3" },
   { key: "sunset", label: "Sunset", swatch: "#f59e0b" },
   { key: "mono", label: "Mono", swatch: "#0a0a0a" },
 ] as const;

@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { futureSlots } from "./slot-fill";
 
 const adapter = new PrismaBetterSqlite3({ url: process.env.DATABASE_URL ?? "file:./dev.db" });
 const db = new PrismaClient({ adapter });
@@ -44,10 +45,10 @@ async function main() {
       floor: "0",
       fitsInElevator: false,
       canHelpCarry: false,
-      timeSlots: JSON.stringify(["asap"]),
+      timeSlots: JSON.stringify(futureSlots(4, 1)),
       price: 1000,
-      serviceFee: 150,
-      total: 1150,
+      serviceFee: 0,
+      total: 1000,
       posterId: self.id,
     },
   });
@@ -69,10 +70,10 @@ async function main() {
       floor: "0",
       fitsInElevator: false,
       canHelpCarry: true,
-      timeSlots: JSON.stringify(["anytime"]),
+      timeSlots: JSON.stringify(futureSlots(3, 2)),
       price: 180,
-      serviceFee: 27,
-      total: 207,
+      serviceFee: 0,
+      total: 180,
       posterId: self.id,
     },
   });
@@ -94,13 +95,14 @@ async function main() {
       floor: "2",
       fitsInElevator: true,
       canHelpCarry: true,
-      timeSlots: JSON.stringify(["asap"]),
+      timeSlots: JSON.stringify(futureSlots(3, 3)),
       price: 600,
-      serviceFee: 90,
-      total: 690,
+      serviceFee: 0,
+      total: 600,
       posterId: self.id,
       claimedById: helper.id,
       claimedAt: new Date(),
+      claimedSlot: futureSlots(3, 3)[0],
     },
   });
 
@@ -121,7 +123,7 @@ async function main() {
       floor: "2",
       fitsInElevator: true,
       canHelpCarry: false,
-      timeSlots: JSON.stringify(["asap"]),
+      timeSlots: JSON.stringify(futureSlots(5, 4)),
       price: 0,
       serviceFee: 0,
       total: 0,

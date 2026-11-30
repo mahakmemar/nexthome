@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { calcServiceFee, categoryLabel } from "@/lib/types";
+import { categoryLabel } from "@/lib/types";
+import { slotLabel, sortSlots } from "@/lib/slots";
+import { formatPrice } from "@/lib/money";
 import type { WizardData } from "@/lib/wizard";
 
 export function PublishStep({
@@ -14,27 +16,24 @@ export function PublishStep({
   onPublish: () => void;
 }) {
   const [confirmed, setConfirmed] = useState(false);
-  const serviceFee = calcServiceFee(data.price);
-  const total = data.price + serviceFee;
 
   const timeSlotLabel =
-    data.timeSlots.includes("asap")
-      ? "As soon as possible"
-      : data.timeSlots.includes("anytime")
-        ? "Anytime"
-        : data.timeSlots.length > 0
-          ? `Selected timeslot${data.timeSlots.length > 1 ? "s" : ""}: ${data.timeSlots.join(", ")}`
-          : "Not set";
+    data.timeSlots.length === 0
+      ? "Not set"
+      : data.timeSlots.length === 1
+        ? slotLabel(data.timeSlots[0])
+        : `${data.timeSlots.length} options: ${sortSlots(data.timeSlots).map((s) => slotLabel(s)).join(", ")}`;
 
   return (
     <div className="pb-28">
-      <div className="border-b border-brand-border px-4 py-3 text-xs font-semibold uppercase tracking-wide text-brand-pink">
+      <div className="border-b border-brand-border px-4 py-3 text-sm font-semibold text-brand-pink-dark">
         Drop-off
       </div>
 
       <Row label="Category" value={categoryLabel(data.category ?? "")} />
       <Row label="Sub-type" value={data.subCategory ?? "-"} />
       <Row label="Address" value={data.address} />
+      <Row label="Photos" value={`${data.photos.length} photo${data.photos.length === 1 ? "" : "s"}`} />
       <Row label="Placement" value={data.placement} />
       <Row label="Floor" value={data.floor || "-"} />
       <Row label="Fits in the elevator" value={data.fitsInElevator ? "Yes" : "No"} />
@@ -42,9 +41,7 @@ export function PublishStep({
       <Row label="When can the pick-up happen?" value={timeSlotLabel} />
 
       <div className="border-t border-brand-border" />
-      <Row label="Price" value={`${data.price} kr`} />
-      <Row label="Service fee" value={`${serviceFee} kr`} />
-      <Row label="Total" value={`${total} kr`} bold />
+      <Row label="Price" value={formatPrice(data.price)} bold />
 
       <label className="flex items-start gap-3 px-4 py-5 text-sm text-neutral-600">
         <input
@@ -65,7 +62,7 @@ export function PublishStep({
         <button
           onClick={onPublish}
           disabled={!confirmed || submitting}
-          className="w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-white shadow-lg disabled:opacity-40"
+          className="w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-on-cta shadow-lg disabled:opacity-40"
         >
           {submitting ? "PUBLISHING..." : "PUBLISH AD"}
         </button>

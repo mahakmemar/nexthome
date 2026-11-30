@@ -3,50 +3,97 @@ import { notFound } from "next/navigation";
 import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 import { db } from "@/lib/db";
 import { PhotoCarousel } from "@/components/PhotoCarousel";
-import { PickUpButton } from "@/components/PickUpButton";
+import { CancelSpotButton } from "@/components/CancelSpotButton";
+import { ClaimSection } from "@/components/ClaimSection";
+import { RateBuyerForm } from "@/components/RateBuyerForm";
+import { ReputationLine } from "@/components/ReputationLine";
+import { OUTCOMES, hasPickupStarted } from "@/lib/rating-rules";
+import { getReputation } from "@/lib/ratings";
+import { releaseMissedPickups } from "@/lib/auto-release";
+import { currentMs } from "@/lib/now";
+import { getRules } from "@/lib/rules";
+import { bookedSentence, bookingPhase, bookingStatusSentence, canSayOnTheWay, groupSlotsByDay, isSlotInPast, onTheWayWindow, parseSlots, slotLabel } from "@/lib/slots";
+import { OnTheWayButton } from "@/components/OnTheWayButton";
+import { getSessionUser } from "@/lib/session";
+import { countActiveBookings } from "@/lib/bookings";
 import { SIZES, categoryLabel } from "@/lib/types";
 import { timeAgo } from "@/lib/time";
+import { formatPrice } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ slot?: string }>;
 }) {
   const { id } = await params;
-  const ad = await db.ad.findUnique({ where: { id }, include: { claimedBy: true } });
+  const { slot: initialSlot } = await searchParams;
+  await releaseMissedPickups();
+  const viewer = await getSessionUser();
+  const bookedCount = viewer ? await countActiveBookings(viewer.id) : 0;
+  const ad = await db.ad.findUnique({ where: { id }, include: { claimedBy: true, poster: true } });
   if (!ad) notFound();
 
+  // The poster sees how reliable the buyer has been, and rates the pick-up afterwards.
+  const isPoster = Boolean(viewer && ad.posterId === viewer.id);
+  const buyerReputation =
+    isPoster && ad.claimedById ? await getReputation(ad.claimedById) : null;
+  const myRating =
+    isPoster && ad.status === "COMPLETED"
+      ? await db.rating.findFirst({ where: { adId: ad.id, raterId: ad.posterId } })
+      : null;
+
+  // An automatic no-show the poster can still correct ("they actually came").
+  const releasedNoShow = isPoster
+    ? await db.rating.findFirst({
+        where: {
+          adId: ad.id,
+          source: "SYSTEM",
+          correctedAt: null,
+          createdAt: { gte: new Date(currentMs() - getRules().undoWindowMs) },
+        },
+        orderBy: { createdAt: "desc" },
+        include: { ratedUser: true },
+      })
+    : null;
+
   const photos: string[] = JSON.parse(ad.photos || "[]");
+  // Dated slots expire; only offer the ones that are still ahead.
+  const offered = parseSlots(ad.timeSlots);
+  const upcoming = offered.filter((slot) => !isSlotInPast(slot));
 
   return (
-    <div className="pb-28">
+    <div className="pb-36">
       <div className="relative">
         <PhotoCarousel photos={photos} alt={ad.title} />
         <Link
           href="/"
-          className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white"
+          aria-label="Back to home"
+          className="absolute left-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white"
         >
           <ChevronLeftIcon className="h-5 w-5" />
         </Link>
-        <span className="absolute inset-x-0 top-4 text-center text-base font-medium text-white drop-shadow">
-          {ad.title}
-        </span>
       </div>
 
       <div className="px-4 py-5">
-        <p className="text-sm uppercase tracking-wide text-neutral-400">Pay</p>
-        <p className="mb-4 text-4xl font-black text-neutral-900">
-          {ad.price > 0 ? `${Math.round(ad.price)} kr` : "Free"}
-        </p>
-
-        <h1 className="text-2xl font-bold text-neutral-900">{ad.title}</h1>
-        <p className="mt-1 text-sm text-neutral-400">{timeAgo(ad.createdAt)}</p>
+        <h1 className="text-3xl font-extrabold leading-tight text-foreground">{ad.title}</h1>
+        <div className="mt-2 flex items-center gap-3">
+          {ad.price > 0 ? (
+            <span className="font-display text-2xl font-extrabold text-foreground">{formatPrice(Math.round(ad.price))}</span>
+          ) : (
+            <span className="inline-block -rotate-2 rounded-md bg-brand-pink px-3 py-1 font-display text-lg font-extrabold text-on-cta">
+              Free
+            </span>
+          )}
+          <span className="text-sm text-neutral-500">{timeAgo(ad.createdAt)}</span>
+        </div>
 
         <p className="mt-4 whitespace-pre-line text-neutral-700">{ad.description}</p>
 
-        <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-neutral-400">
+        <p className="mt-4 text-sm font-medium text-neutral-500">
           {categoryLabel(ad.category)}
           {ad.subCategory ? ` · ${ad.subCategory}` : ""}
         </p>
@@ -58,7 +105,7 @@ export default async function AdDetailPage({
               className={`rounded-[var(--radius-btn)] border p-3 text-center text-sm font-semibold ${
                 size.key === ad.size
                   ? "border-brand-navy bg-brand-navy text-white"
-                  : "border-brand-border text-neutral-400"
+                  : "border-brand-border text-neutral-600"
               }`}
             >
               {size.label}
@@ -66,7 +113,7 @@ export default async function AdDetailPage({
           ))}
         </div>
 
-        <div className="mt-6 space-y-2 rounded-[var(--radius-card)] bg-neutral-50 p-4 text-sm text-neutral-600">
+        <div className="mt-6 space-y-2 rounded-[var(--radius-card)] bg-background p-4 text-sm text-neutral-600">
           <p>
             <span className="font-semibold text-neutral-800">Address: </span>
             {ad.address}
@@ -85,19 +132,136 @@ export default async function AdDetailPage({
           )}
         </div>
 
+        {ad.status === "ACTIVE" && (
+          <ClaimSection
+            adId={ad.id}
+            timeSlots={upcoming}
+            expired={offered.length > 0 && upcoming.length === 0}
+            signedIn={Boolean(viewer)}
+            initialSlot={initialSlot}
+            atLimit={bookedCount >= getRules().maxActiveBookings}
+            maxBookings={getRules().maxActiveBookings}
+          />
+        )}
+
         {ad.status === "CLAIMED" && (
           <div className="mt-6 rounded-[var(--radius-card)] bg-brand-green/10 p-4 text-center text-sm font-semibold text-brand-green">
-            {ad.claimedBy ? `${ad.claimedBy.name} is` : "A helper is"} on the way to pick this up.
+            {viewer && ad.claimedById === viewer.id ? (
+              <>
+                <p>{bookedSentence(ad.claimedSlot)}</p>
+                {ad.onTheWayAt ? (
+                  <p className="mt-2" data-testid="on-the-way-sent">
+                    You told {ad.poster.name} you&apos;re on the way.
+                  </p>
+                ) : canSayOnTheWay(ad.claimedSlot, getRules().remindBuyerBeforeSlotMs) ? (
+                  <div role="status" data-testid="on-the-way-reminder" className="mt-3 rounded-[var(--radius-btn)] bg-white p-3 text-neutral-800">
+                    <p>If you&apos;re on the way, notify the seller.</p>
+                    <OnTheWayButton adId={ad.id} />
+                  </div>
+                ) : (
+                  (() => {
+                    const window = onTheWayWindow(ad.claimedSlot, getRules().remindBuyerBeforeSlotMs);
+                    return window && currentMs() < window.opens.getTime() ? (
+                      <p className="mt-1 font-normal">
+                        From {window.opens.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} that day you can let the seller know you&apos;re on the way.
+                      </p>
+                    ) : null;
+                  })()
+                )}
+                <p className="mt-1 font-normal">
+                  If you can&apos;t make it, cancel your spot as soon as possible.
+                </p>
+                <CancelSpotButton adId={ad.id} />
+              </>
+            ) : (
+              <>
+                <p data-testid="booking-status">
+                  {bookingStatusSentence(ad.claimedBy?.name ?? "A helper", ad.claimedSlot, Boolean(ad.onTheWayAt))}
+                </p>
+                {ad.claimedSlot && (ad.onTheWayAt || bookingPhase(ad.claimedSlot) === "during") && (
+                  <p className="mt-1">Time: {slotLabel(ad.claimedSlot)}</p>
+                )}
+                {isPoster && buyerReputation && (
+                  <p className="mt-2 text-xs font-normal">
+                    <ReputationLine reputation={buyerReputation} />
+                  </p>
+                )}
+              </>
+            )}
           </div>
+        )}
+        {ad.status === "CLAIMED" && viewer && ad.claimedById === viewer.id && (
+          // One time per item: the booked time is yours, and every other time is unavailable
+          // until you cancel.
+          <section aria-labelledby="item-times" className="mt-4">
+            <h2 id="item-times" className="text-base font-bold text-neutral-900">
+              Times for this item
+            </h2>
+            <p className="mb-3 text-sm text-neutral-500">
+              You can book one time per item. Cancel your spot to pick a different time.
+            </p>
+            <div className="space-y-3">
+              {groupSlotsByDay(parseSlots(ad.timeSlots)).map((day) => (
+                <div key={day.key}>
+                  <p className="mb-1.5 text-sm font-semibold text-neutral-600">{day.title}</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {day.items.map((item) =>
+                      item.slot === ad.claimedSlot ? (
+                        <div
+                          key={item.slot}
+                          data-testid="my-slot"
+                          className="rounded-[var(--radius-btn)] border border-brand-navy bg-brand-navy py-3 text-center text-sm font-semibold text-white"
+                        >
+                          {item.label}
+                          <span className="block text-[11px] font-normal">Your booking</span>
+                        </div>
+                      ) : (
+                        <div
+                          key={item.slot}
+                          data-testid="unavailable-slot"
+                          aria-disabled="true"
+                          className="rounded-[var(--radius-btn)] border border-brand-border bg-neutral-100 py-3 text-center text-sm font-semibold text-neutral-400 line-through"
+                        >
+                          {item.label}
+                          <span className="block text-[11px] font-normal no-underline">Unavailable</span>
+                        </div>
+                      ),
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+        {ad.status === "CLAIMED" && isPoster && ad.claimedById && (
+          hasPickupStarted(ad.claimedSlot) ? (
+            <RateBuyerForm adId={ad.id} buyerName={ad.claimedBy?.name ?? "the helper"} />
+          ) : (
+            <p className="mt-3 text-center text-xs text-neutral-500">
+              You can rate the pick-up once the booked time has started.
+            </p>
+          )
+        )}
+        {releasedNoShow && (
+          <RateBuyerForm
+            adId={ad.id}
+            buyerName={releasedNoShow.ratedUser.name}
+            correctRatingId={releasedNoShow.id}
+          />
         )}
         {ad.status === "COMPLETED" && (
           <div className="mt-6 rounded-[var(--radius-card)] bg-neutral-100 p-4 text-center text-sm font-semibold text-neutral-500">
-            This task has been completed.
+            <p>This task has been completed.</p>
+            {myRating && (
+              <p className="mt-1 font-normal">
+                You rated {ad.claimedBy?.name ?? "the helper"}:{" "}
+                {OUTCOMES.find((o) => o.key === myRating.outcome)?.label}
+                {myRating.stars ? ` · ${"★".repeat(myRating.stars)}` : ""}
+              </p>
+            )}
           </div>
         )}
       </div>
-
-      {ad.status === "ACTIVE" && <PickUpButton adId={ad.id} />}
     </div>
   );
 }

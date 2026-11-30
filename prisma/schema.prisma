@@ -32,6 +32,20 @@ enum AdStatus {
   COMPLETED
 }
 
+// How the pick-up went, as reported by the person who posted the ad.
+enum PickupOutcome {
+  ON_TIME
+  LATE
+  NO_SHOW
+}
+
+// Who recorded a rating: the poster, or the system when a booking was released automatically
+// because the pick-up time passed and the poster never confirmed it.
+enum RatingSource {
+  POSTER
+  SYSTEM
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -42,6 +56,24 @@ model User {
 
   postedAds  Ad[] @relation("PostedAds")
   claimedAds Ad[] @relation("ClaimedAds")
+
+  ratingsGiven    Rating[] @relation("RatingsGiven")
+  ratingsReceived Rating[] @relation("RatingsReceived")
+
+  oauthAccounts OAuthAccount[]
+}
+
+// A Google or Facebook identity linked to a user. The provider's own account id
+// (not the email) is what identifies the person on later sign-ins.
+model OAuthAccount {
+  id                String   @id @default(cuid())
+  provider          String // "google" | "facebook"
+  providerAccountId String
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt         DateTime @default(now())
+
+  @@unique([provider, providerAccountId])
 }
 
 model Ad {
@@ -74,7 +106,37 @@ model Ad {
   claimedById String?
   claimedBy   User?   @relation("ClaimedAds", fields: [claimedById], references: [id])
   claimedAt   DateTime?
+  claimedSlot String? // the one time slot the helper picked when claiming
+  onTheWayAt  DateTime? // when the helper said "I'm on the way" (cleared when the booking ends)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  ratings Rating[]
+}
+
+// A poster's rating of the person who booked their ad ("the buyer"). One per booking: the ad's
+// CLAIMED -> released/completed change happens exactly once, so a booking can only be rated once.
+// A no-show frees the ad, and a later booking of the same ad gets its own rating.
+model Rating {
+  id      String        @id @default(cuid())
+  outcome PickupOutcome
+  stars   Int? // 1-5; not set for a no-show
+  comment String?
+
+  source      RatingSource @default(POSTER)
+  // Set when the poster corrected an automatic no-show ("they actually came").
+  correctedAt DateTime?
+
+  adId        String
+  ad          Ad     @relation(fields: [adId], references: [id], onDelete: Cascade)
+  raterId     String // the poster
+  rater       User   @relation("RatingsGiven", fields: [raterId], references: [id])
+  ratedUserId String // the buyer who booked
+  ratedUser   User   @relation("RatingsReceived", fields: [ratedUserId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([adId])
+  @@index([ratedUserId])
 }
