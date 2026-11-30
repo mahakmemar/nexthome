@@ -6,7 +6,9 @@ exec 9>"$deploy_dir/deploy.lock"
 flock 9
 release="$deploy_dir/releases/$revision"
 test -s "$deploy_dir/.env.tunnel"
+test -s "$deploy_dir/.env.production"
 ln -sfn "$deploy_dir/.env.tunnel" "$release/.env.tunnel"
+ln -sfn "$deploy_dir/.env.production" "$release/.env.production"
 export DEPLOY_REVISION="$revision"
 cd "$release"
 docker compose -p nexthome config --quiet

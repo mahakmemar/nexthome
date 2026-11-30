@@ -17,7 +17,7 @@ COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/prisma ./prisma
 COPY --from=build --chown=node:node /app/prisma.config.ts /app/package.json ./
-RUN mkdir -p /app/data && chown node:node /app/data && chmod 700 /app/data
+RUN mkdir -p /app/data /app/uploads && chown node:node /app/data /app/uploads && chmod 700 /app/data /app/uploads
 USER node
 EXPOSE 3000
 CMD ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && node server.js"]

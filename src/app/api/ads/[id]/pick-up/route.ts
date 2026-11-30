@@ -1,3 +1,4 @@
+import { publicUserSelect } from "@/lib/user";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -68,7 +69,7 @@ export async function POST(
     });
     if (claimed.count === 0) return { error: "TAKEN" as const };
 
-    const ad = await tx.ad.findUnique({ where: { id }, include: { poster: true, claimedBy: true } });
+    const ad = await tx.ad.findUnique({ where: { id }, include: { poster: { select: publicUserSelect }, claimedBy: { select: publicUserSelect } } });
     return { ad };
   });
 

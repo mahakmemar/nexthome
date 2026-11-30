@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Bricolage_Grotesque, Instrument_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { BottomNav } from "@/components/BottomNav";
@@ -77,7 +78,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         )}
         <div className="app-shell flex min-h-screen flex-col">
           <ThemeSwitcher />
-          <div className="flex-1 pb-2">{children}</div>
+          <div className="flex-1 pb-2">
+            {children}
+            <footer className="px-4 py-4 text-center text-xs text-neutral-500">
+              <Link href="/privacy" className="underline">Privacy</Link>
+            </footer>
+          </div>
           <BottomNav />
         </div>
       </body>

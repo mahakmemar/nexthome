@@ -30,6 +30,23 @@ Hourly SQLite backups run independently of app deployments and upload to the
 private `theswapcommunity-sqlite-backups` Google Cloud Storage bucket. See
 [backup operations and restore instructions](ops/backup/README.md).
 
+### Google sign-in
+
+The production Google web client uses
+`https://theswapcommunity.com/api/auth/google/callback`. The server-only
+`/home/ec2-user/nexthome/.env.production` supplies `APP_URL`, a persistent
+`SESSION_SECRET`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`; releases link this
+file and Compose loads it at runtime. Never put these credentials in source or
+public browser environment variables. Google requests only `openid email profile`.
+Provider identities are stored in `OAuthAccount`; an existing password account
+with the same email is not automatically linked. Facebook remains unconfigured
+until its separate app credentials are installed.
+
+`node --import tsx --test tests/oauth.test.mts` checks PKCE, expiring signed state,
+server-side token exchange, returning users and email collision protection against
+a disposable migrated database. User uploads persist in `nexthome_uploads` across
+container replacements, independently of the SQLite volume.
+
 ## Getting Started
 
 First, run the development server:

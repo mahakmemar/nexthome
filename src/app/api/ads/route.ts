@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getSelfUser } from "@/lib/user";
+import { getSelfUser, publicUserSelect } from "@/lib/user";
 import { getSessionUser } from "@/lib/session";
 import { validateOfferedSlots } from "@/lib/slots";
 import { validatePhotoUrls } from "@/lib/uploads";
@@ -9,7 +9,7 @@ import { currentTime } from "@/lib/now";
 export async function GET() {
   const ads = await db.ad.findMany({
     orderBy: { createdAt: "desc" },
-    include: { poster: true, claimedBy: true },
+    include: { poster: { select: publicUserSelect }, claimedBy: { select: publicUserSelect } },
   });
   return NextResponse.json(ads);
 }

@@ -2,11 +2,13 @@ services:
   app:
     image: nexthome:${DEPLOY_REVISION:?Set DEPLOY_REVISION}
     build: .
+    env_file: .env.production
     environment:
       NODE_ENV: production
       DATABASE_URL: file:/app/data/app.db
     volumes:
       - data:/app/data
+      - uploads:/app/uploads
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -24,3 +26,4 @@ services:
     restart: unless-stopped
 volumes:
   data:
+  uploads:

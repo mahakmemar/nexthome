@@ -1,3 +1,4 @@
+import { publicUserSelect } from "@/lib/user";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeftIcon } from "@heroicons/react/24/outline";
@@ -34,7 +35,7 @@ export default async function AdDetailPage({
   await releaseMissedPickups();
   const viewer = await getSessionUser();
   const bookedCount = viewer ? await countActiveBookings(viewer.id) : 0;
-  const ad = await db.ad.findUnique({ where: { id }, include: { claimedBy: true, poster: true } });
+  const ad = await db.ad.findUnique({ where: { id }, include: { claimedBy: { select: publicUserSelect }, poster: { select: publicUserSelect } } });
   if (!ad) notFound();
 
   // The poster sees how reliable the buyer has been, and rates the pick-up afterwards.
@@ -56,7 +57,7 @@ export default async function AdDetailPage({
           createdAt: { gte: new Date(currentMs() - getRules().undoWindowMs) },
         },
         orderBy: { createdAt: "desc" },
-        include: { ratedUser: true },
+        include: { ratedUser: { select: publicUserSelect } },
       })
     : null;
 

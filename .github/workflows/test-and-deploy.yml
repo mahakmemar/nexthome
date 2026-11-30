@@ -34,6 +34,9 @@ jobs:
       - name: Generate the database client
         run: npx prisma generate
 
+      - name: Check OAuth and account isolation
+        run: node --import tsx --test tests/oauth.test.mts
+
       - name: Install Google Chrome
         run: npx playwright install --with-deps chrome
 
