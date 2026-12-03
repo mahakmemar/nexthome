@@ -66,8 +66,8 @@ export default async function AdDetailPage({
   const upcoming = offered.filter((slot) => !isSlotInPast(slot));
 
   return (
-    <div className="pb-36">
-      <div className="relative">
+    <div className="pb-36 desktop:grid desktop:grid-cols-2 desktop:items-start desktop:gap-10 desktop:px-8 desktop:py-8 desktop:pb-10">
+      <div className="relative desktop:sticky desktop:top-24">
         <PhotoCarousel photos={photos} alt={ad.title} />
         <Link
           href="/"
@@ -78,7 +78,7 @@ export default async function AdDetailPage({
         </Link>
       </div>
 
-      <div className="px-4 py-5">
+      <div className="px-4 py-5 desktop:px-0 desktop:py-0">
         <h1 className="text-3xl font-extrabold leading-tight text-foreground">{ad.title}</h1>
         <div className="mt-2 flex items-center gap-3">
           {ad.price > 0 ? (

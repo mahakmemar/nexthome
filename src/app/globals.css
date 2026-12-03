@@ -108,3 +108,11 @@ body {
     background: #e7e7ee;
   }
 }
+
+/* Desktop version: set by LAYOUT=desktop (see layout.tsx). Pages use the `desktop:` variant for
+   anything that differs; the app version never sets the attribute, so it is untouched. */
+@custom-variant desktop (&:where([data-layout="desktop"], [data-layout="desktop"] *));
+
+[data-layout="desktop"] .app-shell {
+  max-width: 1200px;
+}

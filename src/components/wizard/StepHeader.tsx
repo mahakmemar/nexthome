@@ -13,7 +13,7 @@ export function StepHeader({
 }) {
   // Left-aligned title. The close button sits left of the theme dots, which float at the top right.
   return (
-    <div className="flex items-center gap-3 border-b border-brand-border px-4 py-4 pr-28 min-[430px]:pr-4">
+    <div className="flex items-center gap-3 border-b border-brand-border px-4 py-4 pr-28 min-[430px]:pr-4 desktop:pr-4">
       {onBack && (
         <button onClick={onBack} aria-label="Back" className="flex-none">
           <ChevronLeftIcon className="h-6 w-6 text-neutral-700" />

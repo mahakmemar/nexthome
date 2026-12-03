@@ -40,7 +40,7 @@ export function HorizontalScroller({
   }
 
   const arrow =
-    "absolute top-16 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-brand-navy shadow-md";
+    "absolute top-16 z-10 desktop:hidden flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-brand-navy shadow-md";
 
   return (
     <div className="relative">
@@ -50,7 +50,7 @@ export function HorizontalScroller({
         aria-label={label}
         tabIndex={0}
         onScroll={update}
-        className="flex snap-x snap-proximity gap-3 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-proximity gap-3 overflow-x-auto desktop:grid desktop:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] desktop:gap-4 desktop:overflow-visible scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {children}
       </div>

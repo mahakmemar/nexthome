@@ -76,7 +76,7 @@ export default function PostWizardPage() {
   }
 
   return (
-    <div className="pb-28">
+    <div className="pb-28 desktop:mx-auto desktop:max-w-2xl desktop:pb-10">
       <StepHeader
         title={TITLES[step]}
         onBack={stepIndex > FIRST_STEP_INDEX ? goBack : undefined}

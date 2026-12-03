@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bricolage_Grotesque, Instrument_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { BottomNav } from "@/components/BottomNav";
+import { TopNav } from "@/components/TopNav";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { connection } from "next/server";
 import { getClock, isSimulate, simNow } from "@/lib/sim/state";
@@ -53,9 +54,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     simBanner = `SIMULATE · ${simNow().toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })} · ${speed}`;
   }
 
+  // LAYOUT=desktop runs the desktop version: same pages and features, laid out for a wide screen.
+  const desktop = process.env.LAYOUT === "desktop";
+
   return (
     <html
       lang="en"
+      data-layout={desktop ? "desktop" : "app"}
       className={`${bricolage.variable} ${instrument.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
@@ -77,8 +82,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         )}
         <div className="app-shell flex min-h-screen flex-col">
           <ThemeSwitcher />
+          {desktop && <TopNav />}
           <div className="flex-1 pb-2">{children}</div>
-          <BottomNav />
+          {!desktop && <BottomNav />}
         </div>
       </body>
     </html>
