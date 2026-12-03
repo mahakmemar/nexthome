@@ -66,6 +66,11 @@ export default function PostWizardPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
+      if (res.status === 401) {
+        // The login ended while filling this in.
+        router.push("/login?next=/post");
+        return;
+      }
       if (!res.ok) throw new Error("Failed to publish ad");
       const ad = await res.json();
       router.push(`/ads/${ad.id}`);

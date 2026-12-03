@@ -58,7 +58,7 @@ export function PublishStep({
         </span>
       </label>
 
-      <div className="fixed inset-x-0 bottom-[56px] mx-auto max-w-[480px] px-4 pb-3 desktop:static desktop:mt-6 desktop:max-w-none desktop:px-0 desktop:pb-0">
+      <div className="fixed inset-x-0 bottom-[56px] mx-auto max-w-[480px] px-4 pb-3 desktop:static desktop:mt-6 desktop:w-full desktop:max-w-none desktop:px-0 desktop:pb-0">
         <button
           onClick={onPublish}
           disabled={!confirmed || submitting}

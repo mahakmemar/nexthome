@@ -8,7 +8,8 @@ import { ClaimSection } from "@/components/ClaimSection";
 import { RateBuyerForm } from "@/components/RateBuyerForm";
 import { ReputationLine } from "@/components/ReputationLine";
 import { OUTCOMES, hasPickupStarted } from "@/lib/rating-rules";
-import { getReputation } from "@/lib/ratings";
+import { getBadgeStatus, getReputation } from "@/lib/ratings";
+import { BadgePill } from "@/components/BadgePill";
 import { releaseMissedPickups } from "@/lib/auto-release";
 import { currentMs } from "@/lib/now";
 import { getRules } from "@/lib/rules";
@@ -41,6 +42,7 @@ export default async function AdDetailPage({
   const isPoster = Boolean(viewer && ad.posterId === viewer.id);
   const buyerReputation =
     isPoster && ad.claimedById ? await getReputation(ad.claimedById) : null;
+  const buyerBadge = isPoster && ad.claimedById ? await getBadgeStatus(ad.claimedById) : null;
   const myRating =
     isPoster && ad.status === "COMPLETED"
       ? await db.rating.findFirst({ where: { adId: ad.id, raterId: ad.posterId } })
@@ -180,6 +182,11 @@ export default async function AdDetailPage({
                 </p>
                 {ad.claimedSlot && (ad.onTheWayAt || bookingPhase(ad.claimedSlot) === "during") && (
                   <p className="mt-1">Time: {slotLabel(ad.claimedSlot)}</p>
+                )}
+                {isPoster && buyerBadge && (
+                  <p className="mt-2">
+                    <BadgePill badge={buyerBadge.badge} />
+                  </p>
                 )}
                 {isPoster && buyerReputation && (
                   <p className="mt-2 text-xs font-normal">

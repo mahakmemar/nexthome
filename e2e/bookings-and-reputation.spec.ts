@@ -33,3 +33,16 @@ test("only the poster can rate a pick-up", async ({ browser, request }) => {
   }
   expect((await request.post(`/api/ads/${ads.monday}/rate`, body)).status()).toBe(401);
 });
+
+test("the poster sees the buyer's badge on a booking, and the buyer sees it on their account", async ({ browser, request }) => {
+  const { ads } = await loadScenario(request, "flaky-buyer");
+  const poster = await pageAs(browser, "poster");
+  await poster.goto(`/ads/${ads.booked}`);
+  await expect(poster.getByTestId("buyer-badge")).toBeVisible();
+
+  const fay = await pageAs(browser, "flaky");
+  await fay.goto("/account");
+  await expect(fay.getByTestId("buyer-badge")).toBeVisible();
+  // Three no-shows have used up the badge at least once, so Fay is told about it.
+  await expect(fay.getByTestId("badge-notice")).toBeVisible();
+});

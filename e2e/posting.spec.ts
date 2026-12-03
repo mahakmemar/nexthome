@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { BASE_URL, loadScenario, pageAs, setClock } from "./sim";
+import { BASE_URL, loadScenario, newPage, pageAs, setClock } from "./sim";
 import { jpegWithGps, pngOver5MB, pngPhoto } from "./images";
 import sharp from "sharp";
 
@@ -176,4 +176,15 @@ test("Post an item starts at the kind of item: there is no category to choose", 
   // The category is already set: choosing the kind of item moves on to the time slots.
   await poster.getByRole("button", { name: "Furniture" }).click();
   await expect(poster.getByText("Pick a date")).toBeVisible();
+});
+
+test("posting needs an account: logged-out visitors are sent to log in", async ({ browser, request }) => {
+  await loadScenario(request, "empty");
+  const visitor = await newPage(browser);
+  await visitor.goto("/post");
+  await expect(visitor).toHaveURL(/\/login\?next=\/post$/);
+
+  // Calling the API directly doesn't get around it.
+  const res = await visitor.request.post("/api/ads", { data: { title: "Sneaky", timeSlots: [] } });
+  expect(res.status()).toBe(401);
 });

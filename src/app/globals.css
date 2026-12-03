@@ -11,7 +11,7 @@
   --brand-pink: #26cdc3; /* turquoise: the main action and the "Free" stamp */
   --brand-pink-dark: #0b7a75; /* turquoise for text on white (5.3:1) */
   --brand-blue: #0e7490; /* harbour: links */
-  --brand-green: #2e7d5b;
+  --brand-green: #266b4d;
   --brand-border: #d1dfe0;
   --brand-tint: #d3efec; /* sea glass: soft fills */
   --on-cta: #12252a; /* ink on turquoise */
@@ -29,10 +29,10 @@
   --brand-pink: #f59e0b;
   --brand-pink-dark: #d97706;
   --brand-blue: #dc2626;
-  --brand-green: #15803d;
+  --brand-green: #166534;
   --brand-border: #f0dfc9;
   --brand-tint: #fde8d3;
-  --on-cta: #ffffff;
+  --on-cta: #2b1a12;
 
   --radius-card: 1.25rem;
   --radius-btn: 999px;
