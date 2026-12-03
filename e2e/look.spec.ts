@@ -15,6 +15,11 @@ test("the theme switcher changes the theme and remembers it", async ({ page, req
 
 test("main pages pass an automatic accessibility check, in every theme", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
+  // A conversation on a booked ad, so its colours are checked too.
+  const writer = await pageAs(browser, "buyer");
+  await writer.request.post(`/api/ads/${ads.dated}/messages`, { data: { body: "See you at ten" } });
+  const replier = await pageAs(browser, "poster");
+  await replier.request.post(`/api/ads/${ads.dated}/messages`, { data: { body: "Great, the gate is open" } });
   const problems: string[] = [];
   // The seller and the buyer see different things on a booked ad, so check both.
   for (const persona of ["poster", "buyer"] as const) {

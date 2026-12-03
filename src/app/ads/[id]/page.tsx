@@ -9,6 +9,8 @@ import { RateBuyerForm } from "@/components/RateBuyerForm";
 import { ReputationLine } from "@/components/ReputationLine";
 import { OUTCOMES, hasPickupStarted } from "@/lib/rating-rules";
 import { getBadgeStatus, getReputation } from "@/lib/ratings";
+import { getThread, getThreadAccess } from "@/lib/messages";
+import { MessagesSection } from "@/components/MessagesSection";
 import { BadgePill } from "@/components/BadgePill";
 import { releaseMissedPickups } from "@/lib/auto-release";
 import { currentMs } from "@/lib/now";
@@ -42,6 +44,9 @@ export default async function AdDetailPage({
   const isPoster = Boolean(viewer && ad.posterId === viewer.id);
   const buyerReputation =
     isPoster && ad.claimedById ? await getReputation(ad.claimedById) : null;
+  // Messages: only the poster and the buyer who booked, and only once the ad is booked.
+  const threadAccess = viewer ? await getThreadAccess(ad.id, viewer.id) : null;
+  const thread = viewer && threadAccess ? await getThread(threadAccess, viewer.id) : [];
   const buyerBadge = isPoster && ad.claimedById ? await getBadgeStatus(ad.claimedById) : null;
   const myRating =
     isPoster && ad.status === "COMPLETED"
@@ -254,6 +259,14 @@ export default async function AdDetailPage({
             adId={ad.id}
             buyerName={releasedNoShow.ratedUser.name}
             correctRatingId={releasedNoShow.id}
+          />
+        )}
+        {threadAccess && (
+          <MessagesSection
+            adId={ad.id}
+            otherName={threadAccess.otherName}
+            initialMessages={thread}
+            initialCanSend={threadAccess.canSend}
           />
         )}
         {ad.status === "COMPLETED" && (

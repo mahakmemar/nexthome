@@ -62,6 +62,7 @@ model User {
 
   oauthAccounts OAuthAccount[]
   passwordResets PasswordReset[]
+  messagesSent   Message[]
 }
 
 // A "forgot password" link. Only a hash of the token is stored, so a copy of the database
@@ -128,7 +129,8 @@ model Ad {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  ratings Rating[]
+  ratings  Rating[]
+  messages Message[]
 }
 
 // A poster's rating of the person who booked their ad ("the buyer"). One per booking: the ad's
@@ -155,4 +157,21 @@ model Rating {
 
   @@index([adId])
   @@index([ratedUserId])
+}
+
+// A message between the poster of an ad and the buyer who booked it. Only possible while the ad is
+// booked. A thread is the messages of one ad with one buyer, so if that buyer cancels and someone
+// else books, the new buyer starts with an empty thread.
+model Message {
+  id        String   @id @default(cuid())
+  body      String
+  createdAt DateTime @default(now())
+
+  adId     String
+  ad       Ad     @relation(fields: [adId], references: [id], onDelete: Cascade)
+  buyerId  String // the buyer this thread is with
+  senderId String // the poster or the buyer
+  sender   User   @relation(fields: [senderId], references: [id])
+
+  @@index([adId, buyerId])
 }
