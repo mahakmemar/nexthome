@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StepHeader } from "@/components/wizard/StepHeader";
 import { INITIAL_WIZARD_DATA, STEPS, WizardData } from "@/lib/wizard";
 import { CategoryStep } from "@/components/wizard/CategoryStep";
@@ -32,6 +32,9 @@ const TITLES: Record<(typeof STEPS)[number], string> = {
 // SwapCommunity is for giving things away, so there is one category. With only one choice there
 // is nothing to ask: posting starts at "What kind of item is it?" with that category already set.
 const ONLY_CATEGORY = SELECTABLE_CATEGORIES.length === 1 ? SELECTABLE_CATEGORIES[0].key : null;
+// An ad filled in while logged out is kept here for the trip to log in or sign up.
+const DRAFT_KEY = "swapcommunity-post-draft";
+
 const FIRST_STEP_INDEX = ONLY_CATEGORY ? STEPS.indexOf("subCategory") : 0;
 
 export default function PostWizardPage() {
@@ -39,6 +42,23 @@ export default function PostWizardPage() {
   const [stepIndex, setStepIndex] = useState(FIRST_STEP_INDEX);
   const [data, setData] = useState<WizardData>({ ...INITIAL_WIZARD_DATA, category: ONLY_CATEGORY });
   const [submitting, setSubmitting] = useState(false);
+  const [needsAuth, setNeedsAuth] = useState(false);
+
+  // Back from logging in or signing up: put the ad back as it was, ready to publish.
+  useEffect(() => {
+    try {
+      const saved = window.sessionStorage.getItem(DRAFT_KEY);
+      if (!saved) return;
+      window.sessionStorage.removeItem(DRAFT_KEY);
+      // sessionStorage only exists in the browser, so this can't be read while rendering.
+      /* eslint-disable react-hooks/set-state-in-effect */
+      setData({ ...INITIAL_WIZARD_DATA, ...JSON.parse(saved) });
+      setStepIndex(STEPS.indexOf("publish"));
+      /* eslint-enable react-hooks/set-state-in-effect */
+    } catch {
+      // A draft that can't be read is simply dropped.
+    }
+  }, []);
 
   const step = STEPS[stepIndex];
 
@@ -67,8 +87,10 @@ export default function PostWizardPage() {
         body: JSON.stringify(data),
       });
       if (res.status === 401) {
-        // The login ended while filling this in.
-        router.push("/login?next=/post");
+        // Not logged in: keep the ad, and ask them to log in or create an account.
+        window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+        setNeedsAuth(true);
+        setSubmitting(false);
         return;
       }
       if (!res.ok) throw new Error("Failed to publish ad");
@@ -164,7 +186,7 @@ export default function PostWizardPage() {
       )}
 
       {step === "publish" && (
-        <PublishStep data={data} submitting={submitting} onPublish={publish} />
+        <PublishStep data={data} submitting={submitting} onPublish={publish} needsAuth={needsAuth} />
       )}
     </div>
   );

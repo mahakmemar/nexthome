@@ -99,7 +99,7 @@ export default async function HomePage({
             SwapCommunity
           </span>
         </div>
-        <p className="mt-1 text-sm text-neutral-600 desktop:mt-0 desktop:font-display desktop:text-4xl desktop:font-bold desktop:text-foreground">Free things from your neighbours.</p>
+        <p className="mt-1 text-sm text-neutral-600 desktop:mt-0 desktop:font-display desktop:text-4xl desktop:font-bold desktop:text-foreground">Good things, right next door.</p>
 
         {viewer ? (
           <p className="mt-4 font-display text-lg font-bold text-foreground">Hello {viewer.name}</p>

@@ -61,6 +61,22 @@ model User {
   ratingsReceived Rating[] @relation("RatingsReceived")
 
   oauthAccounts OAuthAccount[]
+  passwordResets PasswordReset[]
+}
+
+// A "forgot password" link. Only a hash of the token is stored, so a copy of the database
+// can't be used to reset anyone's password. Each link works once and expires.
+model PasswordReset {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 // A Google or Facebook identity linked to a user. The provider's own account id

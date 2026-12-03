@@ -178,13 +178,34 @@ test("Post an item starts at the kind of item: there is no category to choose", 
   await expect(poster.getByText("Pick a date")).toBeVisible();
 });
 
-test("posting needs an account: logged-out visitors are sent to log in", async ({ browser, request }) => {
+test("a logged-out visitor fills in the ad, and is asked to sign up only when they publish", async ({ browser, request }) => {
   await loadScenario(request, "empty");
   const visitor = await newPage(browser);
-  await visitor.goto("/post");
-  await expect(visitor).toHaveURL(/\/login\?next=\/post$/);
+  await fillWizard(visitor, "Walnut desk"); // no login needed to get this far
 
-  // Calling the API directly doesn't get around it.
+  await visitor.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
+  await visitor.getByRole("button", { name: "PUBLISH AD" }).click();
+  const prompt = visitor.getByRole("alert").filter({ hasText: "Create an account or log in to publish your ad." });
+  await expect(prompt).toBeVisible();
+
+  // Creating the account brings them back to the finished ad, ready to publish.
+  await prompt.getByRole("link", { name: "Create an account" }).click();
+  await visitor.getByLabel("Email").fill("desk.seller@sim.test");
+  await visitor.getByPlaceholder("At least 8 characters").fill("longenough1");
+  await visitor.getByLabel("Repeat password").fill("longenough1");
+  await visitor.getByRole("button", { name: "SIGN UP" }).click();
+  await expect(visitor.getByText("Walnut desk").or(visitor.getByText("Publish ad")).first()).toBeVisible();
+  await visitor.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
+  await visitor.getByRole("button", { name: "PUBLISH AD" }).click();
+  await expect(visitor.getByRole("heading", { name: "Walnut desk" })).toBeVisible();
+
+  await visitor.goto("/my-ads");
+  await expect(visitor.getByText("Walnut desk")).toBeVisible();
+});
+
+test("the server refuses an ad from someone who isn't logged in", async ({ browser, request }) => {
+  await loadScenario(request, "empty");
+  const visitor = await newPage(browser);
   const res = await visitor.request.post("/api/ads", { data: { title: "Sneaky", timeSlots: [] } });
   expect(res.status()).toBe(401);
 });

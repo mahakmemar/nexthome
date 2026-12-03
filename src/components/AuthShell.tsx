@@ -21,7 +21,7 @@ export function AuthShell({
           <span className="font-display text-xl font-extrabold tracking-tight">SwapCommunity</span>
         </div>
         <p className="mt-6 max-w-[16rem] font-display text-3xl desktop:max-w-md desktop:text-5xl font-bold leading-[1.1]">
-          Free things from your neighbours.
+          Good things, right next door.
         </p>
       </div>
 

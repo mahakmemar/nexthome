@@ -87,7 +87,9 @@ export default async function AccountPage() {
         <span className="font-semibold text-neutral-800">Your pick-up record: </span>
         <ReputationLine reputation={reputation} />
       </p>
-      
+      <Link href="/account/password" className="mt-2 text-sm font-semibold text-brand-blue underline underline-offset-2">
+        {user.passwordHash ? "Change password" : "Set a password"}
+      </Link>
       <LogoutButton />
     </div>
   );

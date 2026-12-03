@@ -4,8 +4,8 @@ import { safeNext } from "@/lib/redirect";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; reset?: string }>;
 }) {
-  const { next, error } = await searchParams;
-  return <LoginForm next={next ? safeNext(next) : undefined} error={error} />;
+  const { next, error, reset } = await searchParams;
+  return <LoginForm next={next ? safeNext(next) : undefined} error={error} passwordReset={reset === "1"} />;
 }
