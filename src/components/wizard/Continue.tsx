@@ -1,4 +1,5 @@
 "use client";
+import { FixedBottomBar } from "@/components/FixedBottomBar";
 
 export function Continue({
   onClick,
@@ -10,7 +11,7 @@ export function Continue({
   label?: string;
 }) {
   return (
-    <div className="fixed inset-x-0 bottom-[56px] mx-auto max-w-[480px] px-4 pb-3 desktop:static desktop:mt-6 desktop:w-full desktop:max-w-none desktop:px-0 desktop:pb-0">
+    <FixedBottomBar>
       <button
         onClick={onClick}
         disabled={disabled}
@@ -18,6 +19,6 @@ export function Continue({
       >
         {label}
       </button>
-    </div>
+    </FixedBottomBar>
   );
 }

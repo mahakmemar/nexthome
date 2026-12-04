@@ -1,0 +1,231 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, FormEvent } from "react";
+import { AuthShell } from "@/components/AuthShell";
+import { OAuthButtons } from "@/components/OAuthButtons";
+import { PasswordField } from "@/components/PasswordField";
+import { authErrorMessage } from "@/lib/auth-errors";
+import { forgotPasswordSchema, loginSchema, signupSchema } from "@/lib/validation";
+
+// One screen for logging in and signing up. First the email; then, depending on whether an
+// account exists for it, either the password (log in) or a new password twice (sign up).
+type Step = "email" | "login" | "signup" | "no-password";
+
+const field =
+  "w-full rounded-[var(--radius-btn)] border border-brand-border bg-white px-4 py-3.5 text-base outline-none focus:border-brand-navy focus:ring-4 focus:ring-brand-tint";
+const primary =
+  "w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-on-cta disabled:opacity-50";
+
+/** `next` is a same-site path to come back to afterwards (e.g. the ad being posted or booked). */
+export function AuthForm({ next, error: urlError, passwordReset = false }: { next?: string; error?: string; passwordReset?: boolean }) {
+  const router = useRouter();
+  const [step, setStep] = useState<Step>("email");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [repeatPassword, setRepeatPassword] = useState("");
+  const [errors, setErrors] = useState<{ email?: string; password?: string; repeatPassword?: string; form?: string }>({});
+  const [submitting, setSubmitting] = useState(false);
+
+  const done = () => {
+    router.push(next ?? "/");
+    router.refresh();
+  };
+
+  async function checkEmail(e: FormEvent) {
+    e.preventDefault();
+    const parsed = forgotPasswordSchema.safeParse({ email });
+    if (!parsed.success) {
+      setErrors({ email: parsed.error.issues[0]?.message });
+      return;
+    }
+    setErrors({});
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/check-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed.data),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrors({ email: body.error ?? "Something went wrong" });
+        return;
+      }
+      setEmail(parsed.data.email);
+      setStep(!body.exists ? "signup" : body.hasPassword ? "login" : "no-password");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function logIn(e: FormEvent) {
+    e.preventDefault();
+    const parsed = loginSchema.safeParse({ email, password });
+    if (!parsed.success) {
+      setErrors({ password: parsed.error.issues[0]?.message });
+      return;
+    }
+    setErrors({});
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed.data),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setErrors({ form: body.error ?? "Something went wrong" });
+        return;
+      }
+      done();
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function signUp(e: FormEvent) {
+    e.preventDefault();
+    const parsed = signupSchema.safeParse({ email, password, repeatPassword });
+    if (!parsed.success) {
+      const flat = parsed.error.flatten().fieldErrors;
+      setErrors({ password: flat.password?.[0], repeatPassword: flat.repeatPassword?.[0] });
+      return;
+    }
+    setErrors({});
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed.data),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setErrors({
+          password: body.fieldErrors?.password?.[0],
+          repeatPassword: body.fieldErrors?.repeatPassword?.[0],
+          form: body.fieldErrors ? body.fieldErrors.email?.[0] : (body.error ?? "Something went wrong"),
+        });
+        return;
+      }
+      // Signing up also logs you in, and you go straight back to what you were doing.
+      done();
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function changeEmail() {
+    setStep("email");
+    setPassword("");
+    setRepeatPassword("");
+    setErrors({});
+  }
+
+  const title = step === "email" ? "Log in or sign up" : step === "signup" ? "Create your account" : "Welcome back";
+  const subtitle =
+    step === "email"
+      ? "Enter your email to continue."
+      : step === "signup"
+        ? "There's no account for this email yet. Choose a password to sign up."
+        : step === "login"
+          ? "Enter your password to log in."
+          : "";
+
+  return (
+    <AuthShell title={title} subtitle={subtitle}>
+      {passwordReset && (
+        <p role="status" data-testid="password-reset-done" className="mb-5 rounded-[var(--radius-btn)] bg-brand-tint px-4 py-3 text-sm font-semibold text-foreground">
+          Your password has been changed. Log in with the new one.
+        </p>
+      )}
+      {urlError && (
+        <p role="alert" className="mb-5 rounded-[var(--radius-btn)] bg-red-50 px-4 py-3 text-sm text-red-700">
+          {authErrorMessage(urlError)}
+        </p>
+      )}
+
+      {step === "email" ? (
+        <>
+          <OAuthButtons next={next} />
+          <form onSubmit={checkEmail} className="space-y-5" noValidate>
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-semibold text-foreground">Email</span>
+              <input
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                aria-invalid={errors.email ? true : undefined}
+                className={field}
+              />
+              {errors.email && <span className="mt-1 block text-sm text-red-600">{errors.email}</span>}
+            </label>
+            <button type="submit" disabled={submitting} className={primary}>
+              {submitting ? "Checking..." : "Continue"}
+            </button>
+          </form>
+        </>
+      ) : (
+        <form onSubmit={step === "login" ? logIn : signUp} className="space-y-5" noValidate>
+          <div className="flex items-center justify-between rounded-[var(--radius-btn)] bg-brand-tint/60 px-4 py-3 text-sm">
+            <span data-testid="auth-email" className="truncate font-semibold text-foreground">
+              {email}
+            </span>
+            <button type="button" onClick={changeEmail} className="ml-3 flex-none font-semibold text-brand-blue underline underline-offset-2">
+              Change
+            </button>
+          </div>
+
+          {step === "no-password" ? (
+            <div className="space-y-4 text-sm text-neutral-700">
+              <p>
+                This email is registered with Google or Facebook, so it has no password yet. Use that button on the previous
+                screen, or set a password by email.
+              </p>
+              <Link
+                href="/forgot-password"
+                className="block w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-on-cta"
+              >
+                Set a password
+              </Link>
+            </div>
+          ) : (
+            <>
+              <PasswordField
+                label="Password"
+                value={password}
+                onChange={setPassword}
+                autoComplete={step === "login" ? "current-password" : "new-password"}
+                placeholder={step === "signup" ? "At least 8 characters" : undefined}
+                error={errors.password}
+              />
+              {step === "signup" && (
+                <PasswordField label="Repeat password" value={repeatPassword} onChange={setRepeatPassword} autoComplete="new-password" error={errors.repeatPassword} />
+              )}
+              {step === "login" && (
+                <p className="-mt-2 text-sm">
+                  <Link href="/forgot-password" className="font-semibold text-brand-blue underline underline-offset-2">
+                    Forgot password?
+                  </Link>
+                </p>
+              )}
+              {errors.form && (
+                <p role="alert" className="text-sm text-red-600">
+                  {errors.form}
+                </p>
+              )}
+              <button type="submit" disabled={submitting} className={primary}>
+                {submitting ? (step === "login" ? "Logging in..." : "Creating account...") : step === "login" ? "Log in" : "Sign up"}
+              </button>
+            </>
+          )}
+        </form>
+      )}
+    </AuthShell>
+  );
+}

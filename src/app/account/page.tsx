@@ -22,20 +22,12 @@ export default async function AccountPage() {
         <UserCircleIcon className="h-20 w-20 text-neutral-300" />
         <h1 className="text-xl font-bold text-neutral-900">You&apos;re not logged in</h1>
         <p className="text-sm text-neutral-500">Log in or sign up to pick up ads.</p>
-        <div className="mt-4 grid w-full max-w-xs grid-cols-2 gap-2">
-          <Link
-            href="/login"
-            className="rounded-[var(--radius-btn)] border border-brand-navy py-3 text-sm font-bold text-brand-navy"
-          >
-            Log in
-          </Link>
-          <Link
-            href="/signup"
-            className="rounded-[var(--radius-btn)] bg-brand-navy py-3 text-sm font-bold text-white"
-          >
-            Sign up
-          </Link>
-        </div>
+        <Link
+          href="/login?next=/account"
+          className="mt-4 w-full max-w-xs rounded-[var(--radius-btn)] bg-brand-navy py-3 text-sm font-bold text-white"
+        >
+          Log in or sign up
+        </Link>
       </div>
     );
   }

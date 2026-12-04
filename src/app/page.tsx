@@ -108,15 +108,9 @@ export default async function HomePage({
           <p data-testid="home-auth-links" className="mt-4 flex flex-wrap items-center gap-2">
             <Link
               href="/login"
-              className="rounded-[var(--radius-btn)] border border-brand-navy px-4 py-2 text-sm font-bold text-brand-navy"
-            >
-              Log in
-            </Link>
-            <Link
-              href="/signup"
               className="rounded-[var(--radius-btn)] bg-brand-pink px-4 py-2 text-sm font-bold text-on-cta"
             >
-              Sign up
+              Log in or sign up
             </Link>
           </p>
         )}

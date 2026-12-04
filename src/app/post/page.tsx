@@ -22,7 +22,7 @@ const TITLES: Record<(typeof STEPS)[number], string> = {
   "time-slots": "Select time slot(s) for pick-up",
   address: "Address",
   "location-details": "Floor and door code",
-  details: "Title & description",
+  details: "Name & description",
   photos: "Add photos",
   prohibited: "",
   price: "Price",
@@ -35,7 +35,9 @@ const ONLY_CATEGORY = SELECTABLE_CATEGORIES.length === 1 ? SELECTABLE_CATEGORIES
 // An ad filled in while logged out is kept here for the trip to log in or sign up.
 const DRAFT_KEY = "swapcommunity-post-draft";
 
-const FIRST_STEP_INDEX = ONLY_CATEGORY ? STEPS.indexOf("subCategory") : 0;
+const FIRST_STEP_INDEX = 0;
+// With only one category there is nothing to ask, so that step is skipped in both directions.
+const skipsStep = (i: number) => Boolean(ONLY_CATEGORY) && STEPS[i] === "category";
 
 export default function PostWizardPage() {
   const router = useRouter();
@@ -44,21 +46,37 @@ export default function PostWizardPage() {
   const [submitting, setSubmitting] = useState(false);
   const [needsAuth, setNeedsAuth] = useState(false);
 
-  // Back from logging in or signing up: put the ad back as it was, ready to publish.
+  // The ad is kept in this browser tab as it is filled in, so nothing is lost on the way to log
+  // in or sign up (or on a reload). Coming back to this page puts it back exactly where it was.
+  const [draftChecked, setDraftChecked] = useState(false);
   useEffect(() => {
     try {
       const saved = window.sessionStorage.getItem(DRAFT_KEY);
-      if (!saved) return;
-      window.sessionStorage.removeItem(DRAFT_KEY);
-      // sessionStorage only exists in the browser, so this can't be read while rendering.
-      /* eslint-disable react-hooks/set-state-in-effect */
-      setData({ ...INITIAL_WIZARD_DATA, ...JSON.parse(saved) });
-      setStepIndex(STEPS.indexOf("publish"));
-      /* eslint-enable react-hooks/set-state-in-effect */
+      if (saved) {
+        const draft = JSON.parse(saved) as { data?: Partial<WizardData>; stepIndex?: number };
+        // sessionStorage only exists in the browser, so this can't be read while rendering.
+        /* eslint-disable react-hooks/set-state-in-effect */
+        if (draft.data) setData({ ...INITIAL_WIZARD_DATA, category: ONLY_CATEGORY, ...draft.data });
+        if (typeof draft.stepIndex === "number" && draft.stepIndex >= 0 && draft.stepIndex < STEPS.length) {
+          setStepIndex(draft.stepIndex);
+        }
+        /* eslint-enable react-hooks/set-state-in-effect */
+      }
     } catch {
       // A draft that can't be read is simply dropped.
     }
+    setDraftChecked(true);
   }, []);
+
+  // Only start saving once the old draft has been read, or the empty form would overwrite it.
+  useEffect(() => {
+    if (!draftChecked) return;
+    try {
+      window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ data, stepIndex }));
+    } catch {
+      // Storage full or blocked: the form still works, it just can't be kept.
+    }
+  }, [data, stepIndex, draftChecked]);
 
   const step = STEPS[stepIndex];
 
@@ -67,7 +85,10 @@ export default function PostWizardPage() {
   }
 
   function goNext() {
-    setStepIndex((i) => Math.min(i + 1, STEPS.length - 1));
+    setStepIndex((i) => {
+      const next = Math.min(i + 1, STEPS.length - 1);
+      return skipsStep(next) ? next + 1 : next;
+    });
   }
 
   function goBack() {
@@ -75,7 +96,10 @@ export default function PostWizardPage() {
       router.push("/");
       return;
     }
-    setStepIndex((i) => Math.max(i - 1, FIRST_STEP_INDEX));
+    setStepIndex((i) => {
+      const prev = Math.max(i - 1, FIRST_STEP_INDEX);
+      return skipsStep(prev) ? prev - 1 : prev;
+    });
   }
 
   async function publish() {
@@ -87,14 +111,14 @@ export default function PostWizardPage() {
         body: JSON.stringify(data),
       });
       if (res.status === 401) {
-        // Not logged in: keep the ad, and ask them to log in or create an account.
-        window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+        // Not logged in: the ad is already kept (see above); ask them to log in or sign up.
         setNeedsAuth(true);
         setSubmitting(false);
         return;
       }
       if (!res.ok) throw new Error("Failed to publish ad");
       const ad = await res.json();
+      window.sessionStorage.removeItem(DRAFT_KEY); // published: nothing left to keep
       router.push(`/ads/${ad.id}`);
     } catch (e) {
       console.error(e);
@@ -163,6 +187,7 @@ export default function PostWizardPage() {
 
       {step === "details" && (
         <DetailsStep
+          photos={data.photos}
           title={data.title}
           description={data.description}
           size={data.size}

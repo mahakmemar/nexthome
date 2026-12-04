@@ -1,11 +1,8 @@
-import { SignupForm } from "@/components/SignupForm";
+import { redirect } from "next/navigation";
 import { safeNext } from "@/lib/redirect";
 
-export default async function SignupPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ next?: string }>;
-}) {
+// Old links to /signup still work: there is one screen for both.
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
-  return <SignupForm next={next ? safeNext(next) : undefined} />;
+  redirect(next ? `/login?next=${encodeURIComponent(safeNext(next))}` : "/login");
 }

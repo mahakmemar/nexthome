@@ -35,17 +35,19 @@ export const INITIAL_WIZARD_DATA: WizardData = {
   description: "",
   size: "M",
   photos: [],
-  price: 100,
+  price: 0,
 };
 
+// The order people go through: photo first (so a description can be suggested from it), then
+// where it is, then what it is called, then the details of the pick-up.
 export const STEPS = [
+  "photos",
+  "address",
+  "details",
   "category",
   "subCategory",
   "time-slots",
-  "address",
   "location-details",
-  "details",
-  "photos",
   "prohibited",
   "price",
   "publish",

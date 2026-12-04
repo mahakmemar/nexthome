@@ -26,7 +26,7 @@ test("main pages pass an automatic accessibility check, in every theme", async (
     for (const theme of ["brand", "sunset", "mono"]) {
       const page = await pageAs(browser, persona);
       await page.addInitScript((t) => window.localStorage.setItem("theme", t), theme);
-      const paths = ["/", "/ads", "/my-ads", "/account", "/post", "/login", "/signup", "/sim"];
+      const paths = ["/", "/ads", "/my-ads", "/account", "/post", "/login", "/sim"];
       for (const id of Object.values(ads)) paths.push(`/ads/${id}`);
       for (const path of paths) {
         await page.goto(path);

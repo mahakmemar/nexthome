@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { FixedBottomBar } from "@/components/FixedBottomBar";
 import { categoryLabel } from "@/lib/types";
 import { slotLabel, sortSlots } from "@/lib/slots";
 import { formatPrice } from "@/lib/money";
@@ -69,26 +70,18 @@ export function PublishStep({
 
       {needsAuth && (
         <div ref={authRef} role="alert" className="mx-4 mb-4 rounded-[var(--radius-card)] bg-amber-50 p-4 text-sm text-amber-900 desktop:mx-0">
-          <p className="font-semibold">Create an account or log in to publish your ad.</p>
+          <p className="font-semibold">Log in or sign up to publish your ad.</p>
           <p className="mt-1">Your ad is saved. You&apos;ll come back here to publish it.</p>
-          <div className="mt-3 flex gap-2">
-            <Link
-              href="/login?next=/post"
-              className="rounded-[var(--radius-btn)] border border-brand-navy px-4 py-2 font-bold text-brand-navy"
-            >
-              Log in
-            </Link>
-            <Link
-              href="/signup?next=/post"
-              className="rounded-[var(--radius-btn)] bg-brand-navy px-4 py-2 font-bold text-white"
-            >
-              Create an account
-            </Link>
-          </div>
+          <Link
+            href="/login?next=/post"
+            className="mt-3 inline-block rounded-[var(--radius-btn)] bg-brand-navy px-4 py-2 font-bold text-white"
+          >
+            Log in or sign up
+          </Link>
         </div>
       )}
 
-      <div className="fixed inset-x-0 bottom-[56px] mx-auto max-w-[480px] px-4 pb-3 desktop:static desktop:mt-6 desktop:w-full desktop:max-w-none desktop:px-0 desktop:pb-0">
+      <FixedBottomBar>
         <button
           onClick={onPublish}
           disabled={!confirmed || submitting}
@@ -96,7 +89,7 @@ export function PublishStep({
         >
           {submitting ? "PUBLISHING..." : "PUBLISH AD"}
         </button>
-      </div>
+      </FixedBottomBar>
     </div>
   );
 }

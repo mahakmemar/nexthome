@@ -22,7 +22,7 @@ test("the scheduled-release endpoint needs the right secret", async ({ request }
 });
 
 test("the normal app's main pages load", async ({ page }) => {
-  for (const path of ["/", "/ads", "/login", "/signup", "/post", "/my-ads", "/account"]) {
+  for (const path of ["/", "/ads", "/login", "/post", "/my-ads", "/account"]) {
     const res = await page.goto(path);
     expect(res?.status(), path).toBe(200);
   }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { FixedBottomBar } from "@/components/FixedBottomBar";
 
 export function PickUpButton({
   adId,
@@ -24,7 +25,6 @@ export function PickUpButton({
   // After logging in or signing up, come back to this ad with the slot still chosen.
   const next = `/ads/${adId}${slot ? `?slot=${encodeURIComponent(slot)}` : ""}`;
   const loginHref = `/login?next=${encodeURIComponent(next)}`;
-  const signupHref = `/signup?next=${encodeURIComponent(next)}`;
 
   async function handlePickUp() {
     setError(null);
@@ -60,7 +60,7 @@ export function PickUpButton({
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-[56px] mx-auto max-w-[480px] px-4 pb-3 desktop:static desktop:mt-6 desktop:w-full desktop:max-w-none desktop:px-0 desktop:pb-0">
+    <FixedBottomBar>
       {needsAuth && (
         <div
           role="alert"
@@ -69,20 +69,12 @@ export function PickUpButton({
           <p className="mb-2 text-center text-sm font-semibold text-neutral-800">
             Log in or sign up to pick this up
           </p>
-          <div className="grid grid-cols-2 gap-2">
-            <Link
-              href={loginHref}
-              className="rounded-[var(--radius-btn)] border border-brand-navy py-3 text-center text-sm font-bold text-brand-navy"
-            >
-              Log in
-            </Link>
-            <Link
-              href={signupHref}
-              className="rounded-[var(--radius-btn)] bg-brand-navy py-3 text-center text-sm font-bold text-white"
-            >
-              Sign up
-            </Link>
-          </div>
+          <Link
+            href={loginHref}
+            className="block rounded-[var(--radius-btn)] bg-brand-navy py-3 text-center text-sm font-bold text-white"
+          >
+            Log in or sign up
+          </Link>
         </div>
       )}
       {error && <p className="mb-2 text-center text-sm text-red-600">{error}</p>}
@@ -93,6 +85,6 @@ export function PickUpButton({
       >
         {loading ? "Picking up..." : "PICK UP"}
       </button>
-    </div>
+    </FixedBottomBar>
   );
 }

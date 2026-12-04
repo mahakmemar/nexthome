@@ -26,8 +26,7 @@ test("picking up while logged out asks you to log in or sign up", async ({ brows
   await visitor.getByRole("radio", { name: "14:00–15:00" }).click();
   await visitor.getByRole("button", { name: "PICK UP" }).click();
   const prompt = visitor.getByRole("alert").filter({ hasText: "Log in or sign up to pick this up" });
-  await expect(prompt.getByRole("link", { name: "Log in" })).toBeVisible();
-  await expect(prompt.getByRole("link", { name: "Sign up" })).toBeVisible();
+  await expect(prompt.getByRole("link", { name: "Log in or sign up" })).toBeVisible();
 });
 
 test("times that have passed can't be booked", async ({ browser, request }) => {

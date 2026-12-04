@@ -8,8 +8,7 @@ test("Home shows active ads, and a buyer's own bookings @desktop", async ({ page
   await expect(page.getByText("Free desk (open to book)")).toBeVisible();
   // Nobody is logged in, so the way in is shown right under the name.
   const links = page.getByTestId("home-auth-links");
-  await expect(links.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
-  await expect(links.getByRole("link", { name: "Sign up" })).toHaveAttribute("href", "/signup");
+  await expect(links.getByRole("link", { name: "Log in or sign up" })).toHaveAttribute("href", "/login");
   // Booked ads are not offered to others.
   await expect(page.getByText("Free bookshelf (dated slot)")).toHaveCount(0);
 

@@ -1,18 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { loadScenario, newPage, pageAs, postAd } from "./sim";
+import { loadScenario, newPage, pageAs, postAd, signUp } from "./sim";
 import { pngPhoto } from "./images";
 
 // The two main journeys, start to finish, the way a person would use the app.
 // The simulated clock is frozen at Sat 5 Dec 2026, 09:00.
 
 const cont = (page: Page) => page.getByRole("button", { name: "CONTINUE" }).click();
-
-async function signUp(page: Page, email: string) {
-  await page.getByLabel("Email").fill(email);
-  await page.getByPlaceholder("At least 8 characters").fill("longenough1");
-  await page.getByLabel("Repeat password").fill("longenough1");
-  await page.getByRole("button", { name: "SIGN UP" }).click();
-}
 
 test("seller: can't publish without an account, picks at most 5 times, signs up and publishes @desktop", async ({ browser, request }) => {
   await loadScenario(request, "empty");
@@ -23,6 +16,18 @@ test("seller: can't publish without an account, picks at most 5 times, signs up 
   await seller.getByRole("link", { name: "Post an item" }).first().click();
   await expect(seller).toHaveURL(/\/post$/);
 
+  // Photo, then address, then name and description.
+  await seller.locator('input[type="file"]').first().setInputFiles({ name: "sofa.png", mimeType: "image/png", buffer: await pngPhoto() });
+  await expect(seller.getByRole("img", { name: "Photo 1" })).toBeVisible();
+  await cont(seller);
+  await seller.getByRole("combobox").fill("800 Robson");
+  await seller.getByRole("option", { name: /800 Robson Street/ }).click();
+  await cont(seller);
+  await expect(seller.getByTestId("suggestion-status")).toContainText("Suggested from your photo");
+  await seller.getByPlaceholder(/E\.g\. cardboards/).fill("Journey sofa");
+  await seller.getByPlaceholder(/Add important information/).fill("Comfortable two-seater.");
+  await seller.getByRole("button", { name: "M", exact: true }).click();
+  await cont(seller);
   await seller.getByRole("button", { name: "Furniture" }).click();
 
   // At most 5 times for pick-up.
@@ -35,34 +40,25 @@ test("seller: can't publish without an account, picks at most 5 times, signs up 
   await expect(seller.getByRole("button", { name: "20:00–21:00" })).toBeDisabled();
   await cont(seller);
 
-  await seller.getByRole("combobox").fill("800 Robson");
-  await seller.getByRole("option", { name: /800 Robson Street/ }).click();
-  await cont(seller);
   await seller.getByRole("button", { name: "Outside" }).click();
   await cont(seller);
-  await seller.getByPlaceholder(/E\.g\. cardboards/).fill("Journey sofa");
-  await seller.getByPlaceholder(/Add important information/).fill("Comfortable two-seater.");
-  await seller.getByRole("button", { name: "M", exact: true }).click();
-  await cont(seller);
-  await seller.locator('input[type="file"]').setInputFiles({ name: "sofa.png", mimeType: "image/png", buffer: await pngPhoto() });
-  await expect(seller.getByRole("img", { name: "Photo 1" })).toBeVisible();
-  await cont(seller);
   await seller.getByRole("button", { name: "OK, I UNDERSTAND" }).click();
-  await seller.getByLabel(/Your price/).fill("0");
+  await expect(seller.getByLabel(/Your price/)).toHaveValue("0"); // free unless they change it
   await cont(seller);
 
   // At the last moment: not logged in, so publishing is refused and nothing is posted.
   await seller.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
   await seller.getByRole("button", { name: "PUBLISH AD" }).click();
-  const prompt = seller.getByRole("alert").filter({ hasText: "Create an account or log in to publish your ad." });
-  await expect(prompt.getByRole("link", { name: "Log in" })).toBeVisible();
-  await expect(prompt.getByRole("link", { name: "Create an account" })).toBeVisible();
+  const prompt = seller.getByRole("alert").filter({ hasText: "Log in or sign up to publish your ad." });
+  await expect(prompt.getByRole("link", { name: "Log in or sign up" })).toBeVisible();
   const listed: { title: string }[] = await (await request.get("/api/ads")).json();
   expect(listed.map((ad) => ad.title)).not.toContain("Journey sofa");
 
-  // Creates an account, comes back to the finished ad, and publishes.
-  await prompt.getByRole("link", { name: "Create an account" }).click();
+  // One screen for both: a new email signs up, and they land back on the finished ad. Nothing is lost.
+  await prompt.getByRole("link", { name: "Log in or sign up" }).click();
+  await seller.waitForLoadState("networkidle");
   await signUp(seller, "seller.journey@sim.test");
+  await expect(seller.getByText("5 options: ")).toBeVisible();
   await seller.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
   await seller.getByRole("button", { name: "PUBLISH AD" }).click();
   await expect(seller.getByRole("heading", { name: "Journey sofa" })).toBeVisible();
@@ -95,13 +91,13 @@ test("buyer: browses all ads without an account, and is asked to log in or sign 
   await buyer.getByRole("radio", { name: "16:00–17:00" }).click();
   await buyer.getByRole("button", { name: "PICK UP" }).click();
   const prompt = buyer.getByRole("alert").filter({ hasText: "Log in or sign up to pick this up" });
-  await expect(prompt.getByRole("link", { name: "Log in" })).toBeVisible();
-  await expect(prompt.getByRole("link", { name: "Sign up" })).toBeVisible();
+  await expect(prompt.getByRole("link", { name: "Log in or sign up" })).toBeVisible();
   // Nothing was booked.
   expect((await (await request.get(`/api/ads/${adId}`)).json()).status).toBe("ACTIVE");
 
   // Signs up, comes back to the same ad and time, and picks it up.
-  await prompt.getByRole("link", { name: "Sign up" }).click();
+  await prompt.getByRole("link", { name: "Log in or sign up" }).click();
+  await buyer.waitForLoadState("networkidle");
   await signUp(buyer, "buyer.journey@sim.test");
   await expect(buyer).toHaveURL(new RegExp(`/ads/${adId}`));
   await expect(buyer.getByRole("radio", { name: "16:00–17:00" })).toBeChecked();
@@ -123,5 +119,5 @@ test("a visitor without an account can look around but not use the account pages
   await visitor.goto("/account");
   await expect(visitor.getByRole("heading", { name: "You're not logged in" })).toBeVisible();
   await visitor.goto("/my-ads");
-  await expect(visitor.getByRole("link", { name: "Log in" }).first()).toBeVisible();
+  await expect(visitor.getByRole("link", { name: "Log in or sign up" }).first()).toBeVisible();
 });

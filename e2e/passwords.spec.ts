@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { EMAILS, SIM_PASSWORD, loadScenario, newPage, pageAs } from "./sim";
+import { EMAILS, SIM_PASSWORD, continueWithEmail, loadScenario, logIn as logInFlow, newPage, pageAs } from "./sim";
 
 test.beforeEach(async ({ request }) => {
   await loadScenario(request, "booked-ads");
@@ -14,14 +14,13 @@ async function latestResetLink(request: APIRequestContext, email: string) {
 
 async function logIn(page: import("@playwright/test").Page, email: string, password: string) {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await logInFlow(page, email, password);
 }
 
 test("forgot password: the emailed link sets a new password, once", async ({ browser, request }) => {
   const page = await newPage(browser);
   await page.goto("/login");
+  await continueWithEmail(page, EMAILS.buyer);
   await page.getByRole("link", { name: "Forgot password?" }).click();
   await page.waitForLoadState("networkidle"); // let the page finish loading before using the form
   await page.getByLabel("Email").fill(EMAILS.buyer);
