@@ -4,6 +4,8 @@ import { getSessionUser } from "@/lib/session";
 import { getThread, getThreadAccess } from "@/lib/messages";
 import { messageSchema } from "@/lib/message-rules";
 import { currentTime } from "@/lib/now";
+import { after } from "next/server";
+import { notifyUser } from "@/lib/push";
 
 // Messages between the poster of an ad and the buyer who booked it.
 
@@ -45,7 +47,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Write a message first" }, { status: 400 });
   }
 
-  await db.message.create({
+  const message = await db.message.create({
     data: {
       adId: thread.adId,
       buyerId: thread.buyerId,
@@ -53,6 +55,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       body: parsed.data.body,
       createdAt: currentTime(),
     },
+  });
+  after(async () => {
+    const ad = await db.ad.findUnique({ where: { id: thread.adId } });
+    if (!ad || ad.claimedById !== thread.buyerId) return;
+    const recipient = thread.role === "poster" ? thread.buyerId : ad.posterId;
+    await notifyUser(recipient, { title: "New SwapCommunity message", body: "You have a new message about a pick-up. Open the app to read it.", url: `/ads/${thread.adId}`, tag: `message-${message.id}` });
   });
   return NextResponse.json({ canSend: thread.canSend, messages: await getThread(thread, user.id) }, { status: 201 });
 }

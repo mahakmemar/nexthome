@@ -39,8 +39,6 @@ export const INITIAL_WIZARD_DATA: WizardData = {
 };
 
 export const STEPS = [
-  "category",
-  "subCategory",
   "time-slots",
   "address",
   "location-details",

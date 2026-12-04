@@ -23,7 +23,6 @@ test("seller: can't publish without an account, picks at most 5 times, signs up 
   await seller.getByRole("link", { name: "Post an item" }).first().click();
   await expect(seller).toHaveURL(/\/post$/);
 
-  await seller.getByRole("button", { name: "Furniture" }).click();
 
   // At most 5 times for pick-up.
   for (const hour of ["14", "15", "16", "17", "18"]) {

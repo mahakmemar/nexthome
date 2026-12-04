@@ -10,6 +10,11 @@ export function LogoutButton() {
   async function logout() {
     setLoading(true);
     await fetch("/api/auth/logout", { method: "POST" });
+    try {
+      const registration = await navigator.serviceWorker?.getRegistration("/");
+      await (await registration?.pushManager?.getSubscription())?.unsubscribe();
+      registration?.active?.postMessage("clear-notifications");
+    } catch { /* Server-side logout has already revoked this sign-in's notifications. */ }
     router.refresh();
     setLoading(false);
   }

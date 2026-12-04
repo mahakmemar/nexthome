@@ -4,8 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { StepHeader } from "@/components/wizard/StepHeader";
 import { INITIAL_WIZARD_DATA, STEPS, WizardData } from "@/lib/wizard";
-import { CategoryStep } from "@/components/wizard/CategoryStep";
-import { SubCategoryStep } from "@/components/wizard/SubCategoryStep";
 import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
 import { AddressStep } from "@/components/wizard/AddressStep";
 import { LocationDetailsStep } from "@/components/wizard/LocationDetailsStep";
@@ -14,11 +12,8 @@ import { PhotosStep } from "@/components/wizard/PhotosStep";
 import { ProhibitedStep } from "@/components/wizard/ProhibitedStep";
 import { PriceStep } from "@/components/wizard/PriceStep";
 import { PublishStep } from "@/components/wizard/PublishStep";
-import { SELECTABLE_CATEGORIES } from "@/lib/types";
 
 const TITLES: Record<(typeof STEPS)[number], string> = {
-  category: "What are you posting?",
-  subCategory: "What kind of item is it?",
   "time-slots": "Select time slot(s) for pick-up",
   address: "Address",
   "location-details": "Floor and door code",
@@ -29,18 +24,16 @@ const TITLES: Record<(typeof STEPS)[number], string> = {
   publish: "Publish ad",
 };
 
-// SwapCommunity is for giving things away, so there is one category. With only one choice there
-// is nothing to ask: posting starts at "What kind of item is it?" with that category already set.
-const ONLY_CATEGORY = SELECTABLE_CATEGORIES.length === 1 ? SELECTABLE_CATEGORIES[0].key : null;
+// Photos and the description show the item; no category or item-type question is needed.
 // An ad filled in while logged out is kept here for the trip to log in or sign up.
 const DRAFT_KEY = "swapcommunity-post-draft";
 
-const FIRST_STEP_INDEX = ONLY_CATEGORY ? STEPS.indexOf("subCategory") : 0;
+const FIRST_STEP_INDEX = 0;
 
 export default function PostWizardPage() {
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(FIRST_STEP_INDEX);
-  const [data, setData] = useState<WizardData>({ ...INITIAL_WIZARD_DATA, category: ONLY_CATEGORY });
+  const [data, setData] = useState<WizardData>({ ...INITIAL_WIZARD_DATA, category: "GIVE_AWAY" });
   const [submitting, setSubmitting] = useState(false);
   const [needsAuth, setNeedsAuth] = useState(false);
 
@@ -109,27 +102,6 @@ export default function PostWizardPage() {
         onBack={stepIndex > FIRST_STEP_INDEX ? goBack : undefined}
         onClose={() => router.push("/")}
       />
-
-      {step === "category" && (
-        <CategoryStep
-          value={data.category}
-          onSelect={(category) => {
-            update({ category, subCategory: null });
-            goNext();
-          }}
-        />
-      )}
-
-      {step === "subCategory" && data.category && (
-        <SubCategoryStep
-          category={data.category}
-          value={data.subCategory}
-          onSelect={(subCategory) => {
-            update({ subCategory });
-            goNext();
-          }}
-        />
-      )}
 
       {step === "time-slots" && (
         <TimeSlotsStep

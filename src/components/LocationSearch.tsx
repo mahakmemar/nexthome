@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { MagnifyingGlassIcon, MapPinIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { formatDistance } from "@/lib/geo";
+import { currentLocation } from "@/lib/device-location";
 
 type Suggestion = {
   label: string;
@@ -25,24 +26,20 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [origin, setOrigin] = useState<Coords | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hasRequestedOrigin = useRef(false);
   // The place already applied to the page, so we don't search for it again.
   const appliedPlace = useRef(initialPlace ?? null);
 
   const trimmedQuery = query.trim();
 
-  function requestOriginSilently() {
-    if (hasRequestedOrigin.current || !navigator.geolocation) return;
-    hasRequestedOrigin.current = true;
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setOrigin({ latitude: position.coords.latitude, longitude: position.coords.longitude });
-      },
-      () => {
-        // Permission denied or unavailable — fall back to unbiased search, no error shown.
-      },
-      { maximumAge: 5 * 60 * 1000 },
-    );
+  async function loadAllowedOrigin() {
+    if (origin || !navigator.permissions) return;
+    try {
+      // Focusing search must not ask for permission. Only reuse an existing grant.
+      const permission = await navigator.permissions.query({ name: "geolocation" });
+      if (permission.state !== "granted") return;
+      const position = await currentLocation();
+      setOrigin({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+    } catch { /* Manual search works without location. */ }
   }
 
   useEffect(() => {
@@ -110,7 +107,7 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
     }
   }
 
-  function useCurrentLocation() {
+  async function useCurrentLocation() {
     if (origin) {
       setLocating(true);
       fillAddressFromCoords(origin.latitude, origin.longitude);
@@ -124,18 +121,15 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
 
     setLocating(true);
     setError(null);
-    hasRequestedOrigin.current = true;
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const { latitude, longitude } = position.coords;
-        setOrigin({ latitude, longitude });
-        fillAddressFromCoords(latitude, longitude);
-      },
-      () => {
-        setError("Location permission was denied");
-        setLocating(false);
-      },
-    );
+    try {
+      const position = await currentLocation();
+      const { latitude, longitude } = position.coords;
+      setOrigin({ latitude, longitude });
+      await fillAddressFromCoords(latitude, longitude);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't find your location. You can type an address instead.");
+      setLocating(false);
+    }
   }
 
   return (
@@ -147,7 +141,7 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => {
             setOpen(true);
-            requestOriginSilently();
+            void loadAllowedOrigin();
           }}
           onKeyDown={(e) => {
             // Enter picks the top suggestion, so typing a place and pressing Enter works.

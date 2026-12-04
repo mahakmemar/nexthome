@@ -10,6 +10,7 @@ import { releaseMissedPickups } from "@/lib/auto-release";
 import { currentMs } from "@/lib/now";
 import { getRules } from "@/lib/rules";
 import { UserCircleIcon } from "@heroicons/react/24/solid";
+import { AppSettingsButton } from "@/components/PwaProvider";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,7 @@ export default async function AccountPage() {
             Sign up
           </Link>
         </div>
+        <AppSettingsButton />
         <Link href="/privacy" className="mt-6 text-sm text-brand-blue underline underline-offset-2">
           Privacy
         </Link>
@@ -94,6 +96,7 @@ export default async function AccountPage() {
         {user.passwordHash ? "Change password" : "Set a password"}
       </Link>
       <LogoutButton />
+      <AppSettingsButton />
       <Link href="/privacy" className="mt-6 text-sm text-brand-blue underline underline-offset-2">
         Privacy
       </Link>

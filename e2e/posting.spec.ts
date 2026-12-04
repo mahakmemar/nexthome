@@ -5,10 +5,9 @@ import sharp from "sharp";
 
 const cont = (page: Page) => page.getByRole("button", { name: "CONTINUE" }).click();
 
-/** Walks the 10-step wizard. Stops before publishing. */
+/** Walks the posting wizard. Stops before publishing. */
 async function fillWizard(page: Page, title: string) {
   await page.goto("/post");
-  await page.getByRole("button", { name: "Furniture" }).click();
 
   await page.getByRole("button", { name: "14:00–15:00" }).click();
   await page.getByRole("button", { name: "16:00–17:00" }).click();
@@ -36,7 +35,7 @@ async function fillWizard(page: Page, title: string) {
   await cont(page);
 }
 
-test("posting an ad through all 10 steps puts it on Home and in My ads @desktop", async ({ browser, request }, testInfo) => {
+test("posting an ad through the posting steps puts it on Home and in My ads @desktop", async ({ browser, request }, testInfo) => {
   await loadScenario(request, "empty");
   const viewport = testInfo.project.use.viewport ?? null;
   const poster = await pageAs(browser, "poster", viewport);
@@ -69,7 +68,6 @@ test("time slot rules: past hours, no flexible options, the 5-slot limit and the
   await setClock(request, "2026-12-05T20:30");
   const poster = await pageAs(browser, "poster");
   await poster.goto("/post");
-  await poster.getByRole("button", { name: "Furniture" }).click();
 
   // 20:30: earlier hours today are over, 21:00 is still open.
   await expect(poster.getByRole("button", { name: "19:00–20:00" })).toBeDisabled();
@@ -100,7 +98,6 @@ test("photos: wrong type, too big and more than 5 are refused", async ({ browser
   await loadScenario(request, "empty");
   const poster = await pageAs(browser, "poster");
   await poster.goto("/post");
-  await poster.getByRole("button", { name: "Furniture" }).click();
   await poster.getByRole("button", { name: "10:00–11:00" }).click();
   await cont(poster);
   await poster.getByRole("combobox").fill("800 Robson");
@@ -147,7 +144,6 @@ test("required details block CONTINUE until they are filled in", async ({ browse
   await loadScenario(request, "empty");
   const poster = await pageAs(browser, "poster");
   await poster.goto("/post");
-  await poster.getByRole("button", { name: "Furniture" }).click();
   await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeDisabled();
   await poster.getByRole("button", { name: "10:00–11:00" }).click();
   await cont(poster);
@@ -163,18 +159,17 @@ test("required details block CONTINUE until they are filled in", async ({ browse
   await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeEnabled();
 });
 
-test("Post an item starts at the kind of item: there is no category to choose", async ({ browser, request }) => {
+test("Post an item starts with time slots, without asking the item type", async ({ browser, request }) => {
   await loadScenario(request, "empty");
   const poster = await pageAs(browser, "poster");
   await poster.goto("/post");
-  await expect(poster.getByRole("heading", { name: "What kind of item is it?" })).toBeVisible();
-  await expect(poster.getByRole("button", { name: "Furniture" })).toBeVisible();
+  await expect(poster.getByRole("heading", { name: "Select time slot(s) for pick-up" })).toBeVisible();
+  await expect(poster.getByRole("button", { name: "Furniture" })).toHaveCount(0);
   await expect(poster.getByRole("button", { name: "Give away" })).toHaveCount(0);
   await expect(poster.getByRole("button", { name: "Remove & recycle" })).toHaveCount(0);
   // It is the first step, so there is no back arrow, only close.
   await expect(poster.getByRole("button", { name: /back/i })).toHaveCount(0);
-  // The category is already set: choosing the kind of item moves on to the time slots.
-  await poster.getByRole("button", { name: "Furniture" }).click();
+  // Photos and descriptions identify the item; the first step is scheduling.
   await expect(poster.getByText("Pick a date")).toBeVisible();
 });
 

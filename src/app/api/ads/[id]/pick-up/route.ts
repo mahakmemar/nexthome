@@ -6,6 +6,8 @@ import { isSlotInPast, parseSlots, slotLabel } from "@/lib/slots";
 import { bookingLimitMessage } from "@/lib/bookings";
 import { currentTime } from "@/lib/now";
 import { getRules } from "@/lib/rules";
+import { after } from "next/server";
+import { notifyUser } from "@/lib/push";
 
 export async function POST(
   req: Request,
@@ -79,6 +81,7 @@ export async function POST(
       : NextResponse.json({ error: "Ad is no longer available" }, { status: 409 });
   }
   const updated = result.ad;
+  if (updated) after(() => notifyUser(updated.posterId, { title: "New pick-up booking", body: "Someone booked one of your items. Open SwapCommunity for the details.", url: `/ads/${updated.id}`, tag: `booking-${updated.id}` }).then(() => {}));
 
   return NextResponse.json(updated);
 }
