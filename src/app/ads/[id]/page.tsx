@@ -9,7 +9,10 @@ import { ClaimSection } from "@/components/ClaimSection";
 import { RateBuyerForm } from "@/components/RateBuyerForm";
 import { ReputationLine } from "@/components/ReputationLine";
 import { OUTCOMES, hasPickupStarted } from "@/lib/rating-rules";
-import { getReputation } from "@/lib/ratings";
+import { getBadgeStatus, getReputation } from "@/lib/ratings";
+import { getThread, getThreadAccess } from "@/lib/messages";
+import { MessagesSection } from "@/components/MessagesSection";
+import { BadgePill } from "@/components/BadgePill";
 import { releaseMissedPickups } from "@/lib/auto-release";
 import { currentMs } from "@/lib/now";
 import { getRules } from "@/lib/rules";
@@ -42,6 +45,10 @@ export default async function AdDetailPage({
   const isPoster = Boolean(viewer && ad.posterId === viewer.id);
   const buyerReputation =
     isPoster && ad.claimedById ? await getReputation(ad.claimedById) : null;
+  // Messages: only the poster and the buyer who booked, and only once the ad is booked.
+  const threadAccess = viewer ? await getThreadAccess(ad.id, viewer.id) : null;
+  const thread = viewer && threadAccess ? await getThread(threadAccess, viewer.id) : [];
+  const buyerBadge = isPoster && ad.claimedById ? await getBadgeStatus(ad.claimedById) : null;
   const myRating =
     isPoster && ad.status === "COMPLETED"
       ? await db.rating.findFirst({ where: { adId: ad.id, raterId: ad.posterId } })
@@ -67,8 +74,8 @@ export default async function AdDetailPage({
   const upcoming = offered.filter((slot) => !isSlotInPast(slot));
 
   return (
-    <div className="pb-36">
-      <div className="relative">
+    <div className="pb-36 desktop:grid desktop:grid-cols-2 desktop:items-start desktop:gap-10 desktop:px-8 desktop:py-8 desktop:pb-10">
+      <div className="relative desktop:sticky desktop:top-24">
         <PhotoCarousel photos={photos} alt={ad.title} />
         <Link
           href="/"
@@ -79,7 +86,7 @@ export default async function AdDetailPage({
         </Link>
       </div>
 
-      <div className="px-4 py-5">
+      <div className="px-4 py-5 desktop:px-0 desktop:py-0">
         <h1 className="text-3xl font-extrabold leading-tight text-foreground">{ad.title}</h1>
         <div className="mt-2 flex items-center gap-3">
           {ad.price > 0 ? (
@@ -182,6 +189,11 @@ export default async function AdDetailPage({
                 {ad.claimedSlot && (ad.onTheWayAt || bookingPhase(ad.claimedSlot) === "during") && (
                   <p className="mt-1">Time: {slotLabel(ad.claimedSlot)}</p>
                 )}
+                {isPoster && buyerBadge && (
+                  <p className="mt-2">
+                    <BadgePill badge={buyerBadge.badge} />
+                  </p>
+                )}
                 {isPoster && buyerReputation && (
                   <p className="mt-2 text-xs font-normal">
                     <ReputationLine reputation={buyerReputation} />
@@ -248,6 +260,14 @@ export default async function AdDetailPage({
             adId={ad.id}
             buyerName={releasedNoShow.ratedUser.name}
             correctRatingId={releasedNoShow.id}
+          />
+        )}
+        {threadAccess && (
+          <MessagesSection
+            adId={ad.id}
+            otherName={threadAccess.otherName}
+            initialMessages={thread}
+            initialCanSend={threadAccess.canSend}
           />
         )}
         {ad.status === "COMPLETED" && (

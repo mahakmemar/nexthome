@@ -1,0 +1,58 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getSessionUser } from "@/lib/session";
+import { getThread, getThreadAccess } from "@/lib/messages";
+import { messageSchema } from "@/lib/message-rules";
+import { currentTime } from "@/lib/now";
+
+// Messages between the poster of an ad and the buyer who booked it.
+
+async function access(params: Promise<{ id: string }>) {
+  const { id } = await params;
+  const user = await getSessionUser();
+  if (!user) {
+    return { error: NextResponse.json({ error: "Log in first", code: "AUTH_REQUIRED" }, { status: 401 }) };
+  }
+  const thread = await getThreadAccess(id, user.id);
+  if (!thread) {
+    return {
+      error: NextResponse.json(
+        { error: "You can only message about an ad that is booked, and only if it is yours or you booked it.", code: "NOT_ALLOWED" },
+        { status: 403 },
+      ),
+    };
+  }
+  return { user, thread };
+}
+
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const result = await access(params);
+  if (result.error) return result.error;
+  const { user, thread } = result;
+  return NextResponse.json({ canSend: thread.canSend, messages: await getThread(thread, user.id) });
+}
+
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const result = await access(params);
+  if (result.error) return result.error;
+  const { user, thread } = result;
+
+  if (!thread.canSend) {
+    return NextResponse.json({ error: "This task is completed, so messages are closed.", code: "CLOSED" }, { status: 409 });
+  }
+  const parsed = messageSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Write a message first" }, { status: 400 });
+  }
+
+  await db.message.create({
+    data: {
+      adId: thread.adId,
+      buyerId: thread.buyerId,
+      senderId: user.id,
+      body: parsed.data.body,
+      createdAt: currentTime(),
+    },
+  });
+  return NextResponse.json({ canSend: thread.canSend, messages: await getThread(thread, user.id) }, { status: 201 });
+}

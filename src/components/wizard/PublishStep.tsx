@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { categoryLabel } from "@/lib/types";
 import { slotLabel, sortSlots } from "@/lib/slots";
 import { formatPrice } from "@/lib/money";
@@ -10,12 +11,20 @@ export function PublishStep({
   data,
   submitting,
   onPublish,
+  needsAuth = false,
 }: {
   data: WizardData;
   submitting: boolean;
   onPublish: () => void;
+  /** Publishing was refused because nobody is logged in. */
+  needsAuth?: boolean;
 }) {
   const [confirmed, setConfirmed] = useState(false);
+  const authRef = useRef<HTMLDivElement>(null);
+  // Make sure the message is on screen, above the fixed publish bar.
+  useEffect(() => {
+    if (needsAuth) authRef.current?.scrollIntoView({ block: "center" });
+  }, [needsAuth]);
 
   const timeSlotLabel =
     data.timeSlots.length === 0
@@ -58,7 +67,28 @@ export function PublishStep({
         </span>
       </label>
 
-      <div className="fixed inset-x-0 bottom-[56px] mx-auto max-w-[480px] px-4 pb-3">
+      {needsAuth && (
+        <div ref={authRef} role="alert" className="mx-4 mb-4 rounded-[var(--radius-card)] bg-amber-50 p-4 text-sm text-amber-900 desktop:mx-0">
+          <p className="font-semibold">Create an account or log in to publish your ad.</p>
+          <p className="mt-1">Your ad is saved. You&apos;ll come back here to publish it.</p>
+          <div className="mt-3 flex gap-2">
+            <Link
+              href="/login?next=/post"
+              className="rounded-[var(--radius-btn)] border border-brand-navy px-4 py-2 font-bold text-brand-navy"
+            >
+              Log in
+            </Link>
+            <Link
+              href="/signup?next=/post"
+              className="rounded-[var(--radius-btn)] bg-brand-navy px-4 py-2 font-bold text-white"
+            >
+              Create an account
+            </Link>
+          </div>
+        </div>
+      )}
+
+      <div className="fixed inset-x-0 bottom-[56px] mx-auto max-w-[480px] px-4 pb-3 desktop:static desktop:mt-6 desktop:w-full desktop:max-w-none desktop:px-0 desktop:pb-0">
         <button
           onClick={onPublish}
           disabled={!confirmed || submitting}

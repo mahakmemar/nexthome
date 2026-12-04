@@ -8,7 +8,7 @@ import { OAuthButtons } from "@/components/OAuthButtons";
 import { loginSchema } from "@/lib/validation";
 import { authErrorMessage } from "@/lib/auth-errors";
 
-export function LoginForm({ next, error: urlError }: { next?: string; error?: string }) {
+export function LoginForm({ next, error: urlError, passwordReset = false }: { next?: string; error?: string; passwordReset?: boolean }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -58,6 +58,12 @@ export function LoginForm({ next, error: urlError }: { next?: string; error?: st
         </>
       }
     >
+      {passwordReset && (
+        <p role="status" data-testid="password-reset-done" className="mb-5 rounded-[var(--radius-btn)] bg-brand-tint px-4 py-3 text-sm font-semibold text-foreground">
+          Your password has been changed. Log in with the new one.
+        </p>
+      )}
+
       {urlError && (
         <p role="alert" className="mb-5 rounded-[var(--radius-btn)] bg-red-50 px-4 py-3 text-sm text-red-700">
           {authErrorMessage(urlError)}
@@ -89,6 +95,12 @@ export function LoginForm({ next, error: urlError }: { next?: string; error?: st
             className="w-full rounded-[var(--radius-btn)] border border-brand-border bg-white px-4 py-3.5 text-base outline-none focus:border-brand-navy focus:ring-4 focus:ring-brand-tint"
           />
         </label>
+
+        <p className="-mt-2 text-sm">
+          <Link href="/forgot-password" className="font-semibold text-brand-blue underline underline-offset-2">
+            Forgot password?
+          </Link>
+        </p>
 
         {error && (
           <p role="alert" className="text-sm text-red-600">

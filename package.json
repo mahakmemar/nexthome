@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:desktop": "LAYOUT=desktop next dev",
+    "dev:desktop:simulate": "LAYOUT=desktop npm run dev:simulate",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

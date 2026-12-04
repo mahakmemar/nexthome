@@ -36,7 +36,7 @@ export default async function MyAdsPage() {
   const claimedOpen = claimed.filter((ad) => !isDone(ad));
 
   return (
-    <div className="px-4 py-5">
+    <div className="px-4 py-5 desktop:px-8 desktop:py-8">
       <h1 className="mb-4 text-2xl font-bold text-neutral-900">My ads</h1>
 
       <section className="mb-8">
@@ -46,7 +46,7 @@ export default async function MyAdsPage() {
         {postedOpen.length === 0 ? (
           <p className="text-sm text-neutral-500">You haven&apos;t posted any ads yet.</p>
         ) : (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 desktop:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] desktop:gap-4">
             {postedOpen.map((ad) => (
               <AdCard key={ad.id} ad={ad} className="w-full" />
             ))}
@@ -72,7 +72,7 @@ export default async function MyAdsPage() {
         ) : claimedOpen.length === 0 ? (
           <p className="text-sm text-neutral-500">You haven&apos;t picked up any tasks yet.</p>
         ) : (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 desktop:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] desktop:gap-4">
             {claimedOpen.map((ad) => (
               <AdCard key={ad.id} ad={ad} className="w-full" />
             ))}
@@ -87,7 +87,7 @@ export default async function MyAdsPage() {
         {completed.length === 0 ? (
           <p className="text-sm text-neutral-500">Nothing completed yet.</p>
         ) : (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 desktop:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] desktop:gap-4">
             {completed.map((ad) => (
               <AdCard key={ad.id} ad={ad} className="w-full" />
             ))}

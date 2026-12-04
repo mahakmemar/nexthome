@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { BASE_URL, loadScenario, pageAs, setClock } from "./sim";
+import { BASE_URL, loadScenario, newPage, pageAs, setClock } from "./sim";
 import { jpegWithGps, pngOver5MB, pngPhoto } from "./images";
 import sharp from "sharp";
 
@@ -176,4 +176,36 @@ test("Post an item starts at the kind of item: there is no category to choose", 
   // The category is already set: choosing the kind of item moves on to the time slots.
   await poster.getByRole("button", { name: "Furniture" }).click();
   await expect(poster.getByText("Pick a date")).toBeVisible();
+});
+
+test("a logged-out visitor fills in the ad, and is asked to sign up only when they publish", async ({ browser, request }) => {
+  await loadScenario(request, "empty");
+  const visitor = await newPage(browser);
+  await fillWizard(visitor, "Walnut desk"); // no login needed to get this far
+
+  await visitor.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
+  await visitor.getByRole("button", { name: "PUBLISH AD" }).click();
+  const prompt = visitor.getByRole("alert").filter({ hasText: "Create an account or log in to publish your ad." });
+  await expect(prompt).toBeVisible();
+
+  // Creating the account brings them back to the finished ad, ready to publish.
+  await prompt.getByRole("link", { name: "Create an account" }).click();
+  await visitor.getByLabel("Email").fill("desk.seller@sim.test");
+  await visitor.getByPlaceholder("At least 8 characters").fill("longenough1");
+  await visitor.getByLabel("Repeat password").fill("longenough1");
+  await visitor.getByRole("button", { name: "SIGN UP" }).click();
+  await expect(visitor.getByText("Walnut desk").or(visitor.getByText("Publish ad")).first()).toBeVisible();
+  await visitor.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
+  await visitor.getByRole("button", { name: "PUBLISH AD" }).click();
+  await expect(visitor.getByRole("heading", { name: "Walnut desk" })).toBeVisible();
+
+  await visitor.goto("/my-ads");
+  await expect(visitor.getByText("Walnut desk")).toBeVisible();
+});
+
+test("the server refuses an ad from someone who isn't logged in", async ({ browser, request }) => {
+  await loadScenario(request, "empty");
+  const visitor = await newPage(browser);
+  const res = await visitor.request.post("/api/ads", { data: { title: "Sneaky", timeSlots: [] } });
+  expect(res.status()).toBe(401);
 });

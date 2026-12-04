@@ -92,14 +92,14 @@ export default async function HomePage({
           </Link>
         </div>
       ))}
-      <header className="px-5 pb-4 pt-6 pr-24 min-[430px]:pr-5">
-        <div className="flex items-center gap-2">
+      <header className="px-5 pb-4 pt-6 pr-24 min-[430px]:pr-5 desktop:px-8 desktop:pt-10">
+        <div className="flex items-center gap-2 desktop:hidden">
           <TagMark className="h-7 w-7 text-brand-navy [--tag-hole:#ffffff]" />
           <span className="font-display text-2xl font-extrabold tracking-tight text-brand-navy">
             SwapCommunity
           </span>
         </div>
-        <p className="mt-1 text-sm text-neutral-600">Free things from your neighbours.</p>
+        <p className="mt-1 text-sm text-neutral-600 desktop:mt-0 desktop:font-display desktop:text-4xl desktop:font-bold desktop:text-foreground">Good things, right next door.</p>
 
         {viewer ? (
           <p className="mt-4 font-display text-lg font-bold text-foreground">Hello {viewer.name}</p>
@@ -122,20 +122,40 @@ export default async function HomePage({
         )}
       </header>
 
-      <ol className="mx-5 mb-5 grid grid-cols-3 gap-2 border-y border-brand-border py-3 text-sm text-neutral-700">
-        {["Find it", "Pick a time", "Pick it up"].map((step, i) => (
-          <li key={step} className="flex items-center gap-2">
-            <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-brand-tint font-display text-xs font-bold text-brand-navy">
-              {i + 1}
+      <ol className="mx-5 mb-5 desktop:mx-8 desktop:mb-8 desktop:py-5 grid grid-cols-3 gap-2 border-y border-brand-border py-3 text-sm text-neutral-700">
+        {[
+          { label: "Find it", paths: ["M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z", "m21 21-4.3-4.3"] },
+          { label: "Pick a time", paths: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z", "M12 7v5l3 2"] },
+          {
+            label: "Pick it up",
+            paths: ["M6 7h12l1 13H5L6 7Z", "M9 10V6a3 3 0 0 1 6 0v4"],
+          },
+        ].map(({ label, paths }) => (
+          <li key={label} className="flex flex-col items-center gap-1.5 text-center sm:flex-row sm:text-left">
+            <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-brand-tint text-brand-navy">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                {paths.map((d) => (
+                  <path key={d} d={d} />
+                ))}
+              </svg>
             </span>
-            <span className="font-medium">{step}</span>
+            <span className="font-medium">{label}</span>
           </li>
         ))}
       </ol>
 
       <LocationSearch key={area ? `${area.latitude},${area.longitude}` : "all"} initialPlace={area?.place} />
 
-      <section className="px-4 py-5">
+      <section className="px-4 py-5 desktop:px-8">
         <h2 className="text-xl font-bold text-neutral-900">{sectionTitle}</h2>
         {area ? (
           <p className="mb-3 mt-1 text-sm text-neutral-500">
@@ -152,7 +172,7 @@ export default async function HomePage({
             <AdCard
               key={ad.id}
               ad={ad}
-              className="w-44 snap-start"
+              className="w-44 snap-start desktop:w-full"
               note={km !== null ? formatDistance(km) : undefined}
             />
           ))}
@@ -173,14 +193,14 @@ export default async function HomePage({
       </section>
 
       {viewer && (
-        <section className="px-4 pb-5">
+        <section className="px-4 pb-5 desktop:px-8">
           <h2 className="mb-3 text-xl font-bold text-neutral-900">Ads you have booked to pick up</h2>
           <HorizontalScroller label="Ads you have booked to pick up">
             {booked.map((ad) => (
               <AdCard
                 key={ad.id}
                 ad={ad}
-                className="w-44 snap-start"
+                className="w-44 snap-start desktop:w-full"
                 note={ad.claimedSlot ? slotLabel(ad.claimedSlot) : undefined}
               />
             ))}

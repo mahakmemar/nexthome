@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getSelfUser, publicUserSelect } from "@/lib/user";
+import { publicUserSelect } from "@/lib/user";
 import { getSessionUser } from "@/lib/session";
 import { validateOfferedSlots } from "@/lib/slots";
 import { validatePhotoUrls } from "@/lib/uploads";
@@ -22,6 +22,15 @@ function toCoordinate(value: unknown, limit: number) {
 }
 
 export async function POST(req: NextRequest) {
+  // Only people with an account can post, so every ad has a real owner who can rate the buyer.
+  const poster = await getSessionUser();
+  if (!poster) {
+    return NextResponse.json(
+      { error: "Log in or sign up to post an item", code: "AUTH_REQUIRED" },
+      { status: 401 },
+    );
+  }
+
   const body = await req.json();
 
   // 1 to 5 valid dated time slots (every ad needs a time), checked server-side
@@ -37,9 +46,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: photos.error }, { status: 400 });
   }
 
-  // The ad belongs to the account that is logged in, so that account can later rate
-  // whoever books it. Without a login it falls back to the shared "You" user, as before.
-  const poster = (await getSessionUser()) ?? (await getSelfUser());
   const price = Number(body.price);
 
   const ad = await db.ad.create({
