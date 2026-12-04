@@ -36,6 +36,9 @@ export default async function AccountPage() {
             Sign up
           </Link>
         </div>
+        <Link href="/privacy" className="mt-6 text-sm text-brand-blue underline underline-offset-2">
+          Privacy
+        </Link>
       </div>
     );
   }
@@ -91,6 +94,9 @@ export default async function AccountPage() {
         {user.passwordHash ? "Change password" : "Set a password"}
       </Link>
       <LogoutButton />
+      <Link href="/privacy" className="mt-6 text-sm text-brand-blue underline underline-offset-2">
+        Privacy
+      </Link>
     </div>
   );
 }
