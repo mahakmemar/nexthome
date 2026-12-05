@@ -1,33 +1,48 @@
 import { expect, test } from "@playwright/test";
-import { EMAILS, SIM_PASSWORD, loadScenario } from "./sim";
+import { EMAILS, SIM_PASSWORD, continueWithEmail, loadScenario, logIn, signUp } from "./sim";
 
 test.beforeEach(async ({ request }) => {
   await loadScenario(request, "booked-ads");
 });
 
-test("sign up creates an account and logs you in @desktop", async ({ page }) => {
-  await page.goto("/signup");
-  await page.getByLabel("Email").fill("new.person@sim.test");
-  await page.getByPlaceholder("At least 8 characters").fill("longenough1");
-  await page.getByLabel("Repeat password").fill("longenough1");
-  await page.getByRole("button", { name: "SIGN UP" }).click();
-  await expect(page.getByRole("heading", { name: "You're all set" })).toBeVisible();
-  await expect(page.getByText("Your account has been created with new.person@sim.test and you are signed in.")).toBeVisible();
-  await page.getByRole("link", { name: "Go to home" }).click();
+// Log in and sign up are one screen. It asks for the email, then either the password (there is
+// an account for it) or a new password twice (there isn't).
+
+test("a new email signs up and is logged in @desktop", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByRole("heading", { name: "Log in or sign up" })).toBeVisible();
+  await signUp(page, "new.person@sim.test");
+  await page.waitForURL("/");
   await page.goto("/account");
   await expect(page.getByRole("heading", { name: "new.person" })).toBeVisible();
   await expect(page.getByText("new.person@sim.test")).toBeVisible();
 });
 
-test("sign up explains what is wrong", async ({ page }) => {
-  await page.goto("/signup");
-  const email = page.getByLabel("Email");
-  // The error message sits inside the field's label, so find the box by its placeholder.
+test("an email that already has an account asks for the password instead @desktop", async ({ page }) => {
+  await page.goto("/login");
+  await continueWithEmail(page, EMAILS.buyer);
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByTestId("auth-email")).toHaveText(EMAILS.buyer);
+  await expect(page.getByLabel("Repeat password")).toHaveCount(0); // no sign up fields
+  await expect(page.getByRole("link", { name: "Forgot password?" })).toBeVisible();
+
+  // "Change" goes back to the email, and a new email starts from scratch.
+  await page.getByRole("button", { name: "Change" }).click();
+  await continueWithEmail(page, "someone.new@sim.test");
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  await expect(page.getByLabel("Repeat password")).toBeVisible();
+});
+
+test("the email and the new password are checked", async ({ page }) => {
+  await page.goto("/login");
+  await continueWithEmail(page, "not-an-email");
+  await expect(page.getByText("Enter a valid email address")).toBeVisible();
+
+  await continueWithEmail(page, "someone@sim.test");
   const password = page.getByPlaceholder("At least 8 characters");
   const repeat = page.getByLabel("Repeat password");
-  const submit = page.getByRole("button", { name: "SIGN UP" });
+  const submit = page.getByRole("button", { name: "Sign up", exact: true });
 
-  await email.fill("someone@sim.test");
   await password.fill("short");
   await repeat.fill("short");
   await submit.click();
@@ -37,23 +52,16 @@ test("sign up explains what is wrong", async ({ page }) => {
   await repeat.fill("different1");
   await submit.click();
   await expect(page.getByText("Passwords do not match")).toBeVisible();
-
-  await email.fill(EMAILS.poster);
-  await repeat.fill("longenough1");
-  await submit.click();
-  await expect(page.getByText("An account with this email already exists")).toBeVisible();
 });
 
 test("log in, a wrong password, and log out", async ({ page }) => {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(EMAILS.buyer);
-  await page.getByLabel("Password").fill("wrong-password");
-  await page.getByRole("button", { name: "LOG IN" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: /./ })).toBeVisible();
+  await logIn(page, EMAILS.buyer, "wrong-password");
+  await expect(page.getByRole("alert").filter({ hasText: "Incorrect email or password" })).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
 
   await page.getByLabel("Password").fill(SIM_PASSWORD);
-  await page.getByRole("button", { name: "LOG IN" }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await page.waitForURL("/");
   await page.goto("/account");
   await expect(page.getByRole("heading", { name: "Bea Buyer" })).toBeVisible();
@@ -69,10 +77,9 @@ test("picking up while logged out comes back to the same ad and time after loggi
   await page.getByRole("button", { name: "PICK UP" }).click();
   await expect(page.getByText("Log in or sign up to pick this up")).toBeVisible();
 
-  await page.getByRole("link", { name: "Log in" }).click();
-  await page.getByLabel("Email").fill(EMAILS.buyer);
-  await page.getByLabel("Password").fill(SIM_PASSWORD);
-  await page.getByRole("button", { name: "LOG IN" }).click();
+  await page.getByRole("link", { name: "Log in or sign up" }).click();
+  await page.waitForLoadState("networkidle");
+  await logIn(page, EMAILS.buyer, SIM_PASSWORD);
 
   await page.waitForURL(new RegExp(`/ads/${ads.open}`));
   await expect(page.getByRole("radio", { name: "14:00–15:00" })).toHaveAttribute("aria-checked", "true");
@@ -80,11 +87,24 @@ test("picking up while logged out comes back to the same ad and time after loggi
   await expect(page.getByText("You have booked Today 14:00–15:00 to pick up this item.")).toBeVisible();
 });
 
+test("an old /signup link goes to the same screen", async ({ page }) => {
+  await page.goto("/signup?next=/my-ads");
+  await expect(page).toHaveURL(/\/login\?next=%2Fmy-ads$/);
+  await expect(page.getByRole("heading", { name: "Log in or sign up" })).toBeVisible();
+});
+
+test("the email check can't be flooded", async ({ request }) => {
+  const statuses: number[] = [];
+  for (let i = 0; i < 35; i++) {
+    statuses.push((await request.post("/api/auth/check-email", { data: { email: `x${i}@sim.test` } })).status());
+  }
+  expect(statuses.slice(0, 30).every((s) => s === 200)).toBeTruthy();
+  expect(statuses).toContain(429);
+});
+
 test("a login link can't send you to another website", async ({ page }) => {
   await page.goto("/login?next=//evil.example.com/steal");
-  await page.getByLabel("Email").fill(EMAILS.buyer);
-  await page.getByLabel("Password").fill(SIM_PASSWORD);
-  await page.getByRole("button", { name: "LOG IN" }).click();
+  await logIn(page, EMAILS.buyer, SIM_PASSWORD);
   await page.waitForURL("http://localhost:3000/");
   expect(new URL(page.url()).host).toBe("localhost:3000");
 });

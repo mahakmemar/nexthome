@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { StepHeader } from "@/components/wizard/StepHeader";
 import { INITIAL_WIZARD_DATA, STEPS, WizardData } from "@/lib/wizard";
+import { CategoryStep } from "@/components/wizard/CategoryStep";
+import { SubCategoryStep } from "@/components/wizard/SubCategoryStep";
 import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
 import { AddressStep } from "@/components/wizard/AddressStep";
 import { LocationDetailsStep } from "@/components/wizard/LocationDetailsStep";
@@ -12,46 +14,69 @@ import { PhotosStep } from "@/components/wizard/PhotosStep";
 import { ProhibitedStep } from "@/components/wizard/ProhibitedStep";
 import { PriceStep } from "@/components/wizard/PriceStep";
 import { PublishStep } from "@/components/wizard/PublishStep";
+import { SELECTABLE_CATEGORIES } from "@/lib/types";
 
 const TITLES: Record<(typeof STEPS)[number], string> = {
+  category: "What are you posting?",
+  subCategory: "What kind of item is it?",
   "time-slots": "Select time slot(s) for pick-up",
   address: "Address",
   "location-details": "Floor and door code",
-  details: "Title & description",
+  details: "Name & description",
   photos: "Add photos",
   prohibited: "",
   price: "Price",
   publish: "Publish ad",
 };
 
-// Photos and the description show the item; no category or item-type question is needed.
+// SwapCommunity is for giving things away, so there is one category. With only one choice there
+// is nothing to ask: posting starts at "What kind of item is it?" with that category already set.
+const ONLY_CATEGORY = SELECTABLE_CATEGORIES.length === 1 ? SELECTABLE_CATEGORIES[0].key : null;
 // An ad filled in while logged out is kept here for the trip to log in or sign up.
 const DRAFT_KEY = "swapcommunity-post-draft";
 
 const FIRST_STEP_INDEX = 0;
+// With only one category there is nothing to ask, so that step is skipped in both directions.
+const skipsStep = (i: number) => Boolean(ONLY_CATEGORY) && STEPS[i] === "category";
 
 export default function PostWizardPage() {
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(FIRST_STEP_INDEX);
-  const [data, setData] = useState<WizardData>({ ...INITIAL_WIZARD_DATA, category: "GIVE_AWAY" });
+  const [data, setData] = useState<WizardData>({ ...INITIAL_WIZARD_DATA, category: ONLY_CATEGORY });
   const [submitting, setSubmitting] = useState(false);
   const [needsAuth, setNeedsAuth] = useState(false);
 
-  // Back from logging in or signing up: put the ad back as it was, ready to publish.
+  // The ad is kept in this browser tab as it is filled in, so nothing is lost on the way to log
+  // in or sign up (or on a reload). Coming back to this page puts it back exactly where it was.
+  const [draftChecked, setDraftChecked] = useState(false);
   useEffect(() => {
     try {
       const saved = window.sessionStorage.getItem(DRAFT_KEY);
-      if (!saved) return;
-      window.sessionStorage.removeItem(DRAFT_KEY);
-      // sessionStorage only exists in the browser, so this can't be read while rendering.
-      /* eslint-disable react-hooks/set-state-in-effect */
-      setData({ ...INITIAL_WIZARD_DATA, ...JSON.parse(saved) });
-      setStepIndex(STEPS.indexOf("publish"));
-      /* eslint-enable react-hooks/set-state-in-effect */
+      if (saved) {
+        const draft = JSON.parse(saved) as { data?: Partial<WizardData>; stepIndex?: number };
+        // sessionStorage only exists in the browser, so this can't be read while rendering.
+        /* eslint-disable react-hooks/set-state-in-effect */
+        if (draft.data) setData({ ...INITIAL_WIZARD_DATA, category: ONLY_CATEGORY, ...draft.data });
+        if (typeof draft.stepIndex === "number" && draft.stepIndex >= 0 && draft.stepIndex < STEPS.length) {
+          setStepIndex(draft.stepIndex);
+        }
+        /* eslint-enable react-hooks/set-state-in-effect */
+      }
     } catch {
       // A draft that can't be read is simply dropped.
     }
+    setDraftChecked(true);
   }, []);
+
+  // Only start saving once the old draft has been read, or the empty form would overwrite it.
+  useEffect(() => {
+    if (!draftChecked) return;
+    try {
+      window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ data, stepIndex }));
+    } catch {
+      // Storage full or blocked: the form still works, it just can't be kept.
+    }
+  }, [data, stepIndex, draftChecked]);
 
   const step = STEPS[stepIndex];
 
@@ -60,7 +85,10 @@ export default function PostWizardPage() {
   }
 
   function goNext() {
-    setStepIndex((i) => Math.min(i + 1, STEPS.length - 1));
+    setStepIndex((i) => {
+      const next = Math.min(i + 1, STEPS.length - 1);
+      return skipsStep(next) ? next + 1 : next;
+    });
   }
 
   function goBack() {
@@ -68,7 +96,10 @@ export default function PostWizardPage() {
       router.push("/");
       return;
     }
-    setStepIndex((i) => Math.max(i - 1, FIRST_STEP_INDEX));
+    setStepIndex((i) => {
+      const prev = Math.max(i - 1, FIRST_STEP_INDEX);
+      return skipsStep(prev) ? prev - 1 : prev;
+    });
   }
 
   async function publish() {
@@ -80,14 +111,14 @@ export default function PostWizardPage() {
         body: JSON.stringify(data),
       });
       if (res.status === 401) {
-        // Not logged in: keep the ad, and ask them to log in or create an account.
-        window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+        // Not logged in: the ad is already kept (see above); ask them to log in or sign up.
         setNeedsAuth(true);
         setSubmitting(false);
         return;
       }
       if (!res.ok) throw new Error("Failed to publish ad");
       const ad = await res.json();
+      window.sessionStorage.removeItem(DRAFT_KEY); // published: nothing left to keep
       router.push(`/ads/${ad.id}`);
     } catch (e) {
       console.error(e);
@@ -102,6 +133,27 @@ export default function PostWizardPage() {
         onBack={stepIndex > FIRST_STEP_INDEX ? goBack : undefined}
         onClose={() => router.push("/")}
       />
+
+      {step === "category" && (
+        <CategoryStep
+          value={data.category}
+          onSelect={(category) => {
+            update({ category, subCategory: null });
+            goNext();
+          }}
+        />
+      )}
+
+      {step === "subCategory" && data.category && (
+        <SubCategoryStep
+          category={data.category}
+          value={data.subCategory}
+          onSelect={(subCategory) => {
+            update({ subCategory });
+            goNext();
+          }}
+        />
+      )}
 
       {step === "time-slots" && (
         <TimeSlotsStep
@@ -135,6 +187,7 @@ export default function PostWizardPage() {
 
       {step === "details" && (
         <DetailsStep
+          photos={data.photos}
           title={data.title}
           description={data.description}
           size={data.size}

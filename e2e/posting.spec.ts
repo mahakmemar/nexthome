@@ -1,33 +1,53 @@
 import { expect, test, type Page } from "@playwright/test";
-import { BASE_URL, loadScenario, newPage, pageAs, setClock } from "./sim";
+import { BASE_URL, loadScenario, newPage, pageAs, setClock, signUp } from "./sim";
 import { jpegWithGps, pngOver5MB, pngPhoto } from "./images";
 import sharp from "sharp";
 
 const cont = (page: Page) => page.getByRole("button", { name: "CONTINUE" }).click();
 
-/** Walks the posting wizard. Stops before publishing. */
-async function fillWizard(page: Page, title: string) {
+// The order of the steps: photo, address, name and description, kind of item, pick-up times,
+// where the item is, the terms, price, publish.
+
+export async function addPhoto(page: Page) {
   await page.goto("/post");
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "dresser.png", mimeType: "image/png", buffer: await pngPhoto() });
+  await expect(page.getByRole("img", { name: "Photo 1" })).toBeVisible();
+  await cont(page);
+}
+
+export async function fillAddress(page: Page) {
+  await page.getByRole("combobox").fill("800 Robson");
+  await page.getByRole("option", { name: /800 Robson Street/ }).click();
+  await cont(page);
+}
+
+/** The name and description are suggested from the photo first, then the person changes them. */
+export async function fillDetails(page: Page, title: string) {
+  await expect(page.getByTestId("suggestion-status")).toContainText("Suggested from your photo");
+  await page.getByPlaceholder(/E\.g\. cardboards/).fill(title);
+  await page.getByPlaceholder(/Add important information/).fill("Two drawers, about 20 kg.");
+  await page.getByRole("button", { name: "M", exact: true }).click();
+  await cont(page);
+}
+
+/** Photo, address, details and the kind of item: everything before the pick-up times. */
+export async function goToTimes(page: Page, title = "Chair") {
+  await addPhoto(page);
+  await fillAddress(page);
+  await fillDetails(page, title);
+  await page.getByRole("button", { name: "Furniture" }).click();
+}
+
+/** Walks the whole wizard. Stops before publishing. */
+async function fillWizard(page: Page, title: string) {
+  await goToTimes(page, title);
 
   await page.getByRole("button", { name: "14:00–15:00" }).click();
   await page.getByRole("button", { name: "16:00–17:00" }).click();
   await expect(page.getByText("Your times")).toBeVisible();
   await cont(page);
 
-  await page.getByRole("combobox").fill("800 Robson");
-  await page.getByRole("option", { name: /800 Robson Street/ }).click();
-  await cont(page);
-
   await page.getByRole("button", { name: "Outside" }).click();
-  await cont(page);
-
-  await page.getByPlaceholder(/E\.g\. cardboards/).fill(title);
-  await page.getByPlaceholder(/Add important information/).fill("Two drawers, about 20 kg.");
-  await page.getByRole("button", { name: "M", exact: true }).click();
-  await cont(page);
-
-  await page.locator('input[type="file"]').setInputFiles({ name: "dresser.png", mimeType: "image/png", buffer: await pngPhoto() });
-  await expect(page.getByRole("img", { name: "Photo 1" })).toBeVisible();
   await cont(page);
 
   await page.getByRole("button", { name: "OK, I UNDERSTAND" }).click();
@@ -35,7 +55,7 @@ async function fillWizard(page: Page, title: string) {
   await cont(page);
 }
 
-test("posting an ad through the posting steps puts it on Home and in My ads @desktop", async ({ browser, request }, testInfo) => {
+test("posting an ad through all 10 steps puts it on Home and in My ads @desktop", async ({ browser, request }, testInfo) => {
   await loadScenario(request, "empty");
   const viewport = testInfo.project.use.viewport ?? null;
   const poster = await pageAs(browser, "poster", viewport);
@@ -67,7 +87,7 @@ test("time slot rules: past hours, no flexible options, the 5-slot limit and the
   await loadScenario(request, "empty");
   await setClock(request, "2026-12-05T20:30");
   const poster = await pageAs(browser, "poster");
-  await poster.goto("/post");
+  await goToTimes(poster);
 
   // 20:30: earlier hours today are over, 21:00 is still open.
   await expect(poster.getByRole("button", { name: "19:00–20:00" })).toBeDisabled();
@@ -98,16 +118,8 @@ test("photos: wrong type, too big and more than 5 are refused", async ({ browser
   await loadScenario(request, "empty");
   const poster = await pageAs(browser, "poster");
   await poster.goto("/post");
-  await poster.getByRole("button", { name: "10:00–11:00" }).click();
-  await cont(poster);
-  await poster.getByRole("combobox").fill("800 Robson");
-  await poster.getByRole("option", { name: /800 Robson Street/ }).click();
-  await cont(poster);
-  await cont(poster);
-  await poster.getByPlaceholder(/E\.g\. cardboards/).fill("Chair");
-  await cont(poster);
 
-  const input = poster.locator('input[type="file"]');
+  const input = poster.locator('input[type="file"]').first();
   await expect(poster.getByText("Add at least one photo to continue.")).toBeVisible();
   await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeDisabled();
 
@@ -144,58 +156,137 @@ test("required details block CONTINUE until they are filled in", async ({ browse
   await loadScenario(request, "empty");
   const poster = await pageAs(browser, "poster");
   await poster.goto("/post");
-  await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeDisabled();
-  await poster.getByRole("button", { name: "10:00–11:00" }).click();
+  await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeDisabled(); // no photo yet
+  await poster.locator('input[type="file"]').first().setInputFiles({ name: "a.png", mimeType: "image/png", buffer: await pngPhoto() });
+  await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeEnabled();
   await cont(poster);
 
-  await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeDisabled();
-  await poster.getByRole("combobox").fill("800 Robson");
-  await poster.getByRole("option", { name: /800 Robson Street/ }).click();
-  await cont(poster);
-  await cont(poster);
+  await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeDisabled(); // no address yet
+  await fillAddress(poster);
 
-  await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeDisabled();
+  await expect(poster.getByTestId("suggestion-status")).toContainText("Suggested from your photo");
+  await poster.getByPlaceholder(/E\.g\. cardboards/).fill("");
+  await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeDisabled(); // a name is needed
   await poster.getByPlaceholder(/E\.g\. cardboards/).fill("Lamp");
+  await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeEnabled();
+  await cont(poster);
+
+  await poster.getByRole("button", { name: "Furniture" }).click();
+  await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeDisabled(); // no pick-up time yet
+  await poster.getByRole("button", { name: "10:00–11:00" }).click();
   await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeEnabled();
 });
 
-test("Post an item starts with time slots, without asking the item type", async ({ browser, request }) => {
+test("Post an item starts with the photo: there is no category to choose", async ({ browser, request }) => {
   await loadScenario(request, "empty");
   const poster = await pageAs(browser, "poster");
   await poster.goto("/post");
-  await expect(poster.getByRole("heading", { name: "Select time slot(s) for pick-up" })).toBeVisible();
-  await expect(poster.getByRole("button", { name: "Furniture" })).toHaveCount(0);
+  await expect(poster.getByRole("heading", { name: "Add photos" })).toBeVisible();
   await expect(poster.getByRole("button", { name: "Give away" })).toHaveCount(0);
   await expect(poster.getByRole("button", { name: "Remove & recycle" })).toHaveCount(0);
   // It is the first step, so there is no back arrow, only close.
   await expect(poster.getByRole("button", { name: /back/i })).toHaveCount(0);
-  // Photos and descriptions identify the item; the first step is scheduling.
+
+  // Photo, then address, then name and description, and only then the kind of item.
+  await poster.locator('input[type="file"]').first().setInputFiles({ name: "a.png", mimeType: "image/png", buffer: await pngPhoto() });
+  await cont(poster);
+  await expect(poster.getByRole("heading", { name: "Address" })).toBeVisible();
+  await fillAddress(poster);
+  await expect(poster.getByRole("heading", { name: "Name & description" })).toBeVisible();
+  await fillDetails(poster, "Chair");
+  await expect(poster.getByRole("heading", { name: "What kind of item is it?" })).toBeVisible();
+  await poster.getByRole("button", { name: "Furniture" }).click();
   await expect(poster.getByText("Pick a date")).toBeVisible();
+
+  // Going back skips nothing and never lands on a category step.
+  await poster.getByRole("button", { name: "Back" }).click();
+  await expect(poster.getByRole("heading", { name: "What kind of item is it?" })).toBeVisible();
+  await poster.getByRole("button", { name: "Back" }).click();
+  await expect(poster.getByRole("heading", { name: "Name & description" })).toBeVisible();
 });
 
-test("a logged-out visitor fills in the ad, and is asked to sign up only when they publish", async ({ browser, request }) => {
+test("the price starts at 0 CAD", async ({ browser, request }) => {
+  await loadScenario(request, "empty");
+  const poster = await pageAs(browser, "poster");
+  await goToTimes(poster);
+  await poster.getByRole("button", { name: "10:00–11:00" }).click();
+  await cont(poster);
+  await poster.getByRole("button", { name: "Outside" }).click();
+  await cont(poster);
+  await poster.getByRole("button", { name: "OK, I UNDERSTAND" }).click();
+  await expect(poster.getByLabel(/Your price/)).toHaveValue("0");
+});
+
+test("a name and description are suggested from the photo, and typing is never overwritten", async ({ browser, request }) => {
+  await loadScenario(request, "empty");
+  const poster = await pageAs(browser, "poster");
+  await addPhoto(poster);
+  await fillAddress(poster);
+
+  const title = poster.getByPlaceholder(/E\.g\. cardboards/);
+  const description = poster.getByPlaceholder(/Add important information/);
+  await expect(poster.getByTestId("suggestion-status")).toContainText("Suggested from your photo");
+  await expect(title).toHaveValue("Simulated item");
+  await expect(description).toHaveValue(/suggested description/i);
+
+  // Edited text stays. "Suggest again" is the person's own request, so it replaces it.
+  await title.fill("My own name");
+  await poster.getByRole("button", { name: "Suggest again" }).click();
+  await expect(title).toHaveValue("Simulated item");
+
+  // Coming back to this step keeps what is there instead of suggesting again.
+  await title.fill("Kept name");
+  await cont(poster);
+  await poster.getByRole("button", { name: "Back" }).click();
+  await expect(poster.getByPlaceholder(/E\.g\. cardboards/)).toHaveValue("Kept name");
+});
+
+test("a half-finished ad survives a reload and a trip to log in", async ({ browser, request }) => {
+  await loadScenario(request, "empty");
+  const visitor = await newPage(browser);
+  await addPhoto(visitor);
+  await fillAddress(visitor);
+  await expect(visitor.getByTestId("suggestion-status")).toContainText("Suggested from your photo");
+  await visitor.getByPlaceholder(/E\.g\. cardboards/).fill("Reload table");
+
+  await visitor.reload(); // the name, the photo and the step are all still there
+  await expect(visitor.getByPlaceholder(/E\.g\. cardboards/)).toHaveValue("Reload table");
+
+  // Visiting the log in screen and coming back by any route finds the ad as it was.
+  await visitor.goto("/login");
+  await visitor.goto("/post");
+  await expect(visitor.getByPlaceholder(/E\.g\. cardboards/)).toHaveValue("Reload table");
+  await cont(visitor);
+  await visitor.getByRole("button", { name: "Back" }).click();
+  await expect(visitor.getByPlaceholder(/E\.g\. cardboards/)).toHaveValue("Reload table");
+});
+
+test("a logged-out visitor fills in the ad, and is asked to log in or sign up only when they publish", async ({ browser, request }) => {
   await loadScenario(request, "empty");
   const visitor = await newPage(browser);
   await fillWizard(visitor, "Walnut desk"); // no login needed to get this far
 
   await visitor.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
   await visitor.getByRole("button", { name: "PUBLISH AD" }).click();
-  const prompt = visitor.getByRole("alert").filter({ hasText: "Create an account or log in to publish your ad." });
+  const prompt = visitor.getByRole("alert").filter({ hasText: "Log in or sign up to publish your ad." });
   await expect(prompt).toBeVisible();
 
-  // Creating the account brings them back to the finished ad, ready to publish.
-  await prompt.getByRole("link", { name: "Create an account" }).click();
-  await visitor.getByLabel("Email").fill("desk.seller@sim.test");
-  await visitor.getByPlaceholder("At least 8 characters").fill("longenough1");
-  await visitor.getByLabel("Repeat password").fill("longenough1");
-  await visitor.getByRole("button", { name: "SIGN UP" }).click();
-  await expect(visitor.getByText("Walnut desk").or(visitor.getByText("Publish ad")).first()).toBeVisible();
+  // Signing up brings them back to the finished ad with everything still in it, ready to publish.
+  await prompt.getByRole("link", { name: "Log in or sign up" }).click();
+  await visitor.waitForLoadState("networkidle");
+  await signUp(visitor, "desk.seller@sim.test");
+  await expect(visitor.getByText("Publish ad").first()).toBeVisible();
+  await expect(visitor.getByText("2 options: ")).toBeVisible(); // the two times they picked are still there
   await visitor.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
   await visitor.getByRole("button", { name: "PUBLISH AD" }).click();
   await expect(visitor.getByRole("heading", { name: "Walnut desk" })).toBeVisible();
 
   await visitor.goto("/my-ads");
   await expect(visitor.getByText("Walnut desk")).toBeVisible();
+
+  // Once published, the draft is gone: starting a new ad begins from the photo.
+  await visitor.goto("/post");
+  await expect(visitor.getByRole("heading", { name: "Add photos" })).toBeVisible();
 });
 
 test("the server refuses an ad from someone who isn't logged in", async ({ browser, request }) => {

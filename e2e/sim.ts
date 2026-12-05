@@ -73,3 +73,27 @@ export async function postAd(page: Page, ad: { title: string; timeSlots: string[
   expect(res.ok(), await res.text()).toBeTruthy();
   return (await res.json()).id as string;
 }
+
+// Log in and sign up are one screen: the email first, then a password (an account exists) or a
+// new password twice (it doesn't). These helpers drive it from /login or wherever it was opened.
+
+/** Types the email on the log in / sign up screen and presses Continue. */
+export async function continueWithEmail(page: Page, email: string) {
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Continue" }).click();
+}
+
+/** Creates a new account from the log in / sign up screen. */
+export async function signUp(page: Page, email: string, password = "longenough1") {
+  await continueWithEmail(page, email);
+  await page.getByPlaceholder("At least 8 characters").fill(password);
+  await page.getByLabel("Repeat password").fill(password);
+  await page.getByRole("button", { name: "Sign up", exact: true }).click();
+}
+
+/** Logs in to an existing account from the log in / sign up screen. */
+export async function logIn(page: Page, email: string, password: string) {
+  await continueWithEmail(page, email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+}

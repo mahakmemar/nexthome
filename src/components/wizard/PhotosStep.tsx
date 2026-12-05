@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
-import { PhotoIcon, XMarkIcon } from "@heroicons/react/24/solid";
+import { useEffect, useRef, useState } from "react";
+import { CameraIcon, PhotoIcon, XMarkIcon } from "@heroicons/react/24/solid";
+import { CameraCapture } from "@/components/CameraCapture";
 import { Continue } from "@/components/wizard/Continue";
 import { ACCEPTED_TYPES, MAX_PHOTOS, MAX_UPLOAD_BYTES } from "@/lib/photos";
 
@@ -23,6 +24,14 @@ export function PhotosStep({
   const [errors, setErrors] = useState<string[]>([]);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  // Phones open their own camera app; a computer shows its webcam in a window of ours.
+  const [camera, setCamera] = useState<"phone" | "webcam" | null>(null);
+  useEffect(() => {
+    const touch = window.matchMedia("(pointer: coarse)").matches;
+    setCamera(touch ? "phone" : navigator.mediaDevices ? "webcam" : null);
+  }, []);
   // Uploads finish one after another; this keeps the list current between them.
   const current = useRef(value);
   current.current = value;
@@ -79,7 +88,7 @@ export function PhotosStep({
   return (
     <div className="px-4 py-6">
       <p className="mb-1 text-center text-sm text-neutral-500">
-        Add photos from your device so helpers can see what to pick up.
+        Add photos so helpers can see what to pick up. Take one now or choose from your files.
       </p>
       <p
         aria-live="polite"
@@ -121,6 +130,44 @@ export function PhotosStep({
           }}
         />
       </label>
+
+      {camera && (
+        <>
+          <button
+            type="button"
+            disabled={full}
+            onClick={() => (camera === "phone" ? cameraInputRef.current?.click() : setCameraOpen(true))}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-[var(--radius-btn)] border border-brand-navy py-3 text-base font-bold text-brand-navy disabled:opacity-40"
+          >
+            <CameraIcon className="h-5 w-5" />
+            Take a photo
+          </button>
+          {/* On a phone this opens the camera straight away. */}
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            data-testid="camera-input"
+            aria-label="Picture from the camera"
+            className="sr-only"
+            tabIndex={-1}
+            onChange={(e) => {
+              if (e.target.files) void addFiles(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </>
+      )}
+      {cameraOpen && (
+        <CameraCapture
+          onClose={() => setCameraOpen(false)}
+          onCapture={(file) => {
+            setCameraOpen(false);
+            void addFiles([file]);
+          }}
+        />
+      )}
 
       {errors.length > 0 && (
         <ul role="alert" className="mt-3 space-y-1 text-sm text-red-600">
