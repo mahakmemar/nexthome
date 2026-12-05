@@ -1,12 +1,13 @@
 import { APP_TIME_ZONE } from "@/lib/slots";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Instrument_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { BottomNav } from "@/components/BottomNav";
 import { TopNav } from "@/components/TopNav";
-import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import { connection } from "next/server";
 import { getClock, isSimulate, simNow } from "@/lib/sim/state";
+import { PwaProvider } from "@/components/PwaProvider";
+import { getSessionUser } from "@/lib/session";
 
 const THEME_INIT_SCRIPT = `
   try {
@@ -36,7 +37,11 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "SwapCommunity",
   description: "SwapCommunity: give away and pick up items in your community.",
+  appleWebApp: { capable: true, title: "SwapCommunity", statusBarStyle: "default" },
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };
+
+export const viewport: Viewport = { themeColor: "#0f4c52", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Always render per request. Whether simulate mode is on is only known when the server runs,
@@ -57,6 +62,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
 
   // LAYOUT=desktop runs the desktop version: same pages and features, laid out for a wide screen.
   const desktop = process.env.LAYOUT === "desktop";
+  const user = await getSessionUser();
 
   return (
     <html
@@ -82,10 +88,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </a>
         )}
         <div className="app-shell flex min-h-screen flex-col">
-          <ThemeSwitcher />
+          <PwaProvider accountId={user?.id ?? null}>
           {desktop && <TopNav />}
-          <div className="flex-1 pb-2">{children}</div>
+          <div className="flex-1 pb-2">
+            {children}
+          </div>
           {!desktop && <BottomNav />}
+          </PwaProvider>
         </div>
       </body>
     </html>

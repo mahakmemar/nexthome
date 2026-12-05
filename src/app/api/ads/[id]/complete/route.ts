@@ -1,3 +1,4 @@
+import { publicUserSelect } from "@/lib/user";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -26,7 +27,7 @@ export async function POST(
   const updated = await db.ad.update({
     where: { id },
     data: { status: "COMPLETED" },
-    include: { poster: true, claimedBy: true },
+    include: { poster: { select: publicUserSelect }, claimedBy: { select: publicUserSelect } },
   });
 
   return NextResponse.json(updated);

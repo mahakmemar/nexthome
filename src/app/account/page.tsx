@@ -10,6 +10,7 @@ import { releaseMissedPickups } from "@/lib/auto-release";
 import { currentMs } from "@/lib/now";
 import { getRules } from "@/lib/rules";
 import { UserCircleIcon } from "@heroicons/react/24/solid";
+import { AppSettingsButton } from "@/components/PwaProvider";
 
 export const dynamic = "force-dynamic";
 
@@ -24,9 +25,13 @@ export default async function AccountPage() {
         <p className="text-sm text-neutral-500">Log in or sign up to pick up ads.</p>
         <Link
           href="/login?next=/account"
-          className="mt-4 w-full max-w-xs rounded-[var(--radius-btn)] bg-brand-navy py-3 text-sm font-bold text-white"
+          className="mt-4 block w-full max-w-xs rounded-[var(--radius-btn)] bg-brand-navy py-3 text-sm font-bold text-white"
         >
           Log in or sign up
+        </Link>
+        <AppSettingsButton />
+        <Link href="/privacy" className="mt-6 text-sm text-brand-blue underline underline-offset-2">
+          Privacy
         </Link>
       </div>
     );
@@ -83,6 +88,10 @@ export default async function AccountPage() {
         {user.passwordHash ? "Change password" : "Set a password"}
       </Link>
       <LogoutButton />
+      <AppSettingsButton />
+      <Link href="/privacy" className="mt-6 text-sm text-brand-blue underline underline-offset-2">
+        Privacy
+      </Link>
     </div>
   );
 }

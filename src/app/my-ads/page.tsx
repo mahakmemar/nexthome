@@ -1,6 +1,5 @@
 import { db } from "@/lib/db";
 import Link from "next/link";
-import { getSelfUser } from "@/lib/user";
 import { getSessionUser } from "@/lib/session";
 import { releaseMissedPickups } from "@/lib/auto-release";
 import { AdCard } from "@/components/AdCard";
@@ -9,17 +8,13 @@ export const dynamic = "force-dynamic";
 
 export default async function MyAdsPage() {
   await releaseMissedPickups();
-  const self = await getSelfUser();
-  // Ads you picked up belong to the account you're logged in with.
   const viewer = await getSessionUser();
 
-  // Ads posted while logged in belong to that account. Older ads belong to the shared
-  // "You" user, so those stay in the list too.
+  // Both lists belong only to the signed-in account, including older ads.
   const [posted, claimed] = await Promise.all([
-    db.ad.findMany({
-      where: { posterId: { in: viewer ? [viewer.id, self.id] : [self.id] } },
-      orderBy: { createdAt: "desc" },
-    }),
+    viewer
+      ? db.ad.findMany({ where: { posterId: viewer.id }, orderBy: { createdAt: "desc" } })
+      : Promise.resolve([]),
     viewer
       ? db.ad.findMany({ where: { claimedById: viewer.id }, orderBy: { createdAt: "desc" } })
       : Promise.resolve([]),

@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 
 // "Sign in with Google / Facebook" using the standard authorization-code flow.
 // Nothing here trusts the browser: the callback is tied to the sign-in we started by a
@@ -29,10 +29,10 @@ const DEFAULTS = {
     pkce: true,
   },
   facebook: {
-    authUrl: "https://www.facebook.com/v21.0/dialog/oauth",
-    tokenUrl: "https://graph.facebook.com/v21.0/oauth/access_token",
-    profileUrl: "https://graph.facebook.com/v21.0/me?fields=id,name,email",
-    scope: "email,public_profile",
+    authUrl: "https://www.facebook.com/v27.0/dialog/oauth",
+    tokenUrl: "https://graph.facebook.com/v27.0/oauth/access_token",
+    profileUrl: "https://graph.facebook.com/v27.0/me?fields=id,name",
+    scope: "public_profile",
     pkce: false, // Facebook's web flow doesn't use PKCE
   },
 } as const;
@@ -146,8 +146,10 @@ export async function fetchProfile(provider: ProviderId, accessToken: string): P
   try {
     const url = new URL(config.profileUrl);
     const headers: Record<string, string> = { Accept: "application/json" };
-    if (provider === "google") headers.Authorization = `Bearer ${accessToken}`;
-    else url.searchParams.set("access_token", accessToken);
+    headers.Authorization = `Bearer ${accessToken}`;
+    if (provider === "facebook") {
+      url.searchParams.set("appsecret_proof", createHmac("sha256", config.clientSecret).update(accessToken).digest("hex"));
+    }
 
     const res = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) });
     if (!res.ok) return null;
@@ -168,7 +170,7 @@ export async function fetchProfile(provider: ProviderId, accessToken: string): P
     return {
       id: data.id,
       name: typeof data.name === "string" ? data.name : null,
-      email: typeof data.email === "string" ? data.email : null,
+      email: null,
       // Facebook doesn't promise the address is confirmed, so we never rely on it.
       emailVerified: false,
     };

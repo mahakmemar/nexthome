@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 
@@ -60,7 +60,12 @@ export async function startSession(userId: string) {
 
 export async function endSession() {
   const store = await cookies();
-  store.delete(COOKIE_NAME);
+  const token = store.get(COOKIE_NAME)?.value;
+  try {
+    if (token) await db.pushSubscription.deleteMany({ where: { sessionHash: createHash("sha256").update(token).digest("hex") } });
+  } finally {
+    store.delete(COOKIE_NAME);
+  }
 }
 
 /** The signed-in user, or null. Safe to call from pages and route handlers. */

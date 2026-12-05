@@ -63,6 +63,21 @@ model User {
   oauthAccounts OAuthAccount[]
   passwordResets PasswordReset[]
   messagesSent   Message[]
+  pushSubscriptions PushSubscription[]
+}
+
+// Notifications are scoped to a browser sign-in and expire with that sign-in.
+model PushSubscription {
+  id String @id @default(cuid())
+  endpoint String @unique
+  p256dh String
+  auth String
+  sessionHash String
+  expiresAt DateTime
+  lastTestAt DateTime?
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, sessionHash])
 }
 
 // A "forgot password" link. Only a hash of the token is stored, so a copy of the database

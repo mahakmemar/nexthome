@@ -2,18 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { loadScenario, pageAs } from "./sim";
 
-test("the theme switcher changes the theme and remembers it", async ({ page, request }) => {
-  await loadScenario(request, "booked-ads");
-  await page.goto("/");
-  await page.getByRole("button", { name: "Switch to Sunset theme" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "sunset");
-  await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "sunset");
-  await page.getByRole("button", { name: "Switch to Brand theme" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "brand");
-});
-
-test("main pages pass an automatic accessibility check, in every theme", async ({ browser, request }) => {
+test("main pages pass an automatic accessibility check, in the brand theme", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
   // A conversation on a booked ad, so its colours are checked too.
   const writer = await pageAs(browser, "buyer");
@@ -23,7 +12,8 @@ test("main pages pass an automatic accessibility check, in every theme", async (
   const problems: string[] = [];
   // The seller and the buyer see different things on a booked ad, so check both.
   for (const persona of ["poster", "buyer"] as const) {
-    for (const theme of ["brand", "sunset", "mono"]) {
+    // The colour theme selector was removed from the app, so people only ever see the brand theme.
+    for (const theme of ["brand"]) {
       const page = await pageAs(browser, persona);
       await page.addInitScript((t) => window.localStorage.setItem("theme", t), theme);
       const paths = ["/", "/ads", "/my-ads", "/account", "/post", "/login", "/sim"];

@@ -1,3 +1,4 @@
+import { publicUserSelect } from "@/lib/user";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -5,6 +6,8 @@ import { isSlotInPast, parseSlots, slotLabel } from "@/lib/slots";
 import { bookingLimitMessage } from "@/lib/bookings";
 import { currentTime } from "@/lib/now";
 import { getRules } from "@/lib/rules";
+import { after } from "next/server";
+import { notifyUser } from "@/lib/push";
 
 export async function POST(
   req: Request,
@@ -68,7 +71,7 @@ export async function POST(
     });
     if (claimed.count === 0) return { error: "TAKEN" as const };
 
-    const ad = await tx.ad.findUnique({ where: { id }, include: { poster: true, claimedBy: true } });
+    const ad = await tx.ad.findUnique({ where: { id }, include: { poster: { select: publicUserSelect }, claimedBy: { select: publicUserSelect } } });
     return { ad };
   });
 
@@ -78,6 +81,7 @@ export async function POST(
       : NextResponse.json({ error: "Ad is no longer available" }, { status: 409 });
   }
   const updated = result.ad;
+  if (updated) after(() => notifyUser(updated.posterId, { title: "New pick-up booking", body: "Someone booked one of your items. Open SwapCommunity for the details.", url: `/ads/${updated.id}`, tag: `booking-${updated.id}` }).then(() => {}));
 
   return NextResponse.json(updated);
 }
