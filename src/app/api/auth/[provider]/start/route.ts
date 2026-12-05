@@ -4,7 +4,7 @@ import { appUrl, authorizeUrl, isProvider, newState, newVerifier, providerConfig
 import { safeNext } from "@/lib/redirect";
 import { signPayload } from "@/lib/session";
 
-export const OAUTH_COOKIE = "oauth_state";
+const OAUTH_COOKIE = "oauth_state";
 const HANDSHAKE_MINUTES = 10;
 
 // Step 1: send the person to Google/Facebook. We remember a random `state` (and a PKCE

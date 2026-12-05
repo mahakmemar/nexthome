@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { EMAILS, SIM_PASSWORD, continueWithEmail, loadScenario, logIn, signUp } from "./sim";
 
+import { createRequire } from "node:module";
+
+const Database = createRequire(__filename)("better-sqlite3");
+
 test.beforeEach(async ({ request }) => {
   await loadScenario(request, "booked-ads");
 });
@@ -9,10 +13,22 @@ test.beforeEach(async ({ request }) => {
 // an account for it) or a new password twice (there isn't).
 
 test("a new email signs up and is logged in @desktop", async ({ page }) => {
+  const db = new Database("simulate.db");
+  try {
+    db.prepare('INSERT INTO "User" (id, name, isSelf, createdAt) VALUES (?, ?, ?, ?)')
+      .run("legacy-demo-user", "You", 1, Date.now());
+    db.prepare('UPDATE "Ad" SET title = ?, posterId = ? WHERE status = ?')
+      .run("Legacy stroller", "legacy-demo-user", "ACTIVE");
+  } finally {
+    db.close();
+  }
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "Log in or sign up" })).toBeVisible();
   await signUp(page, "new.person@sim.test");
   await page.waitForURL("/");
+  await page.goto("/my-ads");
+  await expect(page.getByText("You haven't posted any ads yet.")).toBeVisible();
+  await expect(page.locator('a[href^="/ads/"]')).toHaveCount(0);
   await page.goto("/account");
   await expect(page.getByRole("heading", { name: "new.person" })).toBeVisible();
   await expect(page.getByText("new.person@sim.test")).toBeVisible();
