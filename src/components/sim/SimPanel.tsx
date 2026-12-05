@@ -1,5 +1,6 @@
 "use client";
 
+import { APP_TIME_ZONE } from "@/lib/slots";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -154,7 +155,7 @@ export function SimPanel({
         <p className="text-2xl font-black text-neutral-900" data-testid="sim-time">
           {new Date(display).toLocaleString("en-GB", {
             weekday: "short", day: "numeric", month: "short", year: "numeric",
-            hour: "2-digit", minute: "2-digit", second: "2-digit",
+            hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: APP_TIME_ZONE,
           })}
         </p>
         <p className="mb-3 text-sm text-neutral-500">{speed}</p>

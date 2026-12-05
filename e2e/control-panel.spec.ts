@@ -1,3 +1,4 @@
+import { zonedTime } from "../src/lib/slots";
 import { expect, test } from "@playwright/test";
 
 // The /sim control panel, used the way a person would.
@@ -66,6 +67,6 @@ test("every page gets the simulated clock, including the post wizard", async ({ 
     await page.goto(path);
     await expect(page.getByTestId("sim-banner"), path).toContainText("5 Dec 2026, 09:00");
     const simulated = await page.evaluate(() => (window as unknown as { __SIM_CLOCK?: { anchorSim: number } }).__SIM_CLOCK?.anchorSim);
-    expect(simulated, path).toBe(new Date(2026, 11, 5, 9, 0).getTime());
+    expect(simulated, path).toBe(zonedTime(2026, 12, 5, 9, 0).getTime());
   }
 });

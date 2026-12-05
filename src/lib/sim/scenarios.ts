@@ -1,9 +1,10 @@
 // Ready-made starting points for simulate mode. Loading one wipes the simulate database,
 // creates the same four people every time, builds the scenario's ads, and sets a frozen clock
-// (Saturday 5 Dec 2026, 09:00 server time) so a test always begins from the same moment.
+// (Saturday 5 Dec 2026, 09:00 Vancouver time) so a test always begins from the same moment.
 // Every ad offers 3 to 5 dated time slots; there is no "as soon as possible" or "anytime".
 
 import bcrypt from "bcryptjs";
+import { zonedTime } from "@/lib/slots";
 import { db } from "@/lib/db";
 import { writeState } from "@/lib/sim/state";
 import { readUpload, saveUpload } from "@/lib/uploads";
@@ -41,8 +42,8 @@ export const SCENARIO_DESCRIPTIONS: Record<(typeof SCENARIO_NAMES)[number], stri
 };
 export type ScenarioName = (typeof SCENARIO_NAMES)[number];
 
-/** Every scenario starts here: Saturday 5 Dec 2026, 09:00 (server local time). */
-export const START = new Date(2026, 11, 5, 9, 0, 0);
+/** Every scenario starts here: Saturday 5 Dec 2026, 09:00 Vancouver time. */
+export const START = zonedTime(2026, 12, 5, 9, 0);
 export const SLOT_TODAY_10 = "2026-12-05@10-11";
 export const SLOT_TODAY_14 = "2026-12-05@14-15";
 export const SLOT_TOMORROW_10 = "2026-12-06@10-11";

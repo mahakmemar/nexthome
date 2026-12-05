@@ -35,7 +35,6 @@ export async function goToTimes(page: Page, title = "Chair") {
   await addPhoto(page);
   await fillAddress(page);
   await fillDetails(page, title);
-  await page.getByRole("button", { name: "Furniture" }).click();
 }
 
 /** Walks the whole wizard. Stops before publishing. */
@@ -171,7 +170,6 @@ test("required details block CONTINUE until they are filled in", async ({ browse
   await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeEnabled();
   await cont(poster);
 
-  await poster.getByRole("button", { name: "Furniture" }).click();
   await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeDisabled(); // no pick-up time yet
   await poster.getByRole("button", { name: "10:00–11:00" }).click();
   await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeEnabled();
@@ -187,20 +185,16 @@ test("Post an item starts with the photo: there is no category to choose", async
   // It is the first step, so there is no back arrow, only close.
   await expect(poster.getByRole("button", { name: /back/i })).toHaveCount(0);
 
-  // Photo, then address, then name and description, and only then the kind of item.
+  // Photo, then address, then name and description, then the pick-up times.
   await poster.locator('input[type="file"]').first().setInputFiles({ name: "a.png", mimeType: "image/png", buffer: await pngPhoto() });
   await cont(poster);
   await expect(poster.getByRole("heading", { name: "Address" })).toBeVisible();
   await fillAddress(poster);
   await expect(poster.getByRole("heading", { name: "Name & description" })).toBeVisible();
   await fillDetails(poster, "Chair");
-  await expect(poster.getByRole("heading", { name: "What kind of item is it?" })).toBeVisible();
-  await poster.getByRole("button", { name: "Furniture" }).click();
   await expect(poster.getByText("Pick a date")).toBeVisible();
 
-  // Going back skips nothing and never lands on a category step.
-  await poster.getByRole("button", { name: "Back" }).click();
-  await expect(poster.getByRole("heading", { name: "What kind of item is it?" })).toBeVisible();
+  // Going back never lands on a category step.
   await poster.getByRole("button", { name: "Back" }).click();
   await expect(poster.getByRole("heading", { name: "Name & description" })).toBeVisible();
 });
@@ -294,4 +288,33 @@ test("the server refuses an ad from someone who isn't logged in", async ({ brows
   const visitor = await newPage(browser);
   const res = await visitor.request.post("/api/ads", { data: { title: "Sneaky", timeSlots: [] } });
   expect(res.status()).toBe(401);
+});
+
+test("when publishing fails the person is told why, and the ad is still there to try again", async ({ browser, request }) => {
+  await loadScenario(request, "empty");
+  const poster = await pageAs(browser, "poster");
+  await poster.goto("/post");
+  await fillWizard(poster, "Oak shelf");
+  await poster.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
+
+  // The server refuses once with its own reason, then crashes once, then works.
+  let attempt = 0;
+  await poster.route("**/api/ads", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    attempt += 1;
+    if (attempt === 1) return route.fulfill({ status: 400, json: { error: "A time slot you picked has already passed" } });
+    if (attempt === 2) return route.fulfill({ status: 500, body: "Internal Server Error" });
+    return route.continue();
+  });
+
+  const publish = poster.getByRole("button", { name: "PUBLISH AD" });
+  await publish.click();
+  await expect(poster.getByTestId("publish-error")).toContainText("A time slot you picked has already passed");
+  await expect(publish).toBeEnabled();
+
+  await publish.click();
+  await expect(poster.getByTestId("publish-error")).toContainText("Something went wrong on our side");
+
+  await publish.click();
+  await expect(poster.getByRole("heading", { name: "Oak shelf" })).toBeVisible();
 });

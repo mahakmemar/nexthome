@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { StepHeader } from "@/components/wizard/StepHeader";
 import { INITIAL_WIZARD_DATA, STEPS, WizardData } from "@/lib/wizard";
 import { CategoryStep } from "@/components/wizard/CategoryStep";
-import { SubCategoryStep } from "@/components/wizard/SubCategoryStep";
 import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
 import { AddressStep } from "@/components/wizard/AddressStep";
 import { LocationDetailsStep } from "@/components/wizard/LocationDetailsStep";
@@ -18,7 +17,6 @@ import { SELECTABLE_CATEGORIES } from "@/lib/types";
 
 const TITLES: Record<(typeof STEPS)[number], string> = {
   category: "What are you posting?",
-  subCategory: "What kind of item is it?",
   "time-slots": "Select time slot(s) for pick-up",
   address: "Address",
   "location-details": "Floor and door code",
@@ -30,7 +28,7 @@ const TITLES: Record<(typeof STEPS)[number], string> = {
 };
 
 // SwapCommunity is for giving things away, so there is one category. With only one choice there
-// is nothing to ask: posting starts at "What kind of item is it?" with that category already set.
+// is nothing to ask: the category is already set.
 const ONLY_CATEGORY = SELECTABLE_CATEGORIES.length === 1 ? SELECTABLE_CATEGORIES[0].key : null;
 // An ad filled in while logged out is kept here for the trip to log in or sign up.
 const DRAFT_KEY = "swapcommunity-post-draft";
@@ -45,6 +43,8 @@ export default function PostWizardPage() {
   const [data, setData] = useState<WizardData>({ ...INITIAL_WIZARD_DATA, category: ONLY_CATEGORY });
   const [submitting, setSubmitting] = useState(false);
   const [needsAuth, setNeedsAuth] = useState(false);
+  // Why the last publish attempt failed, shown above the button.
+  const [publishError, setPublishError] = useState<string | null>(null);
 
   // The ad is kept in this browser tab as it is filled in, so nothing is lost on the way to log
   // in or sign up (or on a reload). Coming back to this page puts it back exactly where it was.
@@ -104,6 +104,7 @@ export default function PostWizardPage() {
 
   async function publish() {
     setSubmitting(true);
+    setPublishError(null);
     try {
       const res = await fetch("/api/ads", {
         method: "POST",
@@ -116,12 +117,22 @@ export default function PostWizardPage() {
         setSubmitting(false);
         return;
       }
-      if (!res.ok) throw new Error("Failed to publish ad");
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        setPublishError(
+          typeof body?.error === "string"
+            ? body.error
+            : "Something went wrong on our side. Your ad is saved, please try again.",
+        );
+        setSubmitting(false);
+        return;
+      }
       const ad = await res.json();
       window.sessionStorage.removeItem(DRAFT_KEY); // published: nothing left to keep
       router.push(`/ads/${ad.id}`);
     } catch (e) {
       console.error(e);
+      setPublishError("We couldn't reach the server. Check your connection and try again. Your ad is saved.");
       setSubmitting(false);
     }
   }
@@ -139,17 +150,6 @@ export default function PostWizardPage() {
           value={data.category}
           onSelect={(category) => {
             update({ category, subCategory: null });
-            goNext();
-          }}
-        />
-      )}
-
-      {step === "subCategory" && data.category && (
-        <SubCategoryStep
-          category={data.category}
-          value={data.subCategory}
-          onSelect={(subCategory) => {
-            update({ subCategory });
             goNext();
           }}
         />
@@ -211,7 +211,7 @@ export default function PostWizardPage() {
       )}
 
       {step === "publish" && (
-        <PublishStep data={data} submitting={submitting} onPublish={publish} needsAuth={needsAuth} />
+        <PublishStep data={data} submitting={submitting} onPublish={publish} needsAuth={needsAuth} error={publishError} />
       )}
     </div>
   );

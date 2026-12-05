@@ -15,7 +15,7 @@ import { BadgePill } from "@/components/BadgePill";
 import { releaseMissedPickups } from "@/lib/auto-release";
 import { currentMs } from "@/lib/now";
 import { getRules } from "@/lib/rules";
-import { bookedSentence, bookingPhase, bookingStatusSentence, canSayOnTheWay, groupSlotsByDay, isSlotInPast, onTheWayWindow, parseSlots, slotLabel } from "@/lib/slots";
+import { APP_TIME_ZONE, bookedSentence, bookingPhase, bookingStatusSentence, canSayOnTheWay, groupSlotsByDay, isSlotInPast, onTheWayWindow, parseSlots, slotLabel } from "@/lib/slots";
 import { OnTheWayButton } from "@/components/OnTheWayButton";
 import { getSessionUser } from "@/lib/session";
 import { countActiveBookings } from "@/lib/bookings";
@@ -170,7 +170,7 @@ export default async function AdDetailPage({
                     const window = onTheWayWindow(ad.claimedSlot, getRules().remindBuyerBeforeSlotMs);
                     return window && currentMs() < window.opens.getTime() ? (
                       <p className="mt-1 font-normal">
-                        From {window.opens.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} that day you can let the seller know you&apos;re on the way.
+                        From {window.opens.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: APP_TIME_ZONE })} that day you can let the seller know you&apos;re on the way.
                       </p>
                     ) : null;
                   })()

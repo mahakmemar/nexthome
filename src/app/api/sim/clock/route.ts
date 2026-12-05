@@ -1,10 +1,11 @@
+import { zonedTime } from "@/lib/slots";
 import { NextResponse } from "next/server";
 import { guardSim } from "@/lib/sim/guard";
 import { advance, getClock, resetClock, setSpeed, setTime, simNow } from "@/lib/sim/state";
 import { runDueJobs } from "@/lib/sim/jobs";
 
 // Body, one of:
-//   { "set": "2026-12-05T10:30:00" }   jump to a moment (no zone = server local time)
+//   { "set": "2026-12-05T10:30:00" }   jump to a moment (no zone = Vancouver time)
 //   { "advanceMs": 3600000 }            move forward (or back with a negative number)
 //   { "speed": 60 }                     0 = frozen, 1 = real speed, 60 = a minute per second
 //   { "reset": true }                   back to the real clock
@@ -17,7 +18,10 @@ export async function POST(req: Request) {
 
   if (body.reset === true) resetClock();
   else if (typeof body.set === "string") {
-    const to = new Date(body.set);
+    // A time with no zone is read as Vancouver time (APP_TIME_ZONE), whatever zone the machine is in.
+    const bare = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(body.set);
+    const hasZone = /(Z|[+-]\d{2}:?\d{2})$/.test(body.set);
+    const to = bare && !hasZone ? zonedTime(+bare[1], +bare[2], +bare[3], +bare[4], +bare[5]) : new Date(body.set);
     if (Number.isNaN(to.getTime())) return NextResponse.json({ error: "Unreadable date" }, { status: 400 });
     setTime(to);
   } else if (typeof body.advanceMs === "number" && Number.isFinite(body.advanceMs)) advance(body.advanceMs);

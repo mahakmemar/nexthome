@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { currentTime } from "@/lib/now";
-import { parseDatedSlot } from "@/lib/slots";
+import { parseDatedSlot, zonedTime } from "@/lib/slots";
 
 // Pure rating rules: no database access, so client components can import this file.
 //
@@ -39,7 +39,7 @@ export type RatingInput = z.infer<typeof ratingSchema>;
 export function hasPickupStarted(slot: string | null | undefined, now = currentTime()) {
   const dated = slot ? parseDatedSlot(slot) : null;
   if (!dated) return true;
-  return new Date(dated.y, dated.mo - 1, dated.d, dated.startHour, 0).getTime() <= now.getTime();
+  return zonedTime(dated.y, dated.mo, dated.d, dated.startHour).getTime() <= now.getTime();
 }
 
 export type Reputation = {

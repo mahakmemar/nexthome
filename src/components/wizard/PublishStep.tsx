@@ -13,19 +13,22 @@ export function PublishStep({
   submitting,
   onPublish,
   needsAuth = false,
+  error = null,
 }: {
   data: WizardData;
   submitting: boolean;
   onPublish: () => void;
   /** Publishing was refused because nobody is logged in. */
   needsAuth?: boolean;
+  /** Why the last attempt failed, if it did. */
+  error?: string | null;
 }) {
   const [confirmed, setConfirmed] = useState(false);
   const authRef = useRef<HTMLDivElement>(null);
   // Make sure the message is on screen, above the fixed publish bar.
   useEffect(() => {
-    if (needsAuth) authRef.current?.scrollIntoView({ block: "center" });
-  }, [needsAuth]);
+    if (needsAuth || error) authRef.current?.scrollIntoView({ block: "center" });
+  }, [needsAuth, error]);
 
   const timeSlotLabel =
     data.timeSlots.length === 0
@@ -41,7 +44,6 @@ export function PublishStep({
       </div>
 
       <Row label="Category" value={categoryLabel(data.category ?? "")} />
-      <Row label="Sub-type" value={data.subCategory ?? "-"} />
       <Row label="Address" value={data.address} />
       <Row label="Photos" value={`${data.photos.length} photo${data.photos.length === 1 ? "" : "s"}`} />
       <Row label="Placement" value={data.placement} />
@@ -78,6 +80,13 @@ export function PublishStep({
           >
             Log in or sign up
           </Link>
+        </div>
+      )}
+
+      {error && (
+        <div ref={authRef} role="alert" data-testid="publish-error" className="mx-4 mb-4 rounded-[var(--radius-card)] bg-red-50 p-4 text-sm text-red-900 desktop:mx-0">
+          <p className="font-semibold">Your ad wasn&apos;t published.</p>
+          <p className="mt-1">{error}</p>
         </div>
       )}
 

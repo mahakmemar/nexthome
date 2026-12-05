@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { currentTime } from "@/lib/now";
 import { getRules, type Rules } from "@/lib/rules";
-import { parseDatedSlot } from "@/lib/slots";
+import { parseDatedSlot, zonedTime } from "@/lib/slots";
 
 // A booking the poster never confirmed is released automatically once the pick-up time has
 // passed. The item goes back up for others, and the buyer gets a no-show recorded by the system
@@ -19,7 +19,7 @@ export function releaseDueAt(booking: Booking, rules: Rules): Date | null {
   const dated = booking.claimedSlot ? parseDatedSlot(booking.claimedSlot) : null;
   if (dated) {
     // A slot ending at 00 ends at midnight: hour 24 rolls over to the next day.
-    const end = new Date(dated.y, dated.mo - 1, dated.d, dated.startHour + 1, 0);
+    const end = zonedTime(dated.y, dated.mo, dated.d, dated.startHour + 1);
     const grace = booking.onTheWayAt ? rules.releaseOnTheWayAfterSlotEndsMs : rules.releaseAfterSlotEndsMs;
     return new Date(end.getTime() + grace);
   }

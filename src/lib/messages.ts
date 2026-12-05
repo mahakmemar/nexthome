@@ -1,3 +1,4 @@
+import { APP_TIME_ZONE } from "@/lib/slots";
 import { db } from "@/lib/db";
 import type { ThreadMessage } from "@/lib/message-rules";
 
@@ -35,7 +36,7 @@ export async function getThreadAccess(adId: string, userId: string): Promise<Thr
 }
 
 const sentAtLabel = (date: Date) =>
-  date.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  date.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: APP_TIME_ZONE });
 
 export async function getThread(access: ThreadAccess, viewerId: string): Promise<ThreadMessage[]> {
   const rows = await db.message.findMany({

@@ -28,7 +28,6 @@ test("seller: can't publish without an account, picks at most 5 times, signs up 
   await seller.getByPlaceholder(/Add important information/).fill("Comfortable two-seater.");
   await seller.getByRole("button", { name: "M", exact: true }).click();
   await cont(seller);
-  await seller.getByRole("button", { name: "Furniture" }).click();
 
   // At most 5 times for pick-up.
   for (const hour of ["14", "15", "16", "17", "18"]) {

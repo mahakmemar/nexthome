@@ -9,10 +9,13 @@
 //   "21-22"                       legacy slot with no date: "today" 21-23, "tomorrow" 00-08
 //                                 (only read for old data; new ads can't use it)
 //
-// Dated slots are read in the server's local time zone, which keeps this simple
-// for a single-region app. A multi-region app would store a time zone too.
+// Dated slots are read in one fixed time zone, APP_TIME_ZONE, wherever the server or the browser
+// happens to be. (A server often runs on UTC, 8 hours ahead of BC, which made "today" and
+// "has this slot passed" wrong in the evenings.) A multi-region app would store a zone per ad.
 
 import { currentTime } from "@/lib/now";
+
+export const APP_TIME_ZONE = "America/Vancouver";
 
 export const MAX_TIME_SLOTS = 5;
 
@@ -42,15 +45,49 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 // ---------- dates ----------
 
-/** Local calendar date as YYYY-MM-DD. */
-export function localDateString(d: Date) {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const zoneFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: APP_TIME_ZONE,
+  hourCycle: "h23",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+
+/** The wall clock in APP_TIME_ZONE at the moment `d`. */
+export function zonedParts(d: Date) {
+  const get: Record<string, number> = {};
+  for (const part of zoneFormat.formatToParts(d)) {
+    if (part.type !== "literal") get[part.type] = Number(part.value);
+  }
+  return { y: get.year, mo: get.month, d: get.day, h: get.hour, mi: get.minute, s: get.second };
 }
 
-/** The date `days` after `date` (both YYYY-MM-DD). */
+/** The moment when the wall clock in APP_TIME_ZONE reads this date and time (month is 1-12). */
+export function zonedTime(y: number, mo: number, d: number, h = 0, mi = 0) {
+  const wall = Date.UTC(y, mo - 1, d, h, mi);
+  const offsetAt = (ms: number) => {
+    const p = zonedParts(new Date(ms));
+    return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s) - Math.floor(ms / 1000) * 1000;
+  };
+  let guess = wall - offsetAt(wall);
+  guess = wall - offsetAt(guess); // again, in case the first guess was across a clock change
+  return new Date(guess);
+}
+
+/** Calendar date in APP_TIME_ZONE as YYYY-MM-DD. */
+export function localDateString(d: Date) {
+  const p = zonedParts(d);
+  return `${p.y}-${pad(p.mo)}-${pad(p.d)}`;
+}
+
+/** The date `days` after `date` (both YYYY-MM-DD). Plain calendar arithmetic, no zone involved. */
 export function addDays(date: string, days: number) {
   const [y, m, d] = date.split("-").map(Number);
-  return localDateString(new Date(y, m - 1, d + days, 12));
+  const next = new Date(Date.UTC(y, m - 1, d + days));
+  return `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`;
 }
 
 export function makeDatedSlot(date: string, startHour: number) {
@@ -65,15 +102,15 @@ export function parseDatedSlot(slot: string) {
   const [y, mo, d, start, end] = m.slice(1).map(Number);
   if (start > 23 || end !== (start + 1) % 24) return null;
   // Reject dates that don't exist, such as 2026-02-30.
-  const check = new Date(y, mo - 1, d, 12);
-  if (check.getFullYear() !== y || check.getMonth() !== mo - 1 || check.getDate() !== d) return null;
+  const check = new Date(Date.UTC(y, mo - 1, d));
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) return null;
   return { date: `${m[1]}-${m[2]}-${m[3]}`, startHour: start, endHour: end, y, mo, d };
 }
 
 /** When a dated slot ends (a slot ending at 00 ends at midnight, the next day). */
 function slotEnd(slot: string) {
   const p = parseDatedSlot(slot);
-  return p ? new Date(p.y, p.mo - 1, p.d, p.startHour + 1, 0) : null;
+  return p ? zonedTime(p.y, p.mo, p.d, p.startHour + 1) : null;
 }
 
 /** True for a dated slot that has already finished. Legacy undated slots never expire. */
@@ -148,7 +185,8 @@ export function dayLabel(date: string, now = currentTime()) {
   if (date === today) return "Today";
   if (date === addDays(today, 1)) return "Tomorrow";
   const [y, m, d] = date.split("-").map(Number);
-  return new Date(y, m - 1, d, 12).toLocaleDateString("en-GB", {
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString("en-GB", {
+    timeZone: "UTC", // the date itself, not a moment: no zone may shift it
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -215,7 +253,7 @@ export type BookingPhase = "before" | "during" | "after" | "undated";
 export function bookingPhase(slot: string | null | undefined, now = currentTime()): BookingPhase {
   const dated = slot ? parseDatedSlot(slot) : null;
   if (!slot || !dated) return "undated";
-  const start = new Date(dated.y, dated.mo - 1, dated.d, dated.startHour, 0);
+  const start = zonedTime(dated.y, dated.mo, dated.d, dated.startHour);
   if (now.getTime() < start.getTime()) return "before";
   return isSlotInPast(slot, now) ? "after" : "during";
 }
@@ -224,7 +262,7 @@ export function bookingPhase(slot: string | null | undefined, now = currentTime(
 export function onTheWayWindow(slot: string | null | undefined, remindBeforeMs: number) {
   const dated = slot ? parseDatedSlot(slot) : null;
   if (!dated) return null; // an old undated booking can say it at any time
-  const start = new Date(dated.y, dated.mo - 1, dated.d, dated.startHour, 0);
+  const start = zonedTime(dated.y, dated.mo, dated.d, dated.startHour);
   return { opens: new Date(start.getTime() - remindBeforeMs), closes: slotEnd(slot!)! };
 }
 

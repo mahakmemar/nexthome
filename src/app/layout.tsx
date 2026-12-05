@@ -1,3 +1,4 @@
+import { APP_TIME_ZONE } from "@/lib/slots";
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Instrument_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -51,7 +52,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     const clock = getClock();
     simClock = clock ? JSON.stringify(clock) : null;
     const speed = clock ? (clock.speed === 0 ? "frozen" : `x${clock.speed}`) : "real time";
-    simBanner = `SIMULATE · ${simNow().toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })} · ${speed}`;
+    simBanner = `SIMULATE · ${simNow().toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: APP_TIME_ZONE })} · ${speed}`;
   }
 
   // LAYOUT=desktop runs the desktop version: same pages and features, laid out for a wide screen.

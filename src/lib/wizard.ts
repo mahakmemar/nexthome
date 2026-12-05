@@ -45,7 +45,6 @@ export const STEPS = [
   "address",
   "details",
   "category",
-  "subCategory",
   "time-slots",
   "location-details",
   "prohibited",

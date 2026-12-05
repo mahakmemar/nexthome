@@ -1,3 +1,4 @@
+import { APP_TIME_ZONE, zonedParts } from "@/lib/slots";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { headers } from "next/headers";
@@ -14,11 +15,13 @@ import { SimPanel } from "@/components/sim/SimPanel";
 
 const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]", "::1"];
 const pad = (n: number) => String(n).padStart(2, "0");
-/** "2026-12-05T09:00", in server local time, for a datetime-local input. */
-const localInput = (d: Date) =>
-  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+/** "2026-12-05T09:00", in Vancouver time, for a datetime-local input. */
+const localInput = (d: Date) => {
+  const p = zonedParts(d);
+  return `${p.y}-${pad(p.mo)}-${pad(p.d)}T${pad(p.h)}:${pad(p.mi)}`;
+};
 const label = (d: Date) =>
-  d.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  d.toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: APP_TIME_ZONE });
 
 export default async function SimPage() {
   // Decide per request, never at build time (when simulate mode is always off).
