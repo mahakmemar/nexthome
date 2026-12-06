@@ -21,7 +21,7 @@ export function TopNav() {
       aria-label="Main"
       className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-brand-border bg-white pl-6 pr-32 lg:gap-8 lg:pl-8 lg:pr-40"
     >
-      <Link href="/" className="flex flex-none items-center gap-2 whitespace-nowrap">
+      <Link data-observe="TopNav" data-observe-target="TopNav.navigate.1" href="/" className="flex flex-none items-center gap-2 whitespace-nowrap">
         <TagMark className="h-7 w-7 text-brand-navy [--tag-hole:#ffffff]" />
         <span className="font-display text-xl font-extrabold tracking-tight text-brand-navy max-md:hidden">SwapCommunity</span>
       </Link>
@@ -30,7 +30,7 @@ export function TopNav() {
         {LINKS.map(({ href, label }) => {
           const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
-            <Link
+            <Link data-observe="TopNav" data-observe-target="TopNav.navigate.2"
               key={href}
               href={href}
               className={`whitespace-nowrap border-b-2 py-5 text-sm ${
@@ -45,7 +45,7 @@ export function TopNav() {
         })}
       </div>
 
-      <Link
+      <Link data-observe="TopNav" data-observe-target="TopNav.navigate.3"
         href="/post"
         className="flex flex-none items-center gap-2 whitespace-nowrap rounded-[var(--radius-btn)] bg-brand-pink px-4 py-2 text-sm font-bold text-on-cta"
       >

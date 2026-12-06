@@ -34,7 +34,7 @@ export function BottomNav() {
 
         if (isCta) {
           return (
-            <Link
+            <Link data-observe="BottomNav" data-observe-target="BottomNav.navigate.1"
               key={href}
               href={href}
               className="flex flex-1 flex-col items-center justify-center gap-1 py-2 text-xs font-semibold text-foreground"
@@ -48,7 +48,7 @@ export function BottomNav() {
         }
 
         return (
-          <Link
+          <Link data-observe="BottomNav" data-observe-target="BottomNav.navigate.2"
             key={href}
             href={href}
             className={`flex flex-1 flex-col items-center justify-center gap-1 py-2 text-xs ${

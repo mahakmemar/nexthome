@@ -1,3 +1,4 @@
+import { observeRoute } from "@/lib/observe-route";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { appUrl, authorizeUrl, isProvider, newState, newVerifier, providerConfig } from "@/lib/oauth";
@@ -9,7 +10,7 @@ const HANDSHAKE_MINUTES = 10;
 
 // Step 1: send the person to Google/Facebook. We remember a random `state` (and a PKCE
 // secret for Google) in a signed, short-lived cookie, and check it when they come back.
-export async function GET(req: NextRequest, { params }: { params: Promise<{ provider: string }> }) {
+async function handleGET(req: NextRequest, { params }: { params: Promise<{ provider: string }> }) {
   const { provider } = await params;
   if (!isProvider(provider)) return new Response("Not found", { status: 404 });
 
@@ -36,3 +37,5 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prov
 
   return NextResponse.redirect(authorizeUrl(provider, config, state, verifier));
 }
+
+export const GET = observeRoute("auth.oauth.start", "/api/auth/[provider]/start", handleGET);

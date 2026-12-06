@@ -18,7 +18,7 @@ export function PhotoCarousel({ photos, alt }: { photos: string[]; alt: string }
       {photos.length > 1 && (
         <div className="flex gap-2 overflow-x-auto px-4 py-3 desktop:px-0">
           {photos.map((src, i) => (
-            <button
+            <button data-observe="PhotoCarousel" data-observe-target="PhotoCarousel.setActive.1"
               key={src}
               onClick={() => setActive(i)}
               className={`relative h-16 w-16 flex-none overflow-hidden rounded-[var(--radius-btn)] border-2 ${

@@ -151,10 +151,10 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
       {step === "email" ? (
         <>
           <OAuthButtons next={next} />
-          <form onSubmit={checkEmail} className="space-y-5" noValidate>
+          <form data-observe="AuthForm" data-observe-target="AuthForm.checkEmail.1" onSubmit={checkEmail} className="space-y-5" noValidate>
             <label className="block">
               <span className="mb-1.5 block text-sm font-semibold text-foreground">Email</span>
-              <input
+              <input data-observe="AuthForm" data-observe-target="AuthForm.change.2"
                 type="email"
                 autoComplete="email"
                 value={email}
@@ -165,18 +165,18 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
               />
               {errors.email && <span className="mt-1 block text-sm text-red-600">{errors.email}</span>}
             </label>
-            <button type="submit" disabled={submitting} className={primary}>
+            <button data-observe="AuthForm" data-observe-target="AuthForm.click.3" type="submit" disabled={submitting} className={primary}>
               {submitting ? "Checking..." : "Continue"}
             </button>
           </form>
         </>
       ) : (
-        <form onSubmit={step === "login" ? logIn : signUp} className="space-y-5" noValidate>
+        <form data-observe="AuthForm" data-observe-target="AuthForm.submit.4" onSubmit={step === "login" ? logIn : signUp} className="space-y-5" noValidate>
           <div className="flex items-center justify-between rounded-[var(--radius-btn)] bg-brand-tint/60 px-4 py-3 text-sm">
             <span data-testid="auth-email" className="truncate font-semibold text-foreground">
               {email}
             </span>
-            <button type="button" onClick={changeEmail} className="ml-3 flex-none font-semibold text-brand-blue underline underline-offset-2">
+            <button data-observe="AuthForm" data-observe-target="AuthForm.changeEmail.5" type="button" onClick={changeEmail} className="ml-3 flex-none font-semibold text-brand-blue underline underline-offset-2">
               Change
             </button>
           </div>
@@ -187,7 +187,7 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
                 This email is registered with Google or Facebook, so it has no password yet. Use that button on the previous
                 screen, or set a password by email.
               </p>
-              <Link
+              <Link data-observe="AuthForm" data-observe-target="AuthForm.navigate.6"
                 href="/forgot-password"
                 className="block w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-on-cta"
               >
@@ -209,7 +209,7 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
               )}
               {step === "login" && (
                 <p className="-mt-2 text-sm">
-                  <Link href="/forgot-password" className="font-semibold text-brand-blue underline underline-offset-2">
+                  <Link data-observe="AuthForm" data-observe-target="AuthForm.navigate.7" href="/forgot-password" className="font-semibold text-brand-blue underline underline-offset-2">
                     Forgot password?
                   </Link>
                 </p>
@@ -219,7 +219,7 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
                   {errors.form}
                 </p>
               )}
-              <button type="submit" disabled={submitting} className={primary}>
+              <button data-observe="AuthForm" data-observe-target="AuthForm.click.8" type="submit" disabled={submitting} className={primary}>
                 {submitting ? (step === "login" ? "Logging in..." : "Creating account...") : step === "login" ? "Log in" : "Sign up"}
               </button>
             </>

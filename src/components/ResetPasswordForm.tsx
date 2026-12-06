@@ -45,7 +45,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   if (!token || linkInvalid) {
     return (
       <AuthShell title="This link doesn't work" subtitle="It has expired, or it was already used.">
-        <Link
+        <Link data-observe="ResetPasswordForm" data-observe-target="ResetPasswordForm.navigate.1"
           href="/forgot-password"
           className="block w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-on-cta"
         >
@@ -57,7 +57,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
   return (
     <AuthShell title="Choose a new password" subtitle="Use at least 8 characters.">
-      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+      <form data-observe="ResetPasswordForm" data-observe-target="ResetPasswordForm.handleSubmit.2" onSubmit={handleSubmit} className="space-y-5" noValidate>
         <PasswordField label="New password" value={password} onChange={setPassword} autoComplete="new-password" placeholder="At least 8 characters" />
         <PasswordField label="Repeat new password" value={repeatPassword} onChange={setRepeatPassword} autoComplete="new-password" />
         {error && (
@@ -65,7 +65,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
             {error}
           </p>
         )}
-        <button
+        <button data-observe="ResetPasswordForm" data-observe-target="ResetPasswordForm.click.3"
           type="submit"
           disabled={submitting}
           className="w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-on-cta disabled:opacity-50"

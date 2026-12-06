@@ -162,7 +162,7 @@ export function SimPanel({
 
         <div className="mb-3 flex flex-wrap gap-2">
           {[["+15 min", 15 * MINUTE], ["+1 hour", HOUR], ["+1 day", 24 * HOUR], ["+3 days", 72 * HOUR]].map(([text, ms]) => (
-            <button key={text as string} type="button" className={btn} disabled={busy} onClick={() => clockCall({ advanceMs: ms })}>
+            <button data-observe="SimPanel" data-observe-target="SimPanel.clockCall.1" key={text as string} type="button" className={btn} disabled={busy} onClick={() => clockCall({ advanceMs: ms })}>
               {text}
             </button>
           ))}
@@ -170,24 +170,24 @@ export function SimPanel({
 
         <div className="mb-3 flex gap-2">
           <label className="sr-only" htmlFor="sim-set">Jump to</label>
-          <input
+          <input data-observe="SimPanel" data-observe-target="SimPanel.change.2"
             id="sim-set"
             type="datetime-local"
             value={setTo}
             onChange={(e) => setSetTo(e.target.value)}
             className="flex-1 rounded-[var(--radius-btn)] border border-brand-border p-2 text-sm"
           />
-          <button type="button" className={primary} disabled={busy || !setTo} onClick={() => clockCall({ set: setTo })}>
+          <button data-observe="SimPanel" data-observe-target="SimPanel.clockCall.3" type="button" className={primary} disabled={busy || !setTo} onClick={() => clockCall({ set: setTo })}>
             Jump to
           </button>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={btn} disabled={busy} onClick={() => clockCall({ speed: 0 })}>Freeze</button>
-          <button type="button" className={btn} disabled={busy} onClick={() => clockCall({ speed: 1 })}>Real speed</button>
-          <button type="button" className={btn} disabled={busy} onClick={() => clockCall({ speed: 60 })}>60x (1 min per sec)</button>
-          <button type="button" className={btn} disabled={busy} onClick={() => clockCall({ reset: true })}>Back to real time</button>
-          <button
+          <button data-observe="SimPanel" data-observe-target="SimPanel.clockCall.4" type="button" className={btn} disabled={busy} onClick={() => clockCall({ speed: 0 })}>Freeze</button>
+          <button data-observe="SimPanel" data-observe-target="SimPanel.clockCall.5" type="button" className={btn} disabled={busy} onClick={() => clockCall({ speed: 1 })}>Real speed</button>
+          <button data-observe="SimPanel" data-observe-target="SimPanel.clockCall.6" type="button" className={btn} disabled={busy} onClick={() => clockCall({ speed: 60 })}>60x (1 min per sec)</button>
+          <button data-observe="SimPanel" data-observe-target="SimPanel.clockCall.7" type="button" className={btn} disabled={busy} onClick={() => clockCall({ reset: true })}>Back to real time</button>
+          <button data-observe="SimPanel" data-observe-target="SimPanel.call.8"
             type="button"
             className={btn}
             disabled={busy}
@@ -205,13 +205,13 @@ export function SimPanel({
           <ul className="space-y-3">
             {bookings.map((b) => (
               <li key={b.id} className="text-sm">
-                <Link href={`/ads/${b.id}`} className="font-semibold text-brand-navy underline">{b.title}</Link>
+                <Link data-observe="SimPanel" data-observe-target="SimPanel.navigate.9" href={`/ads/${b.id}`} className="font-semibold text-brand-navy underline">{b.title}</Link>
                 <p className="text-neutral-600">{b.buyer} · {b.slot}{b.onTheWay ? " · said on the way" : ""}</p>
                 <p className={b.overdue ? "font-semibold text-red-600" : "text-neutral-500"}>
                   Auto-release: {b.releaseAt}{b.overdue ? " (due now: run jobs)" : ""}
                 </p>
                 {b.releaseInput && !b.overdue && (
-                  <button
+                  <button data-observe="SimPanel" data-observe-target="SimPanel.clockCall.10"
                     type="button"
                     className="mt-1 text-xs font-semibold text-brand-navy underline"
                     disabled={busy}
@@ -230,7 +230,7 @@ export function SimPanel({
             <ul className="space-y-2">
               {released.map((r) => (
                 <li key={r.id} className="text-sm text-neutral-600">
-                  <Link href={`/ads/${r.adId}`} className="font-semibold text-brand-navy underline">{r.title}</Link>
+                  <Link data-observe="SimPanel" data-observe-target="SimPanel.navigate.11" href={`/ads/${r.adId}`} className="font-semibold text-brand-navy underline">{r.title}</Link>
                   {" "}· {r.buyer} · {r.at}{r.corrected ? " · corrected by poster" : " · counted as no-show"}
                 </li>
               ))}
@@ -245,7 +245,7 @@ export function SimPanel({
         </p>
         <div className="flex flex-wrap gap-2">
           {personas.map((p) => (
-            <button
+            <button data-observe="SimPanel" data-observe-target="SimPanel.call.12"
               key={p.key}
               type="button"
               className={btn}
@@ -255,7 +255,7 @@ export function SimPanel({
               {p.name}
             </button>
           ))}
-          <button type="button" className={btn} disabled={busy} onClick={() => call("/api/auth/logout", {}, () => "Logged out.")}>
+          <button data-observe="SimPanel" data-observe-target="SimPanel.call.13" type="button" className={btn} disabled={busy} onClick={() => call("/api/auth/logout", {}, () => "Logged out.")}>
             Log out
           </button>
         </div>
@@ -264,7 +264,7 @@ export function SimPanel({
 
       <Card title="Scenario">
         <label htmlFor="sim-scenario" className="sr-only">Choose a scenario</label>
-        <select
+        <select data-observe="SimPanel" data-observe-target="SimPanel.change.14"
           id="sim-scenario"
           value={scenario}
           onChange={(e) => setScenario(e.target.value)}
@@ -275,7 +275,7 @@ export function SimPanel({
           ))}
         </select>
         <p className="mb-3 text-sm text-neutral-600">{scenarios.find((s) => s.name === scenario)?.description}</p>
-        <button
+        <button data-observe="SimPanel" data-observe-target="SimPanel.call.15"
           type="button"
           className={primary}
           disabled={busy}
@@ -293,7 +293,7 @@ export function SimPanel({
           {RULE_FIELDS.map((f) => (
             <label key={f.key} className="flex items-center justify-between gap-3 text-sm text-neutral-700">
               <span>{f.label}</span>
-              <input
+              <input data-observe="SimPanel" data-observe-target="SimPanel.change.16"
                 inputMode="decimal"
                 value={ruleValues[f.key]}
                 onChange={(e) => setRuleValues({ ...ruleValues, [f.key]: e.target.value })}
@@ -303,8 +303,8 @@ export function SimPanel({
           ))}
         </div>
         <div className="mt-3 flex gap-2">
-          <button type="button" className={primary} disabled={busy} onClick={saveRules}>Save rules</button>
-          <button
+          <button data-observe="SimPanel" data-observe-target="SimPanel.saveRules.17" type="button" className={primary} disabled={busy} onClick={saveRules}>Save rules</button>
+          <button data-observe="SimPanel" data-observe-target="SimPanel.call.18"
             type="button"
             className={btn}
             disabled={busy}

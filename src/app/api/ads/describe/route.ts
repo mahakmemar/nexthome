@@ -4,7 +4,7 @@ import { clientKey, tooMany } from "@/lib/rate-limit";
 
 // Proposes a name and description from an ad's photos. Anyone filling in the post form can use it
 // (they may not have signed up yet), so it is limited per visitor: every call costs money.
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   if (tooMany(`describe:${clientKey(req)}`, 20, 60 * 60_000)) {
     return NextResponse.json({ error: "Too many suggestions for now. Write the description yourself or try again later." }, { status: 429 });
   }
@@ -19,3 +19,6 @@ export async function POST(req: NextRequest) {
   }
   return NextResponse.json(result.suggestion);
 }
+import { observeRoute } from "@/lib/observe-route";
+
+export const POST = observeRoute("ad.describe", "/api/ads/describe", handlePOST);

@@ -1,3 +1,4 @@
+import { observeRoute } from "@/lib/observe-route";
 import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
@@ -6,12 +7,12 @@ import { getSessionUser } from "@/lib/session";
 import { notifyUser, pushPublicKey } from "@/lib/push";
 import { validSubscription } from "@/lib/push-validation";
 
-export async function GET() {
+async function handleGET() {
   const user = await getSessionUser();
   return NextResponse.json({ publicKey: pushPublicKey(), signedIn: !!user }, { headers: { "Cache-Control": "no-store" } });
 }
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const expectedOrigin = process.env.APP_URL ? new URL(process.env.APP_URL).origin : new URL(req.url).origin;
   if (req.headers.get("origin") !== expectedOrigin) return NextResponse.json({ error: "Open this page in SwapCommunity." }, { status: 403 });
   const user = await getSessionUser();
@@ -50,3 +51,7 @@ export async function POST(req: Request) {
   }
   return NextResponse.json({ error: "Unknown notification action." }, { status: 400 });
 }
+
+export const GET = observeRoute("notifications.config", "/api/notifications", handleGET);
+
+export const POST = observeRoute("notifications.update", "/api/notifications", handlePOST);

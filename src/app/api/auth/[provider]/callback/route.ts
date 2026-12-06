@@ -1,3 +1,4 @@
+import { observeRoute } from "@/lib/observe-route";
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
@@ -9,7 +10,7 @@ import { readPayload, startSession } from "@/lib/session";
 type Handshake = { provider: string; state: string; verifier?: string; next: string };
 
 // Step 2: Google/Facebook sends the person back here with a one-time `code`.
-export async function GET(req: NextRequest, { params }: { params: Promise<{ provider: string }> }) {
+async function handleGET(req: NextRequest, { params }: { params: Promise<{ provider: string }> }) {
   const { provider } = await params;
   if (!isProvider(provider)) return new Response("Not found", { status: 404 });
 
@@ -45,3 +46,5 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ prov
   await startSession(result.user.id);
   return NextResponse.redirect(new URL(safeNext(handshake.next), appUrl()));
 }
+
+export const GET = observeRoute("auth.oauth.callback", "/api/auth/[provider]/callback", handleGET);

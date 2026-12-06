@@ -55,7 +55,7 @@ export default async function MyAdsPage() {
         </h2>
         {!viewer ? (
           <p className="text-sm text-neutral-500">
-            <Link href="/login?next=/my-ads" className="font-semibold text-brand-blue">
+            <Link data-observe="navigation" data-observe-target="navigation.navigate.10" href="/login?next=/my-ads" className="font-semibold text-brand-blue">
               Log in or sign up
             </Link>{" "}
             to see ads you&apos;ve picked up.

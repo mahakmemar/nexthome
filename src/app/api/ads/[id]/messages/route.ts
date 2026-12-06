@@ -1,3 +1,4 @@
+import { observeRoute } from "@/lib/observe-route";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -27,14 +28,14 @@ async function access(params: Promise<{ id: string }>) {
   return { user, thread };
 }
 
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handleGET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const result = await access(params);
   if (result.error) return result.error;
   const { user, thread } = result;
   return NextResponse.json({ canSend: thread.canSend, messages: await getThread(thread, user.id) });
 }
 
-export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+async function handlePOST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const result = await access(params);
   if (result.error) return result.error;
   const { user, thread } = result;
@@ -64,3 +65,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   });
   return NextResponse.json({ canSend: thread.canSend, messages: await getThread(thread, user.id) }, { status: 201 });
 }
+
+export const GET = observeRoute("messages.read", "/api/ads/[id]/messages", handleGET);
+
+export const POST = observeRoute("message.send", "/api/ads/[id]/messages", handlePOST);

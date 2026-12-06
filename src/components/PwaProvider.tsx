@@ -16,13 +16,13 @@ export function AppSettingsButton({ rowClassName }: { rowClassName?: string } = 
   if (rowClassName) {
     // As a row in a list of settings (the account page).
     return (
-      <button type="button" className={`${rowClassName} w-full`} onClick={open}>
+      <button data-observe="PwaProvider" data-observe-target="PwaProvider.open.1" type="button" className={`${rowClassName} w-full`} onClick={open}>
         <span>App, notifications &amp; location</span>
         <span aria-hidden="true" className="text-neutral-500">›</span>
       </button>
     );
   }
-  return <button type="button" className={`${secondary} mt-4`} onClick={open}>App, notifications & location</button>;
+  return <button data-observe="PwaProvider" data-observe-target="PwaProvider.open.1" type="button" className={`${secondary} mt-4`} onClick={open}>App, notifications & location</button>;
 }
 
 async function notificationAction(action: string, data: object) {
@@ -174,35 +174,35 @@ export function PwaProvider({ children, accountId }: { children: React.ReactNode
 
   return <SetupContext.Provider value={openSetup}>
     {showBanner && path === "/" && <aside className="mx-4 my-3 flex items-center gap-3 rounded-[var(--radius-card)] border border-brand-border bg-brand-tint p-3">
-      <button className="flex-1 text-left text-sm text-brand-navy" onClick={openSetup} aria-haspopup="dialog"><strong className="block">{installed ? "Set up notifications & location" : "Take SwapCommunity with you"}</strong><span>{installed ? "Get pick-up updates and find nearby items." : "Install the app, get updates and find items nearby."}</span></button>
-      <button onClick={dismissBanner} className="px-2 py-3 text-brand-navy" aria-label="Dismiss app setup reminder">✕</button>
+      <button data-observe="PwaProvider" data-observe-target="PwaProvider.openSetup.2" className="flex-1 text-left text-sm text-brand-navy" onClick={openSetup} aria-haspopup="dialog"><strong className="block">{installed ? "Set up notifications & location" : "Take SwapCommunity with you"}</strong><span>{installed ? "Get pick-up updates and find nearby items." : "Install the app, get updates and find items nearby."}</span></button>
+      <button data-observe="PwaProvider" data-observe-target="PwaProvider.dismissBanner.3" onClick={dismissBanner} className="px-2 py-3 text-brand-navy" aria-label="Dismiss app setup reminder">✕</button>
     </aside>}
     {children}
     <dialog ref={dialog} onCancel={event => { event.preventDefault(); setOpen(false); }} aria-labelledby="app-setup-title" className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-[var(--radius-card)] border border-brand-border bg-white p-5 text-foreground shadow-xl backdrop:bg-black/50">
-      <div className="flex items-center justify-between gap-4"><h2 id="app-setup-title" className="text-xl font-bold">SwapCommunity on your device</h2><button className="p-2" aria-label="Close app setup" onClick={() => setOpen(false)}>✕</button></div>
+      <div className="flex items-center justify-between gap-4"><h2 id="app-setup-title" className="text-xl font-bold">SwapCommunity on your device</h2><button data-observe="PwaProvider" data-observe-target="PwaProvider.setOpen.4" className="p-2" aria-label="Close app setup" onClick={() => setOpen(false)}>✕</button></div>
       <p className="mt-2 text-sm text-neutral-600">Keep free finds close by. You choose which features to enable.</p>
       <section className="mt-6 border-t border-brand-border pt-4" aria-labelledby="install-title">
         <h3 id="install-title" className="font-bold">1. {installed ? "App installed" : "Install the app"}</h3>
         {installed ? <p className="mt-2 text-sm">You&apos;re using SwapCommunity from its app icon.</p> : <>
-          <label className="mt-3 block text-sm">Instructions for <select aria-label="Installation instructions for" value={platform} onChange={event => setPlatform(event.target.value as Platform)} className="ml-2 rounded border border-brand-border p-2"><option value="ios">iPhone / iPad</option><option value="android">Android</option><option value="desktop">Computer</option></select></label>
+          <label className="mt-3 block text-sm">Instructions for <select data-observe="PwaProvider" data-observe-target="PwaProvider.change.5" aria-label="Installation instructions for" value={platform} onChange={event => setPlatform(event.target.value as Platform)} className="ml-2 rounded border border-brand-border p-2"><option value="ios">iPhone / iPad</option><option value="android">Android</option><option value="desktop">Computer</option></select></label>
           {platform === "ios" ? <ol className="my-3 list-decimal space-y-2 pl-5 text-sm"><li>Open <strong>theswapcommunity.com</strong> in <strong>Safari</strong>. If you&apos;re inside another app, open the link in Safari first.</li><li>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>. You may need to scroll down or open the browser menu to find Share.</li><li>Keep <strong>Open as Web App</strong> on if shown, then tap <strong>Add</strong>. Open the new SwapCommunity icon.</li></ol>
             : platform === "android" ? <ol className="my-3 list-decimal space-y-2 pl-5 text-sm"><li>Open <strong>theswapcommunity.com</strong> in <strong>Chrome</strong>.</li><li>Open the <strong>⋮ menu</strong> and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li><li>Confirm installation, then open the new SwapCommunity icon.</li></ol>
               : <p className="my-3 text-sm">In Chrome or Edge, choose <strong>Install SwapCommunity</strong> near the address bar or in the browser menu. If installation isn&apos;t offered, you can keep using this website.</p>}
-          {installReady && <button className={button} onClick={() => void install()}>Install SwapCommunity</button>}
+          {installReady && <button data-observe="PwaProvider" data-observe-target="PwaProvider.install.6" className={button} onClick={() => void install()}>Install SwapCommunity</button>}
           {installAccepted && <p role="status" className="mt-2 text-sm">Installation accepted. Open the new app icon to finish setup.</p>}
         </>}
       </section>
       <section className="mt-6 border-t border-brand-border pt-4" aria-labelledby="notifications-title">
         <h3 id="notifications-title" className="font-bold">2. {subscribed ? "Notifications enabled" : "Enable notifications"}</h3>
         <p className="my-2 text-sm">Get alerts for new messages and bookings, even when the app is closed. Tap an alert to open the item. Message contents stay inside the app.</p>
-        {!accountId ? <p className="text-sm"><Link href="/login?next=/account" className="text-brand-blue underline" onClick={() => setOpen(false)}>Log in</Link> to turn on notifications.</p>
+        {!accountId ? <p className="text-sm"><Link data-observe="PwaProvider" data-observe-target="PwaProvider.setOpen.7" href="/login?next=/account" className="text-brand-blue underline" onClick={() => setOpen(false)}>Log in</Link> to turn on notifications.</p>
           : actualPlatform === "ios" && !installed ? <p className="text-sm">On iPhone and iPad, install the app first, then open its Home Screen icon and enable notifications here. Requires iOS or iPadOS 16.4 or later.</p>
             : !supported ? <p className="text-sm">Push notifications aren&apos;t available in this browser. Try Chrome on Android or an installed Safari web app on iPhone.</p>
               : !publicKey ? <p className="text-sm">Notifications are temporarily unavailable. Please try again later.</p>
                 : <>
                   {permission === "denied" && <p className="mb-3 text-sm">Notifications are blocked. Allow them for SwapCommunity in your browser&apos;s site settings or your device&apos;s notification settings, then return here.</p>}
-                  <button className={button} disabled={busy || permission === "denied" && !subscribed} onClick={() => void (subscribed ? disableNotifications() : enableNotifications())}>{busy ? "Updating…" : subscribed ? "Turn off notifications" : "Enable notifications"}</button>
-                  {subscribed && <button className={`${secondary} ml-2 mt-2`} disabled={busy} onClick={() => void sendTest()}>Send test notification</button>}
+                  <button data-observe="PwaProvider" data-observe-target="PwaProvider.disableNotifications.8" className={button} disabled={busy || permission === "denied" && !subscribed} onClick={() => void (subscribed ? disableNotifications() : enableNotifications())}>{busy ? "Updating…" : subscribed ? "Turn off notifications" : "Enable notifications"}</button>
+                  {subscribed && <button data-observe="PwaProvider" data-observe-target="PwaProvider.sendTest.9" className={`${secondary} ml-2 mt-2`} disabled={busy} onClick={() => void sendTest()}>Send test notification</button>}
                 </>}
         {notice && <p role="status" className="mt-3 text-sm">{notice}</p>}
         {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
@@ -213,11 +213,11 @@ export function PwaProvider({ children, accountId }: { children: React.ReactNode
         <p className="my-2 text-sm">Use your location to find nearby items and fill in a pick-up address. We only request your position when you choose to use it; we don&apos;t track it in the background.</p>
         {location === "granted" ? <p role="status" className="text-sm">Location is allowed. Choose “Use my current location” in search to find nearby items.</p>
           : location === "unsupported" ? <p className="text-sm">Location isn&apos;t available in this browser. You can type an area or address instead.</p>
-            : <><button className={button} disabled={locating} onClick={() => void enableLocation()}>{locating ? "Finding your location…" : "Enable location"}</button><p className="mt-2 text-sm">Tap <strong>Allow</strong> when your device asks. If blocked, allow location in the browser&apos;s site settings and turn on your device&apos;s Location Services.</p></>}
+            : <><button data-observe="PwaProvider" data-observe-target="PwaProvider.enableLocation.10" className={button} disabled={locating} onClick={() => void enableLocation()}>{locating ? "Finding your location…" : "Enable location"}</button><p className="mt-2 text-sm">Tap <strong>Allow</strong> when your device asks. If blocked, allow location in the browser&apos;s site settings and turn on your device&apos;s Location Services.</p></>}
         {locationError && <p role="alert" className="mt-3 text-sm text-red-700">{locationError}</p>}
         <p className="mt-3 text-xs text-neutral-600">Location is optional. Searching by area or typing an address always works.</p>
       </section>
-      <button className={`${secondary} mt-6 w-full`} onClick={() => setOpen(false)}>Done</button>
+      <button data-observe="PwaProvider" data-observe-target="PwaProvider.setOpen.11" className={`${secondary} mt-6 w-full`} onClick={() => setOpen(false)}>Done</button>
     </dialog>
   </SetupContext.Provider>;
 }

@@ -1,8 +1,9 @@
+import { observeRoute } from "@/lib/observe-route";
 import { publicUserSelect } from "@/lib/user";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 
-export async function GET(
+async function handleGET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -14,3 +15,5 @@ export async function GET(
   if (!ad) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json(ad);
 }
+
+export const GET = observeRoute("ad.view", "/api/ads/[id]", handleGET);

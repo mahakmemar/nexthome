@@ -1,3 +1,4 @@
+import { observeRoute } from "@/lib/observe-route";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -8,7 +9,7 @@ import { currentTime } from "@/lib/now";
 //   on time / late  -> the ad is COMPLETED
 //   no-show         -> the booking is released and the ad goes back to ACTIVE,
 //                      so the poster can offer the item to someone else
-export async function POST(
+async function handlePOST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -86,3 +87,5 @@ export async function POST(
 
   return NextResponse.json({ ok: true, outcome, adStatus: outcome === "NO_SHOW" ? "ACTIVE" : "COMPLETED" });
 }
+
+export const POST = observeRoute("rating.create", "/api/ads/[id]/rate", handlePOST);

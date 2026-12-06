@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
+import { identifyUser } from "@/lib/observation-context";
 
 // Stateless session: a signed cookie holding the user id and an expiry.
 // Signed with HMAC-SHA256 using SESSION_SECRET, so it can't be forged or edited.
@@ -48,6 +49,7 @@ export function readToken(token: string, now = Date.now()): string | null {
 }
 
 export async function startSession(userId: string) {
+  identifyUser(userId);
   const store = await cookies();
   store.set(COOKIE_NAME, createToken(userId), {
     httpOnly: true,
@@ -74,6 +76,7 @@ export async function getSessionUser() {
   if (!token) return null;
   const userId = readToken(token);
   if (!userId) return null;
+  identifyUser(userId);
   return db.user.findUnique({ where: { id: userId } });
 }
 
@@ -98,4 +101,9 @@ export function readPayload<T extends object>(token: string, now = Date.now()): 
   } catch {
     return null;
   }
+}
+
+/** Diagnostic identity only; this token is never accepted for authentication. */
+export function observationIdentity(userId: string | null) {
+  return userId ? signPayload({ purpose: "observability", userId }, 24 * 60 * 60 * 1000) : "anonymous";
 }

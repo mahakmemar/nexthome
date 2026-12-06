@@ -20,7 +20,7 @@ export function LogoutButton() {
   }
 
   return (
-    <button
+    <button data-observe="LogoutButton" data-observe-target="LogoutButton.logout.1"
       type="button"
       onClick={logout}
       disabled={loading}

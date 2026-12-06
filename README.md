@@ -60,6 +60,88 @@ container replacements, independently of the SQLite volume.
 
 ## Getting Started
 
+### Honeycomb traces
+
+Browser journeys, named API actions, server renders, outbound fetches and Prisma
+operations are exported to Honeycomb using OTLP/HTTP in bounded batches. The service defaults to
+`swapcommunity`. Set `HONEYCOMB_API_KEY` in the private production
+`/home/ec2-user/nexthome/.env.production` and recreate the app container to enable
+tracing; Compose already loads that file at runtime. Use an ingest key for the
+desired Honeycomb environment. Keep it out of source, build arguments and
+`NEXT_PUBLIC_*` variables. Alternatively set `HONEYCOMB_API_KEY_FILE` to a readable
+secret file mounted in the container. No key means no exporter or network traffic.
+`OTEL_SDK_DISABLED=true` also disables tracing.
+
+Override `OTEL_SERVICE_NAME` if needed. For EU ingestion or a local collector, set
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` to the complete `/v1/traces` URL (this exporter
+uses HTTP/JSON). `HONEYCOMB_DATASET` is needed only for Honeycomb Classic.
+The exporter retains route templates, HTTP methods/status, database model and
+operation names, timings and trace relationships. It also retains internal account
+IDs, opaque visit/page IDs, static control names, wizard steps, action outcomes and
+Web Vitals. It strips raw URLs, query strings, request headers, SQL, query arguments,
+results, span events and exception text. It never exports typed fields, message
+contents, email addresses, credentials, precise coordinates or DOM recordings.
+Exporter failures do not fail requests. Pending batches get a best-effort flush
+on server shutdown; an abrupt termination can lose the last batch.
+
+Validate with `node --import tsx --test tests/*.test.mts`, `npm run lint`,
+`npx tsc --noEmit` and `npm run test:observability`. The latter builds the app and
+runs a real Chrome journey against a disposable database and local OTLP collector,
+without using production credentials or sending test data to Honeycomb. Chrome is
+required (`npx playwright install chrome`); the deployment workflow runs this check.
+After enabling the ingest key and deploying, look for the `swapcommunity` dataset
+in that key's Honeycomb environment.
+
+#### Following a user's experience
+
+Filter the dataset by `user.id` (the internal account ID) and inspect raw events in
+timestamp order. Narrow to `session.id` for one browser-tab visit and
+`browser.page_id` for one page. Open a `trace.trace_id` to follow an interaction's
+browser request, server action and database operations in a waterfall.
+Anonymous activity has `user.id=anonymous`; use `session.id` to distinguish visits.
+The tab ID survives reloads and OAuth round trips through session storage.
+The server signs diagnostic identity snapshots, which are separate from login
+credentials. Queued events retain their original account identity across sign-in
+and sign-out, and a browser-supplied account ID cannot override the signature.
+
+| Question | Useful fields / spans |
+| --- | --- |
+| What did this person try? | `ui.click`, `ui.submit`, `ui.change`, `ui.control`, `ui.target`, `ui.page` |
+| Did the action work? | Named server `app.action`, `app.outcome`, `http.response.status_code` |
+| Where did posting stop? | `wizard.step`, `session.id`, `page.leave` |
+| Was the app slow for them? | Span duration; `web.vital.name`, `web.vital.value`, `web.vital.rating` |
+| What failed on their device? | `browser.error`, `browser.rejection`, `browser.resource_error`, `browser.offline`, `browser.request` |
+| Did validation block them? | `ui.invalid`, `ui.feedback`, rejected API actions |
+| Did location work? | `device.location`, outcome `success`, `denied`, `timeout`, `unsupported` or `error` |
+| Did they receive a push? | `notification.send`, `notification.deliver`, `notification.recipient_id`, `push.attempted`, `push.delivered`, `push.provider` |
+| Why did a booking disappear? | `booking.auto_release`, `affected.user.id`, `ad.id`, outcome |
+
+API action names cover signup/login/logout, password changes and recovery, OAuth,
+listing reads and publishing, booking/cancellation/on-the-way/completion, messages,
+ratings/corrections, photo upload, geocoding, notifications and scheduled release.
+Email sends and each automatic booking release have their own operation spans.
+`app.outcome=rejected` represents an expected validation/auth/business-rule response;
+`error` represents an exception, network failure or server failure. A click's
+`observed` outcome records the attempt; consult the corresponding request/action
+span for success. Background polls receive independent traces.
+
+Core Web Vitals describe the original document: LCP, FCP, TTFB and INP are in
+milliseconds; CLS is unitless. SPA route transitions also have navigation spans.
+Web Vitals availability depends on the browser, and INP requires an interaction.
+Diagnostic batches use a same-origin, size-limited, rate-limited endpoint; the
+Honeycomb key stays on the server. Collection is unsampled, with a 200-event
+browser queue and 2048-span server queue. Browser batches flush every three seconds
+and on hide/unload. Offline sessions, blocked requests, throttling, full queues or
+abrupt termination can leave gaps. The simulator's control API and health checks
+use framework traces rather than product-action spans.
+
+New API handlers should use `observeRoute`. New interactive controls need static
+`data-observe` and `data-observe-target` labels registered in the shared vocabulary;
+the coverage test enforces this so future features stay visible.
+
+References: [Next.js instrumentation](https://nextjs.org/docs/app/guides/open-telemetry)
+and [Honeycomb OTLP configuration](https://docs.honeycomb.io/send-data/opentelemetry).
+
 First, run the development server:
 
 ```bash

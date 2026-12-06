@@ -65,7 +65,7 @@ export function RateBuyerForm({
 
       <div className={`mt-3 grid gap-2 ${correcting ? "grid-cols-2" : "grid-cols-3"}`} role="radiogroup" aria-label="Pick-up outcome">
         {outcomes.map((o) => (
-          <button
+          <button data-observe="RateBuyerForm" data-observe-target="RateBuyerForm.setOutcome.1"
             key={o.key}
             type="button"
             role="radio"
@@ -86,7 +86,7 @@ export function RateBuyerForm({
         <div className="mt-3" role="radiogroup" aria-label="Star rating">
           <div className="flex gap-1">
             {[1, 2, 3, 4, 5].map((n) => (
-              <button
+              <button data-observe="RateBuyerForm" data-observe-target="RateBuyerForm.setStars.2"
                 key={n}
                 type="button"
                 role="radio"
@@ -109,7 +109,7 @@ export function RateBuyerForm({
       )}
 
       {outcome && (
-        <textarea
+        <textarea data-observe="RateBuyerForm" data-observe-target="RateBuyerForm.change.3"
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           maxLength={MAX_COMMENT_LENGTH}
@@ -119,9 +119,9 @@ export function RateBuyerForm({
         />
       )}
 
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" data-observe="RateBuyerForm" className="mt-2 text-sm text-red-600">{error}</p>}
 
-      <button
+      <button data-observe="RateBuyerForm" data-observe-target="RateBuyerForm.submit.4"
         type="button"
         onClick={submit}
         disabled={!ready || loading}

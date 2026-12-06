@@ -1,9 +1,10 @@
+import { observeRoute } from "@/lib/observe-route";
 import { publicUserSelect } from "@/lib/user";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
-export async function POST(
+async function handlePOST(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -32,3 +33,5 @@ export async function POST(
 
   return NextResponse.json(updated);
 }
+
+export const POST = observeRoute("booking.complete", "/api/ads/[id]/complete", handlePOST);

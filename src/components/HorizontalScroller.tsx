@@ -55,7 +55,7 @@ export function HorizontalScroller({
         {children}
       </div>
       {canLeft && (
-        <button
+        <button data-observe="HorizontalScroller" data-observe-target="HorizontalScroller.scrollPage.1"
           type="button"
           aria-label={`Scroll ${label} left`}
           onClick={() => scrollPage(-1)}
@@ -65,7 +65,7 @@ export function HorizontalScroller({
         </button>
       )}
       {canRight && (
-        <button
+        <button data-observe="HorizontalScroller" data-observe-target="HorizontalScroller.scrollPage.2"
           type="button"
           aria-label={`Scroll ${label} right`}
           onClick={() => scrollPage(1)}

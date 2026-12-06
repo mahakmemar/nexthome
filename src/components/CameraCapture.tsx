@@ -81,14 +81,14 @@ export function CameraCapture({ onCapture, onClose }: { onCapture: (file: File) 
           />
         )}
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <button
+          <button data-observe="CameraCapture" data-observe-target="CameraCapture.onClose.1"
             type="button"
             onClick={onClose}
             className="rounded-[var(--radius-btn)] border border-brand-border py-3 text-sm font-bold text-neutral-700"
           >
             Cancel
           </button>
-          <button
+          <button data-observe="CameraCapture" data-observe-target="CameraCapture.takePhoto.2"
             type="button"
             onClick={takePhoto}
             disabled={!ready || Boolean(error)}

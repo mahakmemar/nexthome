@@ -27,6 +27,8 @@ export function DismissibleNotice({ ratingId, children }: { ratingId: string; ch
     <div role="status" data-testid="missed-notice" className="rounded-[var(--radius-card)] bg-red-50 p-3 text-sm text-red-700">
       <p>{children}</p>
       <button
+        data-observe="DismissibleNotice"
+        data-observe-target="DismissibleNotice.dismiss.1"
         type="button"
         onClick={dismiss}
         disabled={busy}

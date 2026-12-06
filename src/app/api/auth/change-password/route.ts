@@ -1,10 +1,11 @@
+import { observeRoute } from "@/lib/observe-route";
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { changePasswordSchema } from "@/lib/validation";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "Log in first", code: "AUTH_REQUIRED" }, { status: 401 });
 
@@ -28,3 +29,5 @@ export async function POST(req: NextRequest) {
   await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(password, 10) } });
   return NextResponse.json({ ok: true });
 }
+
+export const POST = observeRoute("auth.change_password", "/api/auth/change-password", handlePOST);

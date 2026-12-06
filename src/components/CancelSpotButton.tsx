@@ -28,7 +28,7 @@ export function CancelSpotButton({ adId }: { adId: string }) {
 
   if (!confirming) {
     return (
-      <button
+      <button data-observe="CancelSpotButton" data-observe-target="CancelSpotButton.setConfirming.1"
         type="button"
         onClick={() => setConfirming(true)}
         className="mt-4 w-full rounded-[var(--radius-btn)] border border-brand-green bg-white py-3 text-sm font-bold text-brand-green"
@@ -41,9 +41,9 @@ export function CancelSpotButton({ adId }: { adId: string }) {
   return (
     <div className="mt-4 text-neutral-800" role="alertdialog" aria-label="Cancel your spot?">
       <p className="mb-3 text-sm font-semibold">Cancel your spot? Someone else will be able to book it.</p>
-      {error && <p className="mb-2 text-sm font-normal text-red-600">{error}</p>}
+      {error && <p role="alert" data-observe="CancelSpotButton" className="mb-2 text-sm font-normal text-red-600">{error}</p>}
       <div className="grid grid-cols-2 gap-2">
-        <button
+        <button data-observe="CancelSpotButton" data-observe-target="CancelSpotButton.setConfirming.2"
           type="button"
           onClick={() => setConfirming(false)}
           disabled={loading}
@@ -51,7 +51,7 @@ export function CancelSpotButton({ adId }: { adId: string }) {
         >
           Keep my spot
         </button>
-        <button
+        <button data-observe="CancelSpotButton" data-observe-target="CancelSpotButton.cancel.3"
           type="button"
           onClick={cancel}
           disabled={loading}

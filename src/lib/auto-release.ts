@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { currentTime } from "@/lib/now";
 import { getRules, type Rules } from "@/lib/rules";
 import { parseDatedSlot, zonedTime } from "@/lib/slots";
+import { observeOperation } from "@/lib/observe-operation";
 
 // A booking the poster never confirmed is released automatically once the pick-up time has
 // passed. The item goes back up for others, and the buyer gets a no-show recorded by the system
@@ -45,13 +46,13 @@ export async function releaseMissedPickups(now: Date = currentTime()) {
     if (!due || due.getTime() > now.getTime() || !ad.claimedById) continue;
     const buyerId = ad.claimedById;
 
-    await db.$transaction(async (tx) => {
+    await observeOperation("booking.auto_release", { "ad.id": ad.id, "affected.user.id": buyerId }, async span => db.$transaction(async (tx) => {
       const changed = await tx.ad.updateMany({
         // Still booked by the same person, and not rated or cancelled in the meantime.
         where: { id: ad.id, status: "CLAIMED", claimedById: buyerId },
         data: { status: "ACTIVE", claimedById: null, claimedAt: null, claimedSlot: null, onTheWayAt: null },
       });
-      if (changed.count === 0) return;
+      if (changed.count === 0) { span.setAttribute("app.outcome", "already_changed"); return; }
       await tx.rating.create({
         data: {
           adId: ad.id,
@@ -63,7 +64,8 @@ export async function releaseMissedPickups(now: Date = currentTime()) {
         },
       });
       released.push(ad.id);
-    });
+      span.setAttributes({ "app.outcome": "success", "app.result_count": 1 });
+    }));
   }
   return { released };
 }

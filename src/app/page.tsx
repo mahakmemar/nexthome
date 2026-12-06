@@ -87,7 +87,7 @@ export default async function HomePage({
             Your pick-up of &ldquo;{ad.title}&rdquo; is {ad.claimedSlot ? slotLabel(ad.claimedSlot) : "soon"}.
           </p>
           <p className="mt-1">If you&apos;re on the way, notify the seller.</p>
-          <Link href={`/ads/${ad.id}`} className="mt-2 inline-block font-bold text-brand-navy underline">
+          <Link data-observe="navigation" data-observe-target="navigation.navigate.11" href={`/ads/${ad.id}`} className="mt-2 inline-block font-bold text-brand-navy underline">
             Open the booking
           </Link>
         </div>
@@ -106,7 +106,7 @@ export default async function HomePage({
         ) : (
           // Nobody is logged in: offer the way in, right under the name.
           <p data-testid="home-auth-links" className="mt-4 flex flex-wrap items-center gap-2">
-            <Link
+            <Link data-observe="navigation" data-observe-target="navigation.navigate.12"
               href="/login"
               className="rounded-[var(--radius-btn)] bg-brand-pink px-4 py-2 text-sm font-bold text-on-cta"
             >
@@ -154,7 +154,7 @@ export default async function HomePage({
         {area ? (
           <p className="mb-3 mt-1 text-sm text-neutral-500">
             Within {NEARBY_KM} km, nearest first.{" "}
-            <Link href="/" className="font-semibold text-brand-blue">
+            <Link data-observe="navigation" data-observe-target="navigation.navigate.13" href="/" className="font-semibold text-brand-blue">
               Show all ads
             </Link>
           </p>
@@ -174,7 +174,7 @@ export default async function HomePage({
             (area ? (
               <p className="text-sm text-neutral-500">
                 No active ads within {NEARBY_KM} km of {area.place}.{" "}
-                <Link href="/" className="font-semibold text-brand-blue">
+                <Link data-observe="navigation" data-observe-target="navigation.navigate.14" href="/" className="font-semibold text-brand-blue">
                   Show all ads
                 </Link>
               </p>

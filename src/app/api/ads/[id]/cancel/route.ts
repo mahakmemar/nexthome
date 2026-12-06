@@ -1,10 +1,11 @@
+import { observeRoute } from "@/lib/observe-route";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
 // A helper gives up their booked spot. The ad goes back to ACTIVE with its time
 // slots available again, so someone else can book it.
-export async function POST(
+async function handlePOST(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -39,3 +40,5 @@ export async function POST(
   const updated = await db.ad.findUnique({ where: { id } });
   return NextResponse.json(updated);
 }
+
+export const POST = observeRoute("booking.cancel", "/api/ads/[id]/cancel", handlePOST);

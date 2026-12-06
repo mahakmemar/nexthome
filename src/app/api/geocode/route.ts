@@ -1,3 +1,4 @@
+import { observeRoute } from "@/lib/observe-route";
 import { NextRequest, NextResponse } from "next/server";
 import {
   extractHouseNumber,
@@ -38,7 +39,7 @@ type Candidate = {
 
 const RANK: Record<Precision, number> = { building: 0, block: 1, street: 2 };
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const q = req.nextUrl.searchParams.get("q")?.trim() ?? "";
   if (q.length < 3) {
     return NextResponse.json({ results: [] });
@@ -155,3 +156,5 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({ results: results.slice(0, 5) });
 }
+
+export const GET = observeRoute("location.search", "/api/geocode", handleGET);

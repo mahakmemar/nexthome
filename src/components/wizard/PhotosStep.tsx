@@ -116,7 +116,7 @@ export function PhotosStep({
         <PhotoIcon className="h-10 w-10 text-neutral-400" />
         <span className="text-base font-semibold text-brand-blue">Choose photos from your files</span>
         <span className="text-xs text-neutral-500">JPEG, PNG or WebP, up to 5 MB each</span>
-        <input
+        <input data-observe="PhotosStep" data-observe-target="PhotosStep.change.1"
           ref={inputRef}
           id="photo-input"
           type="file"
@@ -133,7 +133,7 @@ export function PhotosStep({
 
       {camera && (
         <>
-          <button
+          <button data-observe="PhotosStep" data-observe-target="PhotosStep.click.1"
             type="button"
             disabled={full}
             onClick={() => (camera === "phone" ? cameraInputRef.current?.click() : setCameraOpen(true))}
@@ -143,7 +143,7 @@ export function PhotosStep({
             Take a photo
           </button>
           {/* On a phone this opens the camera straight away. */}
-          <input
+          <input data-observe="PhotosStep" data-observe-target="PhotosStep.change.2"
             ref={cameraInputRef}
             type="file"
             accept="image/*"
@@ -187,7 +187,7 @@ export function PhotosStep({
                   Cover
                 </span>
               )}
-              <button
+              <button data-observe="PhotosStep" data-observe-target="PhotosStep.remove.2"
                 type="button"
                 onClick={() => remove(url)}
                 aria-label={`Remove photo ${i + 1}`}
