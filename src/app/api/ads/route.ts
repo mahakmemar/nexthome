@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
   // so the limit can't be bypassed by calling the API directly.
   const slots = validateOfferedSlots(body.timeSlots);
   if (!slots.ok) {
-    return NextResponse.json({ error: slots.error }, { status: 400 });
+    return NextResponse.json({ error: slots.error, passedSlots: slots.passed }, { status: 400 });
   }
 
   // 1 to 5 photos, and only ones uploaded through /api/uploads (never another site's URL).

@@ -146,7 +146,7 @@ export function parseSlots(raw: string | null | undefined): string[] {
 export function validateOfferedSlots(
   input: unknown,
   now = currentTime(),
-): { ok: true; slots: string[] } | { ok: false; error: string } {
+): { ok: true; slots: string[] } | { ok: false; error: string; passed?: string[] } {
   if (!Array.isArray(input) || !input.every((s) => typeof s === "string")) {
     return { ok: false, error: "timeSlots must be a list of slots" };
   }
@@ -164,12 +164,14 @@ export function validateOfferedSlots(
 
   const today = localDateString(now);
   const lastDay = addDays(today, BOOKING_WINDOW_DAYS - 1);
+  // Say which times have passed, so the person can be shown exactly what to drop.
+  const passed = slots.filter((slot) => isSlotInPast(slot, now));
+  if (passed.length > 0) {
+    return { ok: false, error: "A time slot you picked has already passed", passed };
+  }
   for (const slot of slots) {
     const dated = parseDatedSlot(slot);
     if (!dated) continue;
-    if (isSlotInPast(slot, now)) {
-      return { ok: false, error: "A time slot you picked has already passed" };
-    }
     if (dated.date > lastDay) {
       return { ok: false, error: `Time slots can be at most ${BOOKING_WINDOW_DAYS} days ahead` };
     }

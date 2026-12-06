@@ -312,9 +312,37 @@ test("when publishing fails the person is told why, and the ad is still there to
   await expect(poster.getByTestId("publish-error")).toContainText("A time slot you picked has already passed");
   await expect(publish).toBeEnabled();
 
+  // Going back to fix something clears the old error, and it is not there when they return.
+  await poster.getByRole("button", { name: "Back" }).click();
+  await expect(poster.getByTestId("publish-error")).toHaveCount(0);
+  await cont(poster);
+  await expect(poster.getByTestId("publish-error")).toHaveCount(0);
+  await poster.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
+
   await publish.click();
   await expect(poster.getByTestId("publish-error")).toContainText("Something went wrong on our side");
 
   await publish.click();
   await expect(poster.getByRole("heading", { name: "Oak shelf" })).toBeVisible();
+});
+
+test("times that have passed by publish time are taken off and named, and the ad can then be published", async ({ browser, request }) => {
+  await loadScenario(request, "empty");
+  const poster = await pageAs(browser, "poster");
+  await poster.goto("/post");
+  await fillWizard(poster, "Pine stool"); // picks 14:00 and 16:00 today
+  await poster.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
+
+  // Time moves on while the ad is being written: 14:00 is over, 16:00 is still to come.
+  await request.post("/api/sim/clock", { data: { set: "2026-12-05T15:30:00" } });
+  await poster.getByRole("button", { name: "PUBLISH AD" }).click();
+  const error = poster.getByTestId("publish-error");
+  await expect(error).toContainText("had already passed and were removed");
+  await expect(error).toContainText("14:00–15:00");
+  await expect(poster.getByText("16:00–17:00")).toBeVisible(); // the kept time
+  await expect(poster.getByText("14:00–15:00").first()).toBeVisible();
+
+  await poster.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
+  await poster.getByRole("button", { name: "PUBLISH AD" }).click();
+  await expect(poster.getByRole("heading", { name: "Pine stool" })).toBeVisible();
 });

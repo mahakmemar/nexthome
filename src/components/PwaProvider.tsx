@@ -11,8 +11,17 @@ const SetupContext = createContext<() => void>(() => {});
 const button = "rounded-[var(--radius-btn)] bg-brand-navy px-4 py-3 text-sm font-bold text-white disabled:opacity-50";
 const secondary = "rounded-[var(--radius-btn)] border border-brand-border px-4 py-3 text-sm font-semibold text-brand-navy disabled:opacity-50";
 
-export function AppSettingsButton() {
+export function AppSettingsButton({ rowClassName }: { rowClassName?: string } = {}) {
   const open = useContext(SetupContext);
+  if (rowClassName) {
+    // As a row in a list of settings (the account page).
+    return (
+      <button type="button" className={`${rowClassName} w-full`} onClick={open}>
+        <span>App, notifications &amp; location</span>
+        <span aria-hidden="true" className="text-neutral-500">›</span>
+      </button>
+    );
+  }
   return <button type="button" className={`${secondary} mt-4`} onClick={open}>App, notifications & location</button>;
 }
 

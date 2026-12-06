@@ -1,5 +1,6 @@
 "use client";
 
+import { sortSlots, slotLabel } from "@/lib/slots";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { StepHeader } from "@/components/wizard/StepHeader";
@@ -81,10 +82,12 @@ export default function PostWizardPage() {
   const step = STEPS[stepIndex];
 
   function update(patch: Partial<WizardData>) {
+    setPublishError(null); // an old failure no longer applies once something is changed
     setData((prev) => ({ ...prev, ...patch }));
   }
 
   function goNext() {
+    setPublishError(null);
     setStepIndex((i) => {
       const next = Math.min(i + 1, STEPS.length - 1);
       return skipsStep(next) ? next + 1 : next;
@@ -92,6 +95,7 @@ export default function PostWizardPage() {
   }
 
   function goBack() {
+    setPublishError(null);
     if (stepIndex === FIRST_STEP_INDEX) {
       router.push("/");
       return;
@@ -119,6 +123,22 @@ export default function PostWizardPage() {
       }
       if (!res.ok) {
         const body = await res.json().catch(() => null);
+        const passed: string[] = Array.isArray(body?.passedSlots) ? body.passedSlots : [];
+        if (passed.length > 0) {
+          // Some of the chosen times are already over: take them off and say which, so the ad
+          // can be published with the rest (or with new times, if none are left).
+          const kept = data.timeSlots.filter((s) => !passed.includes(s));
+          const removed = sortSlots(passed).map((s) => slotLabel(s)).join(", ");
+          setData((prev) => ({ ...prev, timeSlots: kept }));
+          if (kept.length === 0) {
+            setStepIndex(STEPS.indexOf("time-slots"));
+            setPublishError(`These times had already passed and were removed: ${removed}. Pick a new time to continue.`);
+          } else {
+            setPublishError(`These times had already passed and were removed: ${removed}. Your other times are kept. Press Publish ad again.`);
+          }
+          setSubmitting(false);
+          return;
+        }
         setPublishError(
           typeof body?.error === "string"
             ? body.error
@@ -153,6 +173,12 @@ export default function PostWizardPage() {
             goNext();
           }}
         />
+      )}
+
+      {step === "time-slots" && publishError && (
+        <p role="alert" data-testid="publish-error" className="mx-4 mt-4 rounded-[var(--radius-card)] bg-red-50 p-4 text-sm text-red-900">
+          {publishError}
+        </p>
       )}
 
       {step === "time-slots" && (

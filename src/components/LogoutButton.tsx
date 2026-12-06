@@ -24,7 +24,7 @@ export function LogoutButton() {
       type="button"
       onClick={logout}
       disabled={loading}
-      className="mt-4 rounded-[var(--radius-btn)] border border-brand-border px-5 py-3 text-sm font-bold text-neutral-700 disabled:opacity-50"
+      className="mt-1 w-full rounded-[var(--radius-btn)] border border-red-300 bg-white py-3 text-sm font-bold text-red-700 disabled:opacity-50"
     >
       {loading ? "Logging out..." : "Log out"}
     </button>

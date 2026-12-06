@@ -32,6 +32,14 @@ test("a dated booking is released when the slot ends if the buyer never said the
   await buyer.goto("/account");
   await expect(buyer.getByRole("status")).toContainText("was released because the time passed");
   await expect(buyer.getByText("1 pick-up · 0% on time · 1 no-show")).toBeVisible();
+
+  // Once read, the notice can be dismissed. It stays gone after a reload, but the no-show stays
+  // on the record.
+  await buyer.getByRole("button", { name: "Dismiss" }).click();
+  await expect(buyer.getByTestId("missed-notice")).toHaveCount(0);
+  await buyer.reload();
+  await expect(buyer.getByTestId("missed-notice")).toHaveCount(0);
+  await expect(buyer.getByText("1 pick-up · 0% on time · 1 no-show")).toBeVisible();
 });
 
 test("a booking the poster already rated is never released", async ({ browser, request }) => {
@@ -72,7 +80,7 @@ test("the poster can correct an automatic no-show to 'they came'", async ({ brow
 
   await buyer.goto("/account");
   await expect(buyer.getByText("3.0 stars · 1 pick-up · 0% on time")).toBeVisible();
-  await expect(buyer.getByText("no-show")).toHaveCount(0);
+  await expect(buyer.getByText(/\d no-shows?/)).toHaveCount(0); // none in the record line
   await expect(buyer.getByRole("status")).toHaveCount(0);
 });
 

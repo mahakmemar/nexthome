@@ -160,6 +160,8 @@ model Rating {
   source      RatingSource @default(POSTER)
   // Set when the poster corrected an automatic no-show ("they actually came").
   correctedAt DateTime?
+  // Set when the buyer read the "your pick-up was released" notice and dismissed it.
+  noticeDismissedAt DateTime?
 
   adId        String
   ad          Ad     @relation(fields: [adId], references: [id], onDelete: Cascade)
