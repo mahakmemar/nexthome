@@ -25,3 +25,20 @@ export function BadgePill({ badge, size = "sm" }: { badge: BadgeKey; size?: "sm"
     </span>
   );
 }
+
+/** The buyer's badge as their picture: a big round icon in the badge's colours (account page). */
+export function BadgeAvatar({ badge }: { badge: BadgeKey }) {
+  const { Icon, className } = LOOK[badge];
+  const tier = BADGE_TIERS.find((t) => t.key === badge)!;
+  return (
+    <span
+      data-testid="buyer-badge"
+      role="img"
+      aria-label={`${tier.label} badge`}
+      title={tier.hint}
+      className={`mx-auto flex h-20 w-20 items-center justify-center rounded-full ring-4 ring-white ${className}`}
+    >
+      <Icon aria-hidden="true" className="h-10 w-10" />
+    </span>
+  );
+}

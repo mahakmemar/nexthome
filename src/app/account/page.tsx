@@ -3,8 +3,8 @@ import { getSessionUser } from "@/lib/session";
 import { LogoutButton } from "@/components/LogoutButton";
 import { ReputationLine } from "@/components/ReputationLine";
 import { getBadgeStatus, getReputation } from "@/lib/ratings";
-import { BadgePill } from "@/components/BadgePill";
-import { badgeNotice } from "@/lib/rating-rules";
+import { BadgeAvatar } from "@/components/BadgePill";
+import { badgeLabel, badgeNotice } from "@/lib/rating-rules";
 import { db } from "@/lib/db";
 import { releaseMissedPickups } from "@/lib/auto-release";
 import { currentMs } from "@/lib/now";
@@ -66,17 +66,10 @@ export default async function AccountPage() {
   return (
     <div className="pb-28 desktop:mx-auto desktop:max-w-xl desktop:py-8 desktop:pb-8">
       <div className="bg-brand-navy px-5 pb-16 pt-8 text-center text-white desktop:rounded-t-[var(--radius-card)]">
-        <div
-          aria-hidden="true"
-          className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-white font-display text-3xl font-extrabold text-brand-navy"
-        >
-          {user.name.trim().charAt(0).toUpperCase() || "?"}
-        </div>
+        <BadgeAvatar badge={badge.badge} />
         <h1 className="mt-3 font-display text-2xl font-bold">{user.name}</h1>
         {user.email && <p className="mt-0.5 text-sm text-white/85">{user.email}</p>}
-        <div className="mt-3 inline-flex rounded-full bg-white p-0.5">
-          <BadgePill badge={badge.badge} size="lg" />
-        </div>
+        <p className="mt-2 font-display text-base font-bold">{badgeLabel(badge.badge)}</p>
       </div>
 
       <div className="-mt-10 flex flex-col gap-3 px-4 desktop:px-0">
