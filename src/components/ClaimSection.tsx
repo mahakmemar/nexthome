@@ -62,7 +62,7 @@ export function ClaimSection({
           </p>
           <p className="mt-1">
             Cancel one of your bookings to book this one.{" "}
-            <Link href="/my-ads" className="font-semibold underline">
+            <Link data-observe="ClaimSection" data-observe-target="ClaimSection.navigate.1" href="/my-ads" className="font-semibold underline">
               See my bookings
             </Link>
           </p>
@@ -124,7 +124,7 @@ function SlotOption({
   onSelect: (slot: string) => void;
 }) {
   return (
-    <button
+    <button data-observe="ClaimSection" data-observe-target="ClaimSection.onSelect.2"
       type="button"
       role="radio"
       aria-checked={selected}

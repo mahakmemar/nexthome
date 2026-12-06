@@ -1,3 +1,4 @@
+import { observeRoute } from "@/lib/observe-route";
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
@@ -10,7 +11,7 @@ import { detectImageType, saveUpload } from "@/lib/uploads";
 //  - applies the camera's rotation and then drops ALL metadata, including the GPS
 //    location phones put in photos, which must never be published on a public ad,
 //  - shrinks it to at most 1600 px so pages stay fast.
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const declared = Number(req.headers.get("content-length") ?? 0);
   if (declared > MAX_UPLOAD_BYTES + 64 * 1024) {
     return NextResponse.json({ error: "That photo is too big. Use one under 5 MB." }, { status: 413 });
@@ -51,3 +52,5 @@ export async function POST(req: NextRequest) {
   await saveUpload(name, output);
   return NextResponse.json({ url: `/uploads/${name}` }, { status: 201 });
 }
+
+export const POST = observeRoute("photo.upload", "/api/uploads", handlePOST);

@@ -69,7 +69,7 @@ export function PickUpButton({
           <p className="mb-2 text-center text-sm font-semibold text-neutral-800">
             Log in or sign up to pick this up
           </p>
-          <Link
+          <Link data-observe="PickUpButton" data-observe-target="PickUpButton.navigate.3"
             href={loginHref}
             className="block rounded-[var(--radius-btn)] bg-brand-navy py-3 text-center text-sm font-bold text-white"
           >
@@ -78,7 +78,7 @@ export function PickUpButton({
         </div>
       )}
       {error && <p className="mb-2 text-center text-sm text-red-600">{error}</p>}
-      <button
+      <button data-observe="PickUpButton" data-observe-target="PickUpButton.handlePickUp.4"
         onClick={handlePickUp}
         disabled={disabled || loading}
         className="w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-on-cta shadow-lg disabled:bg-neutral-200 disabled:text-neutral-500"

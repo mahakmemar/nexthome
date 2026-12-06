@@ -44,7 +44,7 @@ export async function AdCard({
   }
 
   return (
-    <Link
+    <Link data-observe="AdCard" data-observe-target="AdCard.navigate.1"
       href={`/ads/${ad.id}`}
       className={`relative flex-none overflow-hidden rounded-[var(--radius-card)] border border-brand-border bg-white ${className}`}
     >

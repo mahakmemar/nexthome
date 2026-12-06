@@ -24,6 +24,10 @@ jobs:
       - run: npx next typegen
       - run: npx tsc --noEmit
       - run: npm run build
+      - name: Check user-experience tracing against a local collector
+        run: |
+          npx playwright install --with-deps chrome
+          node tests/experience.e2e.mjs
       - name: Deploy over SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_KEY }}

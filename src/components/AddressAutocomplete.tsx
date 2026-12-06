@@ -203,7 +203,7 @@ export function AddressAutocomplete({
 
   return (
     <div className="relative">
-      <input
+      <input data-observe="AddressAutocomplete" data-observe-target="AddressAutocomplete.change.1"
         autoFocus
         role="combobox"
         aria-expanded={showList}
@@ -242,7 +242,7 @@ export function AddressAutocomplete({
             </li>
           )}
           {suggestions.map((s, i) => (
-            <li
+            <li data-observe="AddressAutocomplete" data-observe-target="AddressAutocomplete.pick.2"
               key={`${s.latitude}-${s.longitude}`}
               id={`${listId}-${i}`}
               role="option"
@@ -271,7 +271,7 @@ export function AddressAutocomplete({
         </ul>
       )}
 
-      <button
+      <button data-observe="AddressAutocomplete" data-observe-target="AddressAutocomplete.useCurrentLocation.3"
         type="button"
         onMouseDown={(e) => e.preventDefault()}
         onClick={useCurrentLocation}
@@ -311,7 +311,7 @@ export function AddressAutocomplete({
             Pick a suggestion, or use your location, so the helper finds the exact spot.
           </p>
         )}
-        {error && <p className="text-red-600">{error}</p>}
+        {error && <p role="alert" data-observe="AddressAutocomplete" className="text-red-600">{error}</p>}
       </div>
     </div>
   );

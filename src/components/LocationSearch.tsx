@@ -136,7 +136,7 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
     <div className="relative px-4 py-3">
       <div className="flex items-center gap-2 rounded-[var(--radius-btn)] border border-brand-border bg-background px-3 py-2.5">
         <MagnifyingGlassIcon className="h-4 w-4 flex-none text-neutral-400" />
-        <input
+        <input data-observe="LocationSearch" data-observe-target="LocationSearch.change.1"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => {
@@ -155,7 +155,7 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
           className="w-full bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-400"
         />
         {query && (
-          <button
+          <button data-observe="LocationSearch" data-observe-target="LocationSearch.clearSearch.2"
             type="button"
             onClick={clearSearch}
             aria-label="Clear search"
@@ -168,7 +168,7 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
 
       {open && (
         <div className="absolute inset-x-4 top-full z-20 mt-1 overflow-hidden rounded-[var(--radius-card)] border border-brand-border bg-white shadow-lg">
-          <button
+          <button data-observe="LocationSearch" data-observe-target="LocationSearch.useCurrentLocation.3"
             onMouseDown={(e) => e.preventDefault()}
             onClick={useCurrentLocation}
             disabled={locating}
@@ -184,7 +184,7 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
 
           {!loading &&
             visibleSuggestions.map((s) => (
-              <button
+              <button data-observe="LocationSearch" data-observe-target="LocationSearch.selectSuggestion.4"
                 key={`${s.latitude}-${s.longitude}`}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => selectSuggestion(s)}
@@ -206,7 +206,7 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
         </div>
       )}
 
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" data-observe="LocationSearch" className="mt-1 text-xs text-red-600">{error}</p>}
     </div>
   );
 }

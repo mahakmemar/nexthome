@@ -27,8 +27,8 @@ export function OnTheWayButton({ adId }: { adId: string }) {
 
   return (
     <div className="mt-4">
-      {error && <p className="mb-2 text-sm font-normal text-red-600">{error}</p>}
-      <button
+      {error && <p role="alert" data-observe="OnTheWayButton" className="mb-2 text-sm font-normal text-red-600">{error}</p>}
+      <button data-observe="OnTheWayButton" data-observe-target="OnTheWayButton.notify.1"
         type="button"
         onClick={notify}
         disabled={loading}

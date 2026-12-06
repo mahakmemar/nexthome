@@ -1,3 +1,4 @@
+import { observeRoute } from "@/lib/observe-route";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -7,7 +8,7 @@ import { canSayOnTheWay } from "@/lib/slots";
 
 // The buyer tells the seller "I'm on the way". Allowed from 1 hour before a dated slot until it
 // ends (any time for an old booking with no dated slot). Saying it again is harmless.
-export async function POST(
+async function handlePOST(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -39,3 +40,5 @@ export async function POST(
   }
   return NextResponse.json({ ok: true, onTheWayAt: now });
 }
+
+export const POST = observeRoute("booking.on_the_way", "/api/ads/[id]/on-the-way", handlePOST);

@@ -1,3 +1,4 @@
+import { observeRoute } from "@/lib/observe-route";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { publicUserSelect } from "@/lib/user";
@@ -6,7 +7,7 @@ import { validateOfferedSlots } from "@/lib/slots";
 import { validatePhotoUrls } from "@/lib/uploads";
 import { currentTime } from "@/lib/now";
 
-export async function GET() {
+async function handleGET() {
   const ads = await db.ad.findMany({
     orderBy: { createdAt: "desc" },
     include: { poster: { select: publicUserSelect }, claimedBy: { select: publicUserSelect } },
@@ -21,7 +22,7 @@ function toCoordinate(value: unknown, limit: number) {
     : null;
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   // Only people with an account can post, so every ad has a real owner who can rate the buyer.
   const poster = await getSessionUser();
   if (!poster) {
@@ -76,3 +77,7 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json(ad, { status: 201 });
 }
+
+export const GET = observeRoute("ads.list", "/api/ads", handleGET);
+
+export const POST = observeRoute("ad.publish", "/api/ads", handlePOST);

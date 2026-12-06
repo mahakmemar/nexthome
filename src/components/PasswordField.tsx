@@ -19,7 +19,7 @@ export function PasswordField({
   return (
     <label className="block">
       <span className="mb-1.5 block text-sm font-semibold text-foreground">{label}</span>
-      <input
+      <input data-observe="PasswordField" data-observe-target="PasswordField.change.1"
         type="password"
         autoComplete={autoComplete}
         value={value}
@@ -28,7 +28,7 @@ export function PasswordField({
         aria-invalid={error ? true : undefined}
         className="w-full rounded-[var(--radius-btn)] border border-brand-border bg-white px-4 py-3.5 text-base outline-none focus:border-brand-navy focus:ring-4 focus:ring-brand-tint"
       />
-      {error && <span className="mt-1 block text-sm text-red-600">{error}</span>}
+      {error && <span role="alert" data-observe="PasswordField" className="mt-1 block text-sm text-red-600">{error}</span>}
     </label>
   );
 }

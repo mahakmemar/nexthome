@@ -47,7 +47,7 @@ export function ChangePasswordForm({ hasPassword }: { hasPassword: boolean }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-5 text-left" noValidate>
+    <form data-observe="ChangePasswordForm" data-observe-target="ChangePasswordForm.handleSubmit.1" onSubmit={handleSubmit} className="w-full max-w-sm space-y-5 text-left" noValidate>
       {hasPassword && (
         <PasswordField label="Current password" value={currentPassword} onChange={setCurrentPassword} autoComplete="current-password" />
       )}
@@ -63,7 +63,7 @@ export function ChangePasswordForm({ hasPassword }: { hasPassword: boolean }) {
           Your password has been changed.
         </p>
       )}
-      <button
+      <button data-observe="ChangePasswordForm" data-observe-target="ChangePasswordForm.click.2"
         type="submit"
         disabled={submitting}
         className="w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-on-cta disabled:opacity-50"

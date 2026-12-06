@@ -77,7 +77,7 @@ export default async function AdDetailPage({
     <div className="pb-36 desktop:grid desktop:grid-cols-2 desktop:items-start desktop:gap-10 desktop:px-8 desktop:py-8 desktop:pb-10">
       <div className="relative desktop:sticky desktop:top-24">
         <PhotoCarousel photos={photos} alt={ad.title} />
-        <Link
+        <Link data-observe="navigation" data-observe-target="navigation.navigate.1"
           href="/"
           aria-label="Back to home"
           className="absolute left-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white"

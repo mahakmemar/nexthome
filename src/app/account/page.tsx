@@ -23,14 +23,14 @@ export default async function AccountPage() {
         <UserCircleIcon className="h-20 w-20 text-neutral-300" />
         <h1 className="text-xl font-bold text-neutral-900">You&apos;re not logged in</h1>
         <p className="text-sm text-neutral-500">Log in or sign up to pick up ads.</p>
-        <Link
+        <Link data-observe="navigation" data-observe-target="navigation.navigate.6"
           href="/login?next=/account"
           className="mt-4 block w-full max-w-xs rounded-[var(--radius-btn)] bg-brand-navy py-3 text-sm font-bold text-white"
         >
           Log in or sign up
         </Link>
         <AppSettingsButton />
-        <Link href="/privacy" className="mt-6 text-sm text-brand-blue underline underline-offset-2">
+        <Link data-observe="navigation" data-observe-target="navigation.navigate.7" href="/privacy" className="mt-6 text-sm text-brand-blue underline underline-offset-2">
           Privacy
         </Link>
       </div>
@@ -84,12 +84,12 @@ export default async function AccountPage() {
         <span className="font-semibold text-neutral-800">Your pick-up record: </span>
         <ReputationLine reputation={reputation} />
       </p>
-      <Link href="/account/password" className="mt-2 text-sm font-semibold text-brand-blue underline underline-offset-2">
+      <Link data-observe="navigation" data-observe-target="navigation.navigate.8" href="/account/password" className="mt-2 text-sm font-semibold text-brand-blue underline underline-offset-2">
         {user.passwordHash ? "Change password" : "Set a password"}
       </Link>
       <LogoutButton />
       <AppSettingsButton />
-      <Link href="/privacy" className="mt-6 text-sm text-brand-blue underline underline-offset-2">
+      <Link data-observe="navigation" data-observe-target="navigation.navigate.9" href="/privacy" className="mt-6 text-sm text-brand-blue underline underline-offset-2">
         Privacy
       </Link>
     </div>

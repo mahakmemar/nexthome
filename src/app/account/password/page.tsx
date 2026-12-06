@@ -13,7 +13,7 @@ export default async function ChangePasswordPage() {
   return (
     <div className="flex flex-col items-center px-4 py-8">
       <div className="w-full max-w-sm">
-        <Link href="/account" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-blue">
+        <Link data-observe="navigation" data-observe-target="navigation.navigate.1" href="/account" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-brand-blue">
           <ChevronLeftIcon className="h-4 w-4" />
           Account
         </Link>

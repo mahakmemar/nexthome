@@ -70,7 +70,7 @@ export function DetailsStep({
             {status === "failed" && "We couldn't write a suggestion this time. You can write it yourself."}
             {status === "idle" && "We can suggest a name and description from your photo."}
           </span>
-          <button
+          <button data-observe="DetailsStep" data-observe-target="DetailsStep.click.1"
             type="button"
             onClick={() => void suggest(true)}
             disabled={status === "working"}
@@ -85,7 +85,7 @@ export function DetailsStep({
         <span className="text-sm font-semibold text-neutral-800">Describe the item</span>
         <span className="text-xs text-neutral-400">{title.length}/25</span>
       </div>
-      <input
+      <input data-observe="DetailsStep" data-observe-target="DetailsStep.change.1"
         value={title}
         maxLength={25}
         onChange={(e) => onChange({ title: e.target.value })}
@@ -97,7 +97,7 @@ export function DetailsStep({
         <span className="text-sm font-semibold text-neutral-800">Description</span>
         <span className="text-xs text-neutral-400">{description.length}/1000</span>
       </div>
-      <textarea
+      <textarea data-observe="DetailsStep" data-observe-target="DetailsStep.change.2"
         value={description}
         maxLength={1000}
         onChange={(e) => onChange({ description: e.target.value })}
@@ -109,7 +109,7 @@ export function DetailsStep({
       <p className="mb-3 text-sm font-semibold text-neutral-800">How big is the collection?</p>
       <div className="mb-6 grid grid-cols-4 gap-2">
         {SIZES.map((s) => (
-          <button
+          <button data-observe="DetailsStep" data-observe-target="DetailsStep.onChange.3"
             key={s.key}
             onClick={() => onChange({ size: s.key })}
             className={`rounded-[var(--radius-btn)] border p-3 text-center text-sm font-semibold ${

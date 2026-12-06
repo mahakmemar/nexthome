@@ -94,10 +94,10 @@ export function MessagesSection({
       )}
 
       {canSend ? (
-        <form onSubmit={send} className="mt-3 space-y-2" noValidate>
+        <form data-observe="MessagesSection" data-observe-target="MessagesSection.send.1" onSubmit={send} className="mt-3 space-y-2" noValidate>
           <label className="block">
             <span className="sr-only">Your message to {otherName}</span>
-            <textarea
+            <textarea data-observe="MessagesSection" data-observe-target="MessagesSection.change.2"
               value={body}
               onChange={(e) => setBody(e.target.value)}
               maxLength={MAX_MESSAGE_LENGTH}
@@ -111,7 +111,7 @@ export function MessagesSection({
               {error}
             </p>
           )}
-          <button
+          <button data-observe="MessagesSection" data-observe-target="MessagesSection.click.3"
             type="submit"
             disabled={sending}
             className="w-full rounded-[var(--radius-btn)] bg-brand-pink py-3 text-center text-base font-bold text-on-cta disabled:opacity-50"

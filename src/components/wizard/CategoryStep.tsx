@@ -27,7 +27,7 @@ export function CategoryStep({
       {SELECTABLE_CATEGORIES.map((category) => {
         const Icon = ICONS[category.key];
         return (
-          <button
+          <button data-observe="CategoryStep" data-observe-target="CategoryStep.onSelect.1"
             key={category.key}
             onClick={() => onSelect(category.key)}
             className={`flex w-full items-center gap-4 overflow-hidden rounded-[var(--radius-card)] border ${

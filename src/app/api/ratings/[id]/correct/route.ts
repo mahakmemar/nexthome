@@ -1,3 +1,4 @@
+import { observeRoute } from "@/lib/observe-route";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -8,7 +9,7 @@ import { ratingSchema } from "@/lib/rating-rules";
 // The poster fixes a no-show the system recorded: "they actually came".
 // The rating becomes a normal poster rating (on time or late, with stars). If nobody else has
 // booked the ad since, it is also marked completed. If someone has, their booking is left alone.
-export async function POST(
+async function handlePOST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -56,3 +57,5 @@ export async function POST(
 
   return NextResponse.json({ ok: true, outcome, ...result });
 }
+
+export const POST = observeRoute("rating.correct", "/api/ratings/[id]/correct", handlePOST);

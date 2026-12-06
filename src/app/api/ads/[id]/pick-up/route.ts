@@ -1,3 +1,4 @@
+import { observeRoute } from "@/lib/observe-route";
 import { publicUserSelect } from "@/lib/user";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -9,7 +10,7 @@ import { getRules } from "@/lib/rules";
 import { after } from "next/server";
 import { notifyUser } from "@/lib/push";
 
-export async function POST(
+async function handlePOST(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
@@ -85,3 +86,5 @@ export async function POST(
 
   return NextResponse.json(updated);
 }
+
+export const POST = observeRoute("booking.create", "/api/ads/[id]/pick-up", handlePOST);

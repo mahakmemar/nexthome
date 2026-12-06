@@ -14,6 +14,7 @@ import { ProhibitedStep } from "@/components/wizard/ProhibitedStep";
 import { PriceStep } from "@/components/wizard/PriceStep";
 import { PublishStep } from "@/components/wizard/PublishStep";
 import { SELECTABLE_CATEGORIES } from "@/lib/types";
+import { observeWizardStep } from "@/lib/browser-observability";
 
 const TITLES: Record<(typeof STEPS)[number], string> = {
   category: "What are you posting?",
@@ -79,6 +80,7 @@ export default function PostWizardPage() {
   }, [data, stepIndex, draftChecked]);
 
   const step = STEPS[stepIndex];
+  useEffect(() => { observeWizardStep(step); }, [step]);
 
   function update(patch: Partial<WizardData>) {
     setData((prev) => ({ ...prev, ...patch }));

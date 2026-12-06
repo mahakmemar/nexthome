@@ -1,10 +1,11 @@
+import { observeRoute } from "@/lib/observe-route";
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { signupSchema } from "@/lib/validation";
 import { startSession } from "@/lib/session";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   if (!body) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
@@ -34,3 +35,5 @@ export async function POST(req: NextRequest) {
   await startSession(user.id);
   return NextResponse.json({ id: user.id, email: user.email }, { status: 201 });
 }
+
+export const POST = observeRoute("auth.signup", "/api/auth/signup", handlePOST);

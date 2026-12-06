@@ -7,7 +7,9 @@ import { TopNav } from "@/components/TopNav";
 import { connection } from "next/server";
 import { getClock, isSimulate, simNow } from "@/lib/sim/state";
 import { PwaProvider } from "@/components/PwaProvider";
-import { getSessionUser } from "@/lib/session";
+import { getSessionUser, observationIdentity } from "@/lib/session";
+import { telemetryEnabled } from "@/lib/telemetry";
+import { ExperienceObserver } from "@/components/ExperienceObserver";
 
 const THEME_INIT_SCRIPT = `
   try {
@@ -68,6 +70,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-layout={desktop ? "desktop" : "app"}
+      data-observability={telemetryEnabled() ? "1" : "0"}
+      data-observation-identity={telemetryEnabled() ? observationIdentity(user?.id ?? null) : undefined}
       className={`${bricolage.variable} ${instrument.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
@@ -78,8 +82,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         )}
       </head>
       <body className="min-h-full">
+        <ExperienceObserver />
         {simBanner && (
-          <a
+          <a data-observe="navigation" data-observe-target="layout.navigate.1"
             href="/sim"
             data-testid="sim-banner"
             className="block bg-amber-400 py-1 pl-3 pr-28 text-left text-xs font-bold text-black underline-offset-2 hover:underline"

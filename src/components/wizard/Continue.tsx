@@ -12,7 +12,7 @@ export function Continue({
 }) {
   return (
     <FixedBottomBar>
-      <button
+      <button data-observe="Continue" data-observe-target="Continue.onClick.2"
         onClick={onClick}
         disabled={disabled}
         className="w-full whitespace-nowrap rounded-[var(--radius-btn)] bg-brand-blue py-4 text-center text-base font-bold text-white shadow-lg disabled:opacity-40"

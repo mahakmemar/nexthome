@@ -18,7 +18,7 @@ export function PriceStep({
         Your price ({CURRENCY})
       </label>
       <div className="relative mb-6">
-        <input
+        <input data-observe="PriceStep" data-observe-target="PriceStep.change.1"
           id="price"
           type="number"
           min={0}

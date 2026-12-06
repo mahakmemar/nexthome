@@ -1,3 +1,4 @@
+import { observeRoute } from "@/lib/observe-route";
 import { NextRequest, NextResponse } from "next/server";
 import { shortAddress, type NominatimAddress } from "@/lib/geo";
 import { nominatim } from "@/lib/nominatim";
@@ -7,7 +8,7 @@ type ReverseResult = {
   address?: NominatimAddress & { house_number?: string };
 };
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   const lat = Number(req.nextUrl.searchParams.get("lat"));
   const lon = Number(req.nextUrl.searchParams.get("lon"));
   if (
@@ -40,3 +41,5 @@ export async function GET(req: NextRequest) {
     longitude: lon,
   });
 }
+
+export const GET = observeRoute("location.reverse", "/api/geocode/reverse", handleGET);

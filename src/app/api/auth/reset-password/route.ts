@@ -1,10 +1,11 @@
+import { observeRoute } from "@/lib/observe-route";
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { resetPasswordSchema } from "@/lib/validation";
 import { findValidReset, markResetUsed } from "@/lib/password-reset";
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const parsed = resetPasswordSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Check your details" }, { status: 400 });
@@ -24,3 +25,5 @@ export async function POST(req: NextRequest) {
   await db.passwordReset.deleteMany({ where: { userId: reset.userId, usedAt: null } });
   return NextResponse.json({ ok: true });
 }
+
+export const POST = observeRoute("auth.reset_password", "/api/auth/reset-password", handlePOST);

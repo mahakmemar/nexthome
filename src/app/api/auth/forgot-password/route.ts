@@ -1,3 +1,4 @@
+import { observeRoute } from "@/lib/observe-route";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { forgotPasswordSchema } from "@/lib/validation";
@@ -9,7 +10,7 @@ import { appUrl } from "@/lib/oauth";
 // to find out who is registered.
 const SAME_ANSWER = { ok: true };
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const parsed = forgotPasswordSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Enter a valid email address" }, { status: 400 });
@@ -31,3 +32,5 @@ export async function POST(req: NextRequest) {
   }
   return NextResponse.json(SAME_ANSWER);
 }
+
+export const POST = observeRoute("auth.forgot_password", "/api/auth/forgot-password", handlePOST);

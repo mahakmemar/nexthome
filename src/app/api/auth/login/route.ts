@@ -1,3 +1,4 @@
+import { observeRoute } from "@/lib/observe-route";
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
@@ -8,7 +9,7 @@ import { startSession } from "@/lib/session";
 // password take about the same time and give the same answer.
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const result = loginSchema.safeParse(body);
   if (!result.success) {
@@ -25,3 +26,5 @@ export async function POST(req: NextRequest) {
   await startSession(user.id);
   return NextResponse.json({ id: user.id, email: user.email });
 }
+
+export const POST = observeRoute("auth.login", "/api/auth/login", handlePOST);

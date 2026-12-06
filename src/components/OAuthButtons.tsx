@@ -8,7 +8,7 @@ export function OAuthButtons({ next }: { next?: string }) {
   return (
     <div className="mb-6">
       <div className="space-y-3">
-        <a href={`/api/auth/google/start${query}`} className={button}>
+        <a data-observe="OAuthButtons" data-observe-target="OAuthButtons.navigate.1" href={`/api/auth/google/start${query}`} className={button}>
           <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
             <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
@@ -17,7 +17,7 @@ export function OAuthButtons({ next }: { next?: string }) {
           </svg>
           Continue with Google
         </a>
-        <a href={`/api/auth/facebook/start${query}`} className={button}>
+        <a data-observe="OAuthButtons" data-observe-target="OAuthButtons.navigate.2" href={`/api/auth/facebook/start${query}`} className={button}>
           <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
             <circle cx="12" cy="12" r="12" fill="#1877F2" />
             <path fill="#fff" d="M16.67 15.47l.53-3.47h-3.33V9.75c0-.95.47-1.88 1.96-1.88h1.51V4.92s-1.37-.23-2.68-.23c-2.74 0-4.53 1.66-4.53 4.67V12H7.05v3.47h3.08V24h3.74v-8.53h2.8z" />

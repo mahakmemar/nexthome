@@ -56,7 +56,7 @@ export function PublishStep({
       <Row label="Price" value={formatPrice(data.price)} bold />
 
       <label className="flex items-start gap-3 px-4 py-5 text-sm text-neutral-600">
-        <input
+        <input data-observe="PublishStep" data-observe-target="PublishStep.change.2"
           type="checkbox"
           checked={confirmed}
           onChange={(e) => setConfirmed(e.target.checked)}
@@ -74,7 +74,7 @@ export function PublishStep({
         <div ref={authRef} role="alert" className="mx-4 mb-4 rounded-[var(--radius-card)] bg-amber-50 p-4 text-sm text-amber-900 desktop:mx-0">
           <p className="font-semibold">Log in or sign up to publish your ad.</p>
           <p className="mt-1">Your ad is saved. You&apos;ll come back here to publish it.</p>
-          <Link
+          <Link data-observe="PublishStep" data-observe-target="PublishStep.navigate.4"
             href="/login?next=/post"
             className="mt-3 inline-block rounded-[var(--radius-btn)] bg-brand-navy px-4 py-2 font-bold text-white"
           >
@@ -91,7 +91,7 @@ export function PublishStep({
       )}
 
       <FixedBottomBar>
-        <button
+        <button data-observe="PublishStep" data-observe-target="PublishStep.onPublish.5"
           onClick={onPublish}
           disabled={!confirmed || submitting}
           className="w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-on-cta shadow-lg disabled:opacity-40"

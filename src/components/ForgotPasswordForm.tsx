@@ -51,10 +51,10 @@ export function ForgotPasswordForm() {
           </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+        <form data-observe="ForgotPasswordForm" data-observe-target="ForgotPasswordForm.handleSubmit.1" onSubmit={handleSubmit} className="space-y-5" noValidate>
           <label className="block">
             <span className="mb-1.5 block text-sm font-semibold text-foreground">Email</span>
-            <input
+            <input data-observe="ForgotPasswordForm" data-observe-target="ForgotPasswordForm.change.2"
               type="email"
               autoComplete="email"
               value={email}
@@ -68,7 +68,7 @@ export function ForgotPasswordForm() {
               {error}
             </p>
           )}
-          <button
+          <button data-observe="ForgotPasswordForm" data-observe-target="ForgotPasswordForm.click.3"
             type="submit"
             disabled={submitting}
             className="w-full rounded-[var(--radius-btn)] bg-brand-pink py-4 text-center text-base font-bold text-on-cta disabled:opacity-50"
@@ -78,7 +78,7 @@ export function ForgotPasswordForm() {
         </form>
       )}
       <p className="mt-6 text-sm">
-        <Link href="/login" className="font-semibold text-brand-blue underline underline-offset-2">
+        <Link data-observe="ForgotPasswordForm" data-observe-target="ForgotPasswordForm.navigate.4" href="/login" className="font-semibold text-brand-blue underline underline-offset-2">
           Back to log in
         </Link>
       </p>

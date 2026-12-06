@@ -27,7 +27,7 @@ export function LocationDetailsStep({
       <p className="mb-2 text-sm font-semibold text-neutral-800">Placement</p>
       <div className="mb-6 grid grid-cols-2 gap-2">
         {PLACEMENTS.map((option) => (
-          <button
+          <button data-observe="LocationDetailsStep" data-observe-target="LocationDetailsStep.onChange.1"
             key={option}
             onClick={() => onChange({ placement: option })}
             className={`rounded-[var(--radius-btn)] border px-3 py-2 text-sm font-medium ${
@@ -43,7 +43,7 @@ export function LocationDetailsStep({
 
       <label className="mb-4 block">
         <span className="mb-1 block text-sm font-semibold text-neutral-800">Floor</span>
-        <input
+        <input data-observe="LocationDetailsStep" data-observe-target="LocationDetailsStep.change.2"
           value={floor}
           onChange={(e) => onChange({ floor: e.target.value })}
           placeholder="e.g. 2"
@@ -53,7 +53,7 @@ export function LocationDetailsStep({
 
       <label className="mb-4 block">
         <span className="mb-1 block text-sm font-semibold text-neutral-800">Door code</span>
-        <input
+        <input data-observe="LocationDetailsStep" data-observe-target="LocationDetailsStep.change.3"
           value={doorCode}
           onChange={(e) => onChange({ doorCode: e.target.value })}
           placeholder="Optional"
@@ -94,7 +94,7 @@ function ToggleRow({
   return (
     <div className="flex items-center justify-between border-b border-brand-border py-4">
       <span className="text-neutral-800">{label}</span>
-      <button
+      <button data-observe="LocationDetailsStep" data-observe-target="LocationDetailsStep.onChange.4"
         onClick={() => onChange(!value)}
         className={`h-7 w-12 rounded-full transition-colors ${value ? "bg-brand-green" : "bg-neutral-300"}`}
       >

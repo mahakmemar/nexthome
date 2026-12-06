@@ -18,6 +18,7 @@
     "build:simulate": "NEXT_DIST_DIR=.next-sim next build",
     "start:simulate": "npm run sim:db && SIMULATE=1 DATABASE_URL=file:./simulate.db NEXT_DIST_DIR=.next-sim next start -p 3000",
     "test:e2e": "playwright test",
+    "test:observability": "npm run build && node tests/experience.e2e.mjs",
     "test:e2e:normal": "playwright test -c playwright.normal.config.ts",
     "test:e2e:guard": "node e2e-normal/check-sim-guard.mjs",
     "test:e2e:all": "playwright test && npm run test:e2e:guard && npm run test:e2e:normal"
@@ -25,8 +26,17 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
     "@heroicons/react": "^2.2.0",
+    "@opentelemetry/api": "1.9.0",
+    "@opentelemetry/api-logs": "0.211.0",
+    "@opentelemetry/exporter-trace-otlp-http": "0.211.0",
+    "@opentelemetry/instrumentation": "0.211.0",
+    "@opentelemetry/resources": "2.5.0",
+    "@opentelemetry/sdk-logs": "0.211.0",
+    "@opentelemetry/sdk-metrics": "2.5.0",
+    "@opentelemetry/sdk-trace-base": "2.5.0",
     "@prisma/adapter-better-sqlite3": "^7.9.1",
     "@prisma/client": "^7.9.1",
+    "@vercel/otel": "2.3.0",
     "bcryptjs": "^3.0.3",
     "next": "16.3.0",
     "prisma": "^7.9.1",
@@ -34,6 +44,7 @@
     "react-dom": "19.2.8",
     "sharp": "^0.35.5",
     "web-push": "^4.0.0",
+    "web-vitals": "6.2.3",
     "zod": "^4.4.3"
   },
   "devDependencies": {
