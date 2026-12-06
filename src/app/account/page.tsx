@@ -119,12 +119,16 @@ export default async function AccountPage() {
             <span aria-hidden="true" className="text-neutral-500">›</span>
           </Link>
           <AppSettingsButton rowClassName={rowClass} />
-          <Link data-observe="navigation" data-observe-target="navigation.navigate.9" href="/privacy" className={rowClass}>
-            <span>Privacy</span>
-            <span aria-hidden="true" className="text-neutral-500">›</span>
-          </Link>
         </div>
         <LogoutButton />
+        <Link
+          data-observe="navigation"
+          data-observe-target="navigation.navigate.9"
+          href="/privacy"
+          className="mt-2 text-center text-xs text-brand-blue underline underline-offset-2"
+        >
+          Privacy
+        </Link>
       </div>
     </div>
   );
