@@ -57,6 +57,7 @@ export async function describePhotos(urls: string[]): Promise<DescribeResult> {
     const client = new OpenAI(); // reads OPENAI_API_KEY
     const response = await client.responses.parse({
       model: SUGGESTION_MODEL,
+      store: false,
       max_output_tokens: 4000,
       text: { format: zodTextFormat(Suggestion, "suggestion") },
       input: [
