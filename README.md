@@ -40,8 +40,10 @@ photo from an ad does not delete the shared upload file.
 
 **Pause ad** hides an unbooked ad from Home, Ads and public API/detail links, and
 prevents booking. It remains visible to its owner in My ads. Editing a paused ad
-keeps it paused. **Resume ad** makes it available again if it has future pick-up
-times; otherwise the seller must add times first. Admin statistics label paused
+keeps it paused. **Resume ad** restores the public listing and removes expired
+times. If none remain, the seller is prompted to add new times and buyers cannot
+book until times are saved. Editing preselects valid saved times and hides expired
+times; cancelling leaves saved selections unchanged. Admin statistics label paused
 ads separately.
 
 Booked ads cannot be edited or paused. Version checks prevent stale edits and

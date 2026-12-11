@@ -29,19 +29,26 @@ test("editing shows saved times selected, opens their date and preserves other s
   await ten.click();
   await expect(ten).toHaveAttribute("aria-pressed", "false");
   await seller.getByRole("button", { name: "11:00–12:00", exact: true }).click();
+  await seller.getByRole("link", { name: "Cancel", exact: true }).click();
+  expect(JSON.parse((await (await seller.request.get(`/api/ads/${ads.open}`)).json()).timeSlots)).toEqual(original);
+  await seller.getByRole("link", { name: "Edit ad", exact: true }).click();
+  await expect(ten).toHaveAttribute("aria-pressed", "true");
+  await expect(seller.getByRole("button", { name: "11:00–12:00", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await ten.click();
+  await seller.getByRole("button", { name: "11:00–12:00", exact: true }).click();
   await seller.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(seller).toHaveURL(new RegExp(`/ads/${ads.open}$`));
   const saved = await (await seller.request.get(`/api/ads/${ads.open}`)).json();
   expect(JSON.parse(saved.timeSlots).sort()).toEqual(["2026-12-17@11-12", "2026-12-18@14-15"]);
 });
 
-test("expired saved times remain visible while future times stay preselected @desktop", async ({ browser, request }, info) => {
+test("expired saved times are hidden while future times stay preselected @desktop", async ({ browser, request }, info) => {
   const { ads } = await loadScenario(request, "booked-ads");
   const seller = await pageAs(browser, "poster", info.project.use.viewport);
   await setClock(request, "2026-12-06T09:00");
   await seller.goto(`/ads/${ads.open}/edit`);
-  const expired = seller.getByRole("group", { name: "Expired pick-up times", exact: true });
-  await expect(expired).toContainText("Sat 5 Dec 14:00–15:00 · Expired");
+  await expect(seller.getByRole("status").filter({ hasText: "Expired pick-up times are excluded" })).toBeVisible();
+  await expect(seller.getByText("Sat 5 Dec 14:00–15:00", { exact: false })).toHaveCount(0);
   const selected = seller.getByRole("group", { name: "Selected pick-up times", exact: true });
   await expect(selected.getByRole("button")).toHaveCount(2);
   await expect(selected.getByRole("button", { name: "Remove Today 10:00–11:00", exact: true })).toBeVisible();
@@ -110,24 +117,51 @@ test("pause hides the ad from browsing and direct buyer links, and resume restor
   expect(resumed.contentVersion).toBe(2);
 });
 
-test("expired paused ads need new times; saving edits keeps them paused", async ({ browser, request }) => {
+test("resuming an expired ad restores its listing, removes old times and prompts for new ones @desktop", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
   const seller = await pageAs(browser, "poster");
   expect((await seller.request.patch(`/api/ads/${ads.open}`, { data: { action: "pause", expectedVersion: 0 } })).status()).toBe(200);
   await setClock(request, "2026-12-09T09:00");
   await seller.goto(`/ads/${ads.open}`);
   await seller.getByRole("button", { name: "Resume ad", exact: true }).click();
-  await expect(seller.getByRole("alert").filter({ hasText: "Add new pick-up times" })).toBeVisible();
+  await expect(seller.getByRole("status").filter({ hasText: "Add new pick-up times so buyers can book it" })).toBeVisible();
+  const resumed = await (await seller.request.get(`/api/ads/${ads.open}`)).json();
+  expect(resumed.isPaused).toBe(false);
+  expect(JSON.parse(resumed.timeSlots)).toEqual([]);
+  expect((await (await request.get("/api/ads")).json()).some((ad: { id: string }) => ad.id === ads.open)).toBe(true);
+  const buyer = await pageAs(browser, "buyer");
+  await buyer.goto(`/ads/${ads.open}`);
+  await expect(buyer.getByRole("button", { name: "PICK UP", exact: true })).toBeDisabled();
   await seller.getByRole("link", { name: "Edit ad", exact: true }).click();
   await expect(seller.getByRole("button", { name: "Save changes", exact: true })).toBeDisabled();
+  await expect(seller.getByRole("group", { name: "Selected pick-up times", exact: true })).toHaveCount(0);
+  await seller.getByRole("link", { name: "Cancel", exact: true }).click();
+  expect(JSON.parse((await (await seller.request.get(`/api/ads/${ads.open}`)).json()).timeSlots)).toEqual([]);
+  await seller.getByRole("link", { name: "Edit ad", exact: true }).click();
   await seller.getByRole("button", { name: "14:00–15:00", exact: true }).click();
   await seller.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(seller).toHaveURL(new RegExp(`/ads/${ads.open}$`));
   const edited = await (await seller.request.get(`/api/ads/${ads.open}`)).json();
-  expect(edited.isPaused).toBe(true);
+  expect(edited.isPaused).toBe(false);
   expect(JSON.parse(edited.timeSlots)).toEqual(["2026-12-09@14-15"]);
-  await seller.getByRole("button", { name: "Resume ad", exact: true }).click();
   await expect(seller.getByRole("button", { name: "Pause ad", exact: true })).toBeVisible();
+});
+
+test("resuming drops only expired times and keeps valid previous selections @desktop", async ({ browser, request }) => {
+  const { ads } = await loadScenario(request, "booked-ads");
+  const seller = await pageAs(browser, "poster");
+  await seller.goto(`/ads/${ads.open}`);
+  await seller.getByRole("button", { name: "Pause ad", exact: true }).click();
+  await expect(seller.getByRole("button", { name: "Resume ad", exact: true })).toBeVisible();
+  await setClock(request, "2026-12-06T09:00");
+  await seller.reload();
+  await seller.getByRole("button", { name: "Resume ad", exact: true }).click();
+  await expect(seller.getByRole("status").filter({ hasText: "remaining times are still selected" })).toBeVisible();
+  const ad = await (await seller.request.get(`/api/ads/${ads.open}`)).json();
+  expect(ad.isPaused).toBe(false);
+  expect(JSON.parse(ad.timeSlots)).toEqual(["2026-12-06@10-11", "2026-12-07@16-17"]);
+  await seller.getByRole("link", { name: "Edit ad", exact: true }).click();
+  await expect(seller.getByRole("group", { name: "Selected pick-up times" }).getByRole("button")).toHaveCount(2);
 });
 
 test("only the seller can edit or relist, and booked details cannot change", async ({ browser, request }) => {

@@ -45,6 +45,7 @@ async function handlePATCH(
       return NextResponse.json({ error: "This ad changed. Refresh the page before saving so you don't overwrite newer changes." }, { status: 409 });
     }
     let data: { isPaused?: boolean; timeSlots?: string; title?: string; description?: string; photos?: string; price?: number; serviceFee?: number; total?: number };
+    let notice: string | undefined;
     if (body.action === "edit") {
       const result = await validateAdEdit(body);
       if ("error" in result) return NextResponse.json({ error: result.error }, { status: 400 });
@@ -52,16 +53,23 @@ async function handlePATCH(
     } else if (body.action === "pause") {
       data = { isPaused: true };
     } else {
-      const slots = validateOfferedSlots(parseSlots(ad.timeSlots).filter(slot => !isSlotInPast(slot)));
-      if (!slots.ok) return NextResponse.json({ error: "Add new pick-up times using Edit ad before resuming." }, { status: 400 });
-      data = { isPaused: false, timeSlots: JSON.stringify(slots.slots) };
+      const previous = parseSlots(ad.timeSlots);
+      const remaining = previous.filter(slot => !isSlotInPast(slot));
+      if (remaining.length > 0) {
+        const slots = validateOfferedSlots(remaining);
+        if (!slots.ok) return NextResponse.json({ error: slots.error }, { status: 400 });
+      }
+      data = { isPaused: false, timeSlots: JSON.stringify(remaining) };
+      notice = remaining.length === 0
+        ? "Your ad is visible again. Add new pick-up times so buyers can book it. Expired times have been removed."
+        : remaining.length < previous.length ? "Your ad is visible again. Expired pick-up times were removed; your remaining times are still selected." : undefined;
     }
     const updated = await db.ad.updateMany({
       where: { id, posterId: user.id, status: "ACTIVE", contentVersion: body.expectedVersion },
       data: { ...data, contentVersion: { increment: 1 } },
     });
     if (!updated.count) return NextResponse.json({ error: "This ad was booked or changed while you were editing. Refresh the page before trying again." }, { status: 409 });
-    return NextResponse.json({ id });
+    return NextResponse.json({ id, notice });
   }
   if (body?.action !== undefined) return NextResponse.json({ error: "Choose a valid ad action" }, { status: 400 });
   const slots = validateOfferedSlots(body?.timeSlots);

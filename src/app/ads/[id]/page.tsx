@@ -155,7 +155,7 @@ export default async function AdDetailPage({
             adId={ad.id}
             contentVersion={ad.contentVersion}
             timeSlots={upcoming}
-            expired={offered.length > 0 && upcoming.length === 0}
+            expired={upcoming.length === 0}
             signedIn={Boolean(viewer)}
             initialSlot={initialSlot}
             atLimit={bookedCount >= getRules().maxActiveBookings}

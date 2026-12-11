@@ -7,10 +7,9 @@ import { PhotosStep } from "@/components/wizard/PhotosStep";
 import { PriceStep } from "@/components/wizard/PriceStep";
 import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
 import { isValidPriceAmount, type PriceMode } from "@/lib/money";
-import { slotLabel } from "@/lib/slots";
 
 export function AdEditor({ ad, relist, requestId }: {
-  ad: { id: string; title: string; description: string; price: number; photos: string[]; timeSlots: string[]; expiredTimeSlots: string[]; contentVersion: number; isPaused: boolean };
+  ad: { id: string; title: string; description: string; price: number; photos: string[]; timeSlots: string[]; hadExpiredTimes: boolean; contentVersion: number; isPaused: boolean };
   relist: boolean;
   requestId: string;
 }) {
@@ -50,11 +49,9 @@ export function AdEditor({ ad, relist, requestId }: {
       <section aria-labelledby="edit-price"><h2 id="edit-price" className="text-lg font-bold">Price</h2>
         <PriceStep price={price} priceMode={priceMode} onChange={setPrice} onModeChange={setPriceMode} /></section>
       <section aria-labelledby="edit-times"><h2 id="edit-times" className="text-lg font-bold">Pick-up times</h2>
-        {!relist && ad.expiredTimeSlots.length > 0 && <div role="group" aria-label="Expired pick-up times" className="mt-3 rounded-[var(--radius-btn)] bg-neutral-100 p-3 text-sm text-neutral-700">
-          <p className="font-semibold">Previously selected times that have expired</p>
-          <p className="mt-1">These times can no longer be offered. Keep your selected future times or choose new ones below.</p>
-          <ul className="mt-2 space-y-1">{ad.expiredTimeSlots.map(slot => <li key={slot}>{slotLabel(slot)} · Expired</li>)}</ul>
-        </div>}
+        {!relist && (ad.hadExpiredTimes || ad.timeSlots.length === 0) && <p role="status" className="mt-3 rounded-[var(--radius-btn)] bg-neutral-100 p-3 text-sm text-neutral-700">
+          {ad.hadExpiredTimes ? "Expired pick-up times are excluded. Keep your selected future times or choose new ones below." : "Add new pick-up times so buyers can book this ad."}
+        </p>}
         <TimeSlotsStep value={slots} onChange={setSlots} /></section>
     </fieldset>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

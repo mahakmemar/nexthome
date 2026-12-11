@@ -8,16 +8,17 @@ export function SellerAdActions({ ad }: { ad: { id: string; status: string; isPa
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const style = "min-h-11 whitespace-nowrap rounded-[var(--radius-btn)] border border-brand-border px-2 py-3 text-center text-sm font-semibold disabled:opacity-40";
   async function togglePause() {
-    setBusy(true); setError(null);
+    setBusy(true); setError(null); setNotice(null);
     try {
       const response = await fetch(`/api/ads/${ad.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: ad.isPaused ? "resume" : "pause", expectedVersion: ad.contentVersion }) });
+      const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
         setError(body.error ?? "We couldn't update this ad. Please try again.");
-      } else router.refresh();
+      } else { setNotice(body.notice ?? null); router.refresh(); }
     } catch { setError("Check your connection and try again. Your ad has not been removed."); }
     finally { setBusy(false); }
   }
@@ -35,5 +36,6 @@ export function SellerAdActions({ ad }: { ad: { id: string; status: string; isPa
       </div>
     </>}
     {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+    {notice && <p role="status" className="mt-2 text-sm text-neutral-700">{notice}</p>}
   </div>;
 }
