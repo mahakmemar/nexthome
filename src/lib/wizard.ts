@@ -6,6 +6,7 @@ export type WizardData = {
   subCategory: string | null;
   timeSlots: string[];
   address: string;
+  publicArea: string;
   latitude: number | null;
   longitude: number | null;
   placement: string;
@@ -26,6 +27,7 @@ export const INITIAL_WIZARD_DATA: WizardData = {
   subCategory: null,
   timeSlots: [],
   address: "",
+  publicArea: "",
   latitude: null,
   longitude: null,
   placement: "In the home",

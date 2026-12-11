@@ -9,6 +9,7 @@ import { currentTime } from "@/lib/now";
 import { getRules } from "@/lib/rules";
 import { after } from "next/server";
 import { notifyUser } from "@/lib/push";
+import { adForViewer } from "@/lib/pickup-privacy";
 
 async function handlePOST(
   req: Request,
@@ -95,7 +96,7 @@ async function handlePOST(
   const updated = result.ad;
   if (updated) after(() => notifyUser(updated.posterId, { title: "New pick-up booking", body: "Someone booked one of your items. Open SwapCommunity for the details.", url: `/ads/${updated.id}`, tag: `booking-${updated.id}` }).then(() => {}));
 
-  return NextResponse.json(updated);
+  return NextResponse.json(updated ? adForViewer(updated, user.id) : null, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export const POST = observeRoute("booking.create", "/api/ads/[id]/pick-up", handlePOST);

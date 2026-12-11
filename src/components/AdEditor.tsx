@@ -9,13 +9,14 @@ import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
 import { isValidPriceAmount, type PriceMode } from "@/lib/money";
 
 export function AdEditor({ ad, relist, requestId }: {
-  ad: { id: string; title: string; description: string; price: number; photos: string[]; timeSlots: string[]; hadExpiredTimes: boolean; contentVersion: number; isPaused: boolean };
+  ad: { id: string; title: string; description: string; publicArea: string | null; price: number; photos: string[]; timeSlots: string[]; hadExpiredTimes: boolean; contentVersion: number; isPaused: boolean };
   relist: boolean;
   requestId: string;
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(ad.title);
   const [description, setDescription] = useState(ad.description);
+  const [publicArea, setPublicArea] = useState(ad.publicArea ?? "");
   const [photos, setPhotos] = useState(ad.photos);
   const [slots, setSlots] = useState(relist ? [] : ad.timeSlots);
   const [price, setPrice] = useState(Math.abs(ad.price));
@@ -28,7 +29,7 @@ export function AdEditor({ ad, relist, requestId }: {
     try {
       const response = await fetch(`/api/ads/${ad.id}${relist ? "/relist" : ""}`, {
         method: relist ? "POST" : "PATCH", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "edit", title, description, photos, timeSlots: slots, price, priceMode, expectedVersion: ad.contentVersion, requestId }),
+        body: JSON.stringify({ action: "edit", title, description, publicArea, photos, timeSlots: slots, price, priceMode, expectedVersion: ad.contentVersion, requestId }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) { setError(body.error ?? "We couldn't save your ad. Please try again."); return; }
@@ -40,6 +41,9 @@ export function AdEditor({ ad, relist, requestId }: {
   return <form data-observe="AdEditor" data-observe-target="AdEditor.save.1" onSubmit={event => void save(event)} className="space-y-6">
     <p className="text-sm text-neutral-600">{relist ? "Publish a new ad using these details. Choose new pick-up times. The completed ad and its pickup history will stay unchanged." : ad.isPaused ? "Your ad stays paused when you save. Resume it when you're ready for bookings." : "Update your ad's details. Your changes become visible when you save."}</p>
     <fieldset disabled={saving} className="min-w-0 space-y-6">
+      <div><label htmlFor="edit-public-area" className="mb-2 block text-sm font-semibold">Public area (neighborhood or city)</label>
+        <input data-observe="AdEditor" data-observe-target="AdEditor.publicArea.6" id="edit-public-area" value={publicArea} onChange={event => setPublicArea(event.target.value)} maxLength={120} placeholder="e.g. Kitsilano, Vancouver" className="w-full rounded-[var(--radius-btn)] border border-brand-border bg-white px-4 py-3" />
+        <p className="mt-2 text-sm text-neutral-600">Only this area and an approximate map are public. Do not include your street address or access instructions here.</p></div>
       <div><label htmlFor="ad-title" className="mb-2 block text-sm font-semibold">Title</label>
         <input data-observe="AdEditor" data-observe-target="AdEditor.title.2" id="ad-title" value={title} onChange={event => setTitle(event.target.value)} required maxLength={100} className="w-full rounded-[var(--radius-btn)] border border-brand-border bg-white px-4 py-3" /></div>
       <div><label htmlFor="ad-description" className="mb-2 block text-sm font-semibold">Description</label>

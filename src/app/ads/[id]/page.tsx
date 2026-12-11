@@ -27,6 +27,8 @@ import { adPriceLabel } from "@/lib/money";
 import { AdViewTracker } from "@/components/AdViewTracker";
 import { SellerAdActions } from "@/components/SellerAdActions";
 import { AdWaitlist } from "@/components/AdWaitlist";
+import { PickupLocation } from "@/components/PickupLocation";
+import { adForViewer } from "@/lib/pickup-privacy";
 
 export const dynamic = "force-dynamic";
 
@@ -131,24 +133,7 @@ export default async function AdDetailPage({
           ))}
         </div>
 
-        <div className="mt-6 space-y-2 rounded-[var(--radius-card)] bg-background p-4 text-sm text-neutral-600">
-          <p>
-            <span className="font-semibold text-neutral-800">Address: </span>
-            {ad.address}
-          </p>
-          {ad.floor && (
-            <p>
-              <span className="font-semibold text-neutral-800">Floor: </span>
-              {ad.floor} · Elevator: {ad.fitsInElevator ? "Yes" : "No"}
-            </p>
-          )}
-          {ad.placement && (
-            <p>
-              <span className="font-semibold text-neutral-800">Placement: </span>
-              {ad.placement}
-            </p>
-          )}
-        </div>
+        <PickupLocation ad={adForViewer(ad, viewer?.id ?? null)} isPoster={isPoster} />
 
         {ad.status === "ACTIVE" && isPoster && (
           <SellerTimesSection adId={ad.id} timeSlots={upcoming} contentVersion={ad.contentVersion} />

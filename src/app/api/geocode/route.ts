@@ -4,6 +4,7 @@ import {
   extractHouseNumber,
   haversineDistanceKm,
   shortAddress,
+  publicAreaFromAddress,
   type NominatimAddress,
 } from "@/lib/geo";
 import { nominatim } from "@/lib/nominatim";
@@ -30,6 +31,7 @@ type Precision = "building" | "block" | "street";
 type Candidate = {
   label: string;
   address: string;
+  publicArea: string;
   precision: Precision;
   hasHouseNumber: boolean;
   latitude: number;
@@ -83,6 +85,7 @@ async function handleGET(req: NextRequest) {
     candidates.push({
       label: r.label,
       address: r.address,
+      publicArea: r.publicArea,
       precision: r.precision,
       hasHouseNumber: true,
       latitude: r.latitude,
@@ -99,6 +102,7 @@ async function handleGET(req: NextRequest) {
       candidates.push({
         label: item.display_name,
         address: shortAddress(item.address) ?? item.display_name,
+        publicArea: publicAreaFromAddress(item.address),
         precision: "building",
         hasHouseNumber: true,
         latitude: la,
@@ -114,6 +118,7 @@ async function handleGET(req: NextRequest) {
       candidates.push({
         label: item.display_name,
         address: withTyped ?? shortAddress(item.address) ?? item.display_name,
+        publicArea: publicAreaFromAddress(item.address),
         precision: "street",
         hasHouseNumber: false,
         latitude: la,

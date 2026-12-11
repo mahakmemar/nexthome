@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { AdCard } from "@/components/AdCard";
 import { releaseMissedPickups } from "@/lib/auto-release";
 import { BookedAdsNotice } from "@/components/BookedAdsNotice";
+import { adForViewer } from "@/lib/pickup-privacy";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function AdsPage() {
       {ads.some(ad => ad.status === "CLAIMED") && <BookedAdsNotice />}
       <div className="grid grid-cols-2 gap-3 desktop:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] desktop:gap-4">
         {ads.map((ad) => (
-          <AdCard key={ad.id} ad={ad} className="w-full" note={ad.status === "CLAIMED" ? "Booked · awaiting pick-up" : undefined} />
+          <AdCard key={ad.id} ad={adForViewer(ad, null)} className="w-full" note={ad.status === "CLAIMED" ? "Booked · awaiting pick-up" : undefined} />
         ))}
       </div>
       {ads.length === 0 && (

@@ -50,7 +50,9 @@ export function PublishStep({
       </div>
 
       <Row label="Category" value={categoryLabel(data.category ?? "")} />
-      <Row label="Address" value={data.address} />
+      <Row label="Public area" value={data.publicArea || "Approximate map area only"} />
+      <Row label="Private pick-up address" value={data.address} />
+      <p className="px-4 py-3 text-sm text-neutral-600">The exact address, floor and access details are visible only to you and the currently booked buyer.</p>
       <Row label="Photos" value={`${data.photos.length} photo${data.photos.length === 1 ? "" : "s"}`} />
       <Row label="Placement" value={data.placement} />
       <Row label="Floor" value={data.floor || "-"} />

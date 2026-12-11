@@ -27,7 +27,7 @@ async function handlePOST(request: Request, { params }: { params: Promise<{ id: 
   if (result.expectedVersion !== source.contentVersion) return NextResponse.json({ error: "The original ad changed. Refresh this page before relisting." }, { status: 409 });
   try {
     const ad = await db.ad.create({ data: {
-      id: key.data, ...result.data, posterId: user.id, createdAt: currentTime(),
+      id: key.data, publicArea: source.publicArea, ...result.data, posterId: user.id, createdAt: currentTime(),
       category: source.category, subCategory: source.subCategory, size: source.size,
       address: source.address, latitude: source.latitude, longitude: source.longitude,
       placement: source.placement, floor: source.floor, doorCode: source.doorCode,

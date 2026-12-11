@@ -6,18 +6,20 @@ import { getSessionUser } from "@/lib/session";
 import { isSlotInPast, parseSlots, validateOfferedSlots } from "@/lib/slots";
 import { validateAdEdit } from "@/lib/ad-edit";
 import { recordWaitlistAvailability, scheduleWaitlistPush } from "@/lib/waitlist";
+import { adForViewer } from "@/lib/pickup-privacy";
 
 async function handleGET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const viewer = await getSessionUser();
   const ad = await db.ad.findUnique({
     where: { id },
     include: { poster: { select: publicUserSelect }, claimedBy: { select: publicUserSelect } },
   });
-  if (!ad || ad.isPaused && ad.posterId !== (await getSessionUser())?.id) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json(ad);
+  if (!ad || ad.isPaused && ad.posterId !== viewer?.id) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  return NextResponse.json(adForViewer(ad, viewer?.id ?? null), { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export const GET = observeRoute("ad.view", "/api/ads/[id]", handleGET);
@@ -45,7 +47,7 @@ async function handlePATCH(
     if (!Number.isInteger(body.expectedVersion) || body.expectedVersion !== ad.contentVersion) {
       return NextResponse.json({ error: "This ad changed. Refresh the page before saving so you don't overwrite newer changes." }, { status: 409 });
     }
-    let data: { isPaused?: boolean; timeSlots?: string; title?: string; description?: string; photos?: string; price?: number; serviceFee?: number; total?: number };
+    let data: { isPaused?: boolean; timeSlots?: string; title?: string; description?: string; publicArea?: string | null; photos?: string; price?: number; serviceFee?: number; total?: number };
     let notice: string | undefined;
     if (body.action === "edit") {
       const result = await validateAdEdit(body);

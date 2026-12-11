@@ -194,6 +194,7 @@ export default function PostWizardPage() {
       {step === "address" && (
         <AddressStep
           address={data.address}
+          publicArea={data.publicArea}
           latitude={data.latitude}
           longitude={data.longitude}
           onChange={update}

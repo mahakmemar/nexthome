@@ -1,6 +1,6 @@
 import { observeRoute } from "@/lib/observe-route";
 import { NextRequest, NextResponse } from "next/server";
-import { shortAddress, type NominatimAddress } from "@/lib/geo";
+import { publicAreaFromAddress, shortAddress, type NominatimAddress } from "@/lib/geo";
 import { nominatim } from "@/lib/nominatim";
 
 type ReverseResult = {
@@ -36,6 +36,7 @@ async function handleGET(req: NextRequest) {
   return NextResponse.json({
     label: data.display_name,
     address: shortAddress(data.address) ?? data.display_name,
+    publicArea: publicAreaFromAddress(data.address),
     hasHouseNumber: Boolean(data.address?.house_number),
     latitude: lat,
     longitude: lon,

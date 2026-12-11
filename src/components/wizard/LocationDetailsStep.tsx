@@ -72,9 +72,8 @@ export function LocationDetailsStep({
         onChange={(v) => onChange({ canHelpCarry: v })}
       />
 
-      <p className="mt-6 text-sm text-neutral-400">
-        We&apos;ll only show the door code to the helper you select for the pick-up. No door code?
-        Leave it blank.
+      <p className="mt-6 text-sm text-neutral-600">
+        Your floor, item placement and door code are private. Only you and the buyer with the current booking can see them. Leave the door code blank if it is not needed.
       </p>
 
       <Continue onClick={onContinue} />

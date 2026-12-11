@@ -126,6 +126,7 @@ model Ad {
   contentVersion Int   @default(0)
 
   address        String
+  publicArea     String?
   latitude       Float?
   longitude      Float?
   placement      String?

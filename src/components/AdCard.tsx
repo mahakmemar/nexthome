@@ -11,6 +11,7 @@ type AdCardAd = {
   price: number;
   status: string;
   isPaused?: boolean;
+  publicArea?: string | null;
   photos: string; // JSON-encoded string[]
   /** When the helper said they're on the way, for the badge on a booked ad. */
   onTheWayAt?: Date | null;
@@ -107,6 +108,7 @@ export async function AdCard({
             </span>
           )}
         </p>
+        {ad.publicArea && <p className="mt-1 truncate text-xs text-neutral-600">{ad.publicArea}</p>}
         {note && <p className="mt-1 truncate text-xs text-neutral-600">{note}</p>}
       </div>
     </Link>

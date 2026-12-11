@@ -7,14 +7,17 @@ import { validateOfferedSlots } from "@/lib/slots";
 import { validatePhotoUrls } from "@/lib/uploads";
 import { currentTime } from "@/lib/now";
 import { adPriceSchema } from "@/lib/validation";
+import { z } from "zod";
+import { adForViewer } from "@/lib/pickup-privacy";
 
-async function handleGET() {
+async function handleGET(request?: Request) {
+  const viewer = request ? await getSessionUser() : null;
   const ads = await db.ad.findMany({
     where: { isPaused: false },
     orderBy: { createdAt: "desc" },
     include: { poster: { select: publicUserSelect }, claimedBy: { select: publicUserSelect } },
   });
-  return NextResponse.json(ads);
+  return NextResponse.json(ads.map(ad => adForViewer(ad, viewer?.id ?? null)), { headers: { "Cache-Control": "private, no-store" } });
 }
 
 // A coordinate is stored only if it is a real number in range.
@@ -35,6 +38,8 @@ async function handlePOST(req: NextRequest) {
   }
 
   const body = await req.json();
+  const area = z.string().trim().max(120, "Keep the public area under 120 characters").nullish().safeParse(body.publicArea);
+  if (!area.success) return NextResponse.json({ error: "Enter a neighborhood or city for the public area" }, { status: 400 });
 
   // 1 to 5 valid dated time slots (every ad needs a time), checked server-side
   // so the limit can't be bypassed by calling the API directly.
@@ -64,6 +69,7 @@ async function handlePOST(req: NextRequest) {
       size: body.size,
       photos: JSON.stringify(photos.photos),
       address: body.address,
+      publicArea: area.data || null,
       latitude: toCoordinate(body.latitude, 90),
       longitude: toCoordinate(body.longitude, 180),
       placement: body.placement ?? null,
@@ -81,7 +87,7 @@ async function handlePOST(req: NextRequest) {
     },
   });
 
-  return NextResponse.json(ad, { status: 201 });
+  return NextResponse.json(adForViewer(ad, poster.id), { status: 201, headers: { "Cache-Control": "private, no-store" } });
 }
 
 export const GET = observeRoute("ads.list", "/api/ads", handleGET);

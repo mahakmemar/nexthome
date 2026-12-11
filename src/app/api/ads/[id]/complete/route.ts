@@ -3,6 +3,7 @@ import { publicUserSelect } from "@/lib/user";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { adForViewer } from "@/lib/pickup-privacy";
 
 async function handlePOST(
   _req: Request,
@@ -31,7 +32,7 @@ async function handlePOST(
     include: { poster: { select: publicUserSelect }, claimedBy: { select: publicUserSelect } },
   });
 
-  return NextResponse.json(updated);
+  return NextResponse.json(adForViewer(updated, user.id), { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export const POST = observeRoute("booking.complete", "/api/ads/[id]/complete", handlePOST);

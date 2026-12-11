@@ -30,6 +30,20 @@ Hourly SQLite backups run independently of app deployments and upload to the
 private `theswapcommunity-sqlite-backups` Google Cloud Storage bucket. See
 [backup operations and restore instructions](ops/backup/README.md).
 
+### Private pickup details
+
+Public ads show a seller-editable neighborhood or city and an approximate map.
+Public distances use the same coarse grid as the map. The exact address,
+coordinates, floor, placement and door code are returned only to the seller and
+the buyer with the current active booking. Cancellation, expiry, reassignment or
+completion removes buyer access on subsequent requests. Ad APIs use private,
+non-stored responses and public pages receive sanitized ad data.
+
+Address suggestions supply only locality fields for the separate public area.
+Existing ads keep their private details and use the approximate map until the
+seller adds a public label. Sellers should keep private information out of public
+titles, descriptions, photos and the public area field.
+
 ### Booking availability waitlist
 
 Booked ads show **Notify me if available** to other buyers. Signed-out visitors are

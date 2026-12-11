@@ -48,7 +48,7 @@ export function fakeGeocoder(url: URL): unknown {
     return {
       features: found.map((p) => ({
         geometry: { coordinates: [p.longitude, p.latitude] },
-        properties: { fullAddress: `${p.houseNumber} ${p.road}, ${p.city}, BC`, score: 100, matchPrecision: "CIVIC_NUMBER" },
+        properties: { fullAddress: `${p.houseNumber} ${p.road}, ${p.city}, BC`, localityName: p.city, score: 100, matchPrecision: "CIVIC_NUMBER" },
       })),
     };
   }

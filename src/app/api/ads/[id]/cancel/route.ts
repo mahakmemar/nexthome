@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { recordWaitlistAvailability, scheduleWaitlistPush } from "@/lib/waitlist";
+import { adForViewer } from "@/lib/pickup-privacy";
 
 // A helper gives up their booked spot. The ad goes back to ACTIVE with its time
 // slots available again, so someone else can book it.
@@ -44,7 +45,7 @@ async function handlePOST(
 
   const updated = await db.ad.findUnique({ where: { id } });
   scheduleWaitlistPush([id]);
-  return NextResponse.json(updated);
+  return NextResponse.json(updated ? adForViewer(updated, user.id) : null, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export const POST = observeRoute("booking.cancel", "/api/ads/[id]/cancel", handlePOST);

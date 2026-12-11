@@ -17,6 +17,7 @@ import { canSayOnTheWay, onTheWayWindow, slotLabel } from "@/lib/slots";
 import { getRules } from "@/lib/rules";
 import { UserGroupIcon } from "@heroicons/react/24/outline";
 import { TagMark } from "@/components/TagMark";
+import { adForViewer, approximatePickupPoint, PICKUP_AREA_GRID } from "@/lib/pickup-privacy";
 
 export const dynamic = "force-dynamic";
 
@@ -39,15 +40,15 @@ export default async function HomePage({
       where: {
         status: { in: ["ACTIVE", "CLAIMED"] },
         isPaused: false,
-        latitude: { gte: box.minLat, lte: box.maxLat },
-        longitude: { gte: box.minLon, lte: box.maxLon },
+        latitude: { gte: box.minLat - PICKUP_AREA_GRID / 2, lte: box.maxLat + PICKUP_AREA_GRID / 2 },
+        longitude: { gte: box.minLon - PICKUP_AREA_GRID / 2, lte: box.maxLon + PICKUP_AREA_GRID / 2 },
       },
     });
     shown = candidates
-      .map((ad) => ({
-        ad,
-        km: haversineDistanceKm(area.latitude, area.longitude, ad.latitude!, ad.longitude!),
-      }))
+      .flatMap(ad => {
+        const point = approximatePickupPoint(ad);
+        return point ? [{ ad, km: haversineDistanceKm(area.latitude, area.longitude, point.latitude, point.longitude) }] : [];
+      })
       .filter((item) => item.km <= NEARBY_KM)
       .sort((a, b) => a.km - b.km)
       .slice(0, 30);
@@ -155,7 +156,7 @@ export default async function HomePage({
         <h2 className="text-xl font-bold text-neutral-900">{sectionTitle}</h2>
         {area ? (
           <p className="mb-3 mt-1 text-sm text-neutral-500">
-            Within {NEARBY_KM} km, nearest first.{" "}
+            Within {NEARBY_KM} km, nearest first. Distances are approximate.{" "}
             <Link data-observe="navigation" data-observe-target="navigation.navigate.13" href="/" className="font-semibold text-brand-blue">
               Show all ads
             </Link>
@@ -168,9 +169,9 @@ export default async function HomePage({
           {shown.map(({ ad, km }) => (
             <AdCard
               key={ad.id}
-              ad={ad}
+              ad={adForViewer(ad, null)}
               className="w-44 snap-start desktop:w-full"
-              note={[ad.status === "CLAIMED" ? "Booked · awaiting pick-up" : null, km !== null ? formatDistance(km) : null].filter(Boolean).join(" · ") || undefined}
+              note={[ad.status === "CLAIMED" ? "Booked · awaiting pick-up" : null, km !== null ? `About ${formatDistance(km)}` : null].filter(Boolean).join(" · ") || undefined}
             />
           ))}
           {shown.length === 0 &&
@@ -196,7 +197,7 @@ export default async function HomePage({
             {booked.map((ad) => (
               <AdCard
                 key={ad.id}
-                ad={ad}
+                ad={adForViewer(ad, null)}
                 className="w-44 snap-start desktop:w-full"
                 note={ad.claimedSlot ? slotLabel(ad.claimedSlot) : undefined}
               />

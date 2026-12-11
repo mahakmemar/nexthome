@@ -35,9 +35,19 @@ export type NominatimAddress = {
   village?: string;
   municipality?: string;
   suburb?: string;
+  neighbourhood?: string;
+  city_district?: string;
   postcode?: string;
   country_code?: string;
 };
+
+/** Only locality fields: never reuse a full address, street, building or postcode. */
+export function publicAreaFromAddress(address: NominatimAddress | undefined) {
+  if (!address) return "";
+  const neighborhood = address.neighbourhood ?? address.suburb ?? address.city_district;
+  const city = address.city ?? address.town ?? address.village ?? address.municipality;
+  return [...new Set([neighborhood, city].filter((part): part is string => !!part?.trim()).map(part => part.trim()))].join(", ").slice(0, 120);
+}
 
 // Countries that write the number before the street ("12 Main St").
 const NUMBER_FIRST = new Set(["us", "ca", "gb", "au", "ie", "nz"]);

@@ -6,12 +6,13 @@ import { cachedJson } from "@/lib/nominatim";
 
 type Feature = {
   geometry: { coordinates: [number, number] };
-  properties: { fullAddress: string; score: number; matchPrecision: string };
+  properties: { fullAddress: string; score: number; matchPrecision: string; localityName?: string };
 };
 
 export type BcResult = {
   address: string;
   label: string;
+  publicArea: string;
   latitude: number;
   longitude: number;
   /** "building": a specific site or unit. "block": placed along the block face for that number. */
@@ -43,6 +44,7 @@ export async function bcGeocode(q: string): Promise<BcResult[]> {
     .map((f) => ({
       address: f.properties.fullAddress.replace(/, BC$/, ""),
       label: f.properties.fullAddress,
+      publicArea: f.properties.localityName?.trim().slice(0, 120) ?? "",
       longitude: f.geometry.coordinates[0],
       latitude: f.geometry.coordinates[1],
       precision: BUILDING.has(f.properties.matchPrecision) ? ("building" as const) : ("block" as const),

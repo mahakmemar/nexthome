@@ -7,6 +7,7 @@ import { locationAvailabilityError, locationPermissionHint } from "@/lib/device-
 
 export type AddressValue = {
   address: string;
+  publicArea?: string;
   latitude: number | null;
   longitude: number | null;
 };
@@ -14,6 +15,7 @@ export type AddressValue = {
 type Suggestion = {
   label: string;
   address: string;
+  publicArea?: string;
   hasHouseNumber: boolean;
   /** building = exact address, block = right block for that number, street = street only */
   precision: "building" | "block" | "street";
@@ -129,9 +131,9 @@ export function AddressAutocomplete({
     // A street-only match has no trustworthy point (a street can be kilometres long), so
     // keep the address text with the number the person typed, but save no coordinates.
     if (s.precision === "street") {
-      onChange({ address: s.address, latitude: null, longitude: null });
+      onChange({ address: s.address, publicArea: s.publicArea ?? "", latitude: null, longitude: null });
     } else {
-      onChange({ address: s.address, latitude: s.latitude, longitude: s.longitude });
+      onChange({ address: s.address, publicArea: s.publicArea ?? "", latitude: s.latitude, longitude: s.longitude });
     }
     setPicked(s.precision);
     setMissingNumber(false);
@@ -160,7 +162,7 @@ export function AddressAutocomplete({
           const body = await res.json();
           if (!res.ok || !body.address) throw new Error("no address");
           // Keep the device's own coordinates: they are more exact than the address point.
-          onChange({ address: body.address, latitude: lat, longitude: lon });
+          onChange({ address: body.address, publicArea: body.publicArea ?? "", latitude: lat, longitude: lon });
           setPicked("device");
           setMissingNumber(!body.hasHouseNumber);
           if (accuracy > 100) {
@@ -215,7 +217,7 @@ export function AddressAutocomplete({
         value={value}
         onChange={(e) => {
           // Typing changes the address, so any earlier exact location no longer applies.
-          onChange({ address: e.target.value, latitude: null, longitude: null });
+          onChange({ address: e.target.value, publicArea: "", latitude: null, longitude: null });
           setMissingNumber(false);
           setPicked(null);
           setAccuracyNote(null);
