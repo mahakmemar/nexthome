@@ -3,7 +3,8 @@ import { publicUserSelect } from "@/lib/user";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { validateOfferedSlots } from "@/lib/slots";
+import { isSlotInPast, parseSlots, validateOfferedSlots } from "@/lib/slots";
+import { validateAdEdit } from "@/lib/ad-edit";
 
 async function handleGET(
   _req: Request,
@@ -14,7 +15,7 @@ async function handleGET(
     where: { id },
     include: { poster: { select: publicUserSelect }, claimedBy: { select: publicUserSelect } },
   });
-  if (!ad) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!ad || ad.isPaused && ad.posterId !== (await getSessionUser())?.id) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json(ad);
 }
 
@@ -25,25 +26,52 @@ async function handlePATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const user = await getSessionUser();
-  if (!user) return NextResponse.json({ error: "Log in to edit pick-up times", code: "AUTH_REQUIRED" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Log in to manage your ad", code: "AUTH_REQUIRED" }, { status: 401 });
   const { id } = await params;
   const ad = await db.ad.findUnique({ where: { id } });
   if (!ad) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (ad.posterId !== user.id) {
-    return NextResponse.json({ error: "Only the seller can edit these pick-up times" }, { status: 403 });
+    return NextResponse.json({ error: "Only the seller can manage this ad" }, { status: 403 });
   }
   if (ad.status !== "ACTIVE") {
-    return NextResponse.json({ error: "Pick-up times can only be edited while the item is available. An existing booking keeps its agreed time." }, { status: 409 });
+    return NextResponse.json({ error: "This ad is booked or completed. You can edit or pause an available ad, or relist a completed ad. An existing booking keeps its agreed details." }, { status: 409 });
   }
   const body = await req.json().catch(() => null);
+  if (body?.expectedVersion !== undefined && body.expectedVersion !== ad.contentVersion) {
+    return NextResponse.json({ error: "This ad changed. Refresh the page before saving so you don't overwrite newer changes." }, { status: 409 });
+  }
+  if (body?.action === "edit" || body?.action === "pause" || body?.action === "resume") {
+    if (!Number.isInteger(body.expectedVersion) || body.expectedVersion !== ad.contentVersion) {
+      return NextResponse.json({ error: "This ad changed. Refresh the page before saving so you don't overwrite newer changes." }, { status: 409 });
+    }
+    let data: { isPaused?: boolean; timeSlots?: string; title?: string; description?: string; photos?: string; price?: number; serviceFee?: number; total?: number };
+    if (body.action === "edit") {
+      const result = await validateAdEdit(body);
+      if ("error" in result) return NextResponse.json({ error: result.error }, { status: 400 });
+      data = result.data;
+    } else if (body.action === "pause") {
+      data = { isPaused: true };
+    } else {
+      const slots = validateOfferedSlots(parseSlots(ad.timeSlots).filter(slot => !isSlotInPast(slot)));
+      if (!slots.ok) return NextResponse.json({ error: "Add new pick-up times using Edit ad before resuming." }, { status: 400 });
+      data = { isPaused: false, timeSlots: JSON.stringify(slots.slots) };
+    }
+    const updated = await db.ad.updateMany({
+      where: { id, posterId: user.id, status: "ACTIVE", contentVersion: body.expectedVersion },
+      data: { ...data, contentVersion: { increment: 1 } },
+    });
+    if (!updated.count) return NextResponse.json({ error: "This ad was booked or changed while you were editing. Refresh the page before trying again." }, { status: 409 });
+    return NextResponse.json({ id });
+  }
+  if (body?.action !== undefined) return NextResponse.json({ error: "Choose a valid ad action" }, { status: 400 });
   const slots = validateOfferedSlots(body?.timeSlots);
   if (!slots.ok) {
     return NextResponse.json({ error: slots.error, passedSlots: slots.passed }, { status: 400 });
   }
   // Changing times and booking an item must not overwrite one another.
   const updated = await db.ad.updateMany({
-    where: { id, posterId: user.id, status: "ACTIVE", timeSlots: ad.timeSlots },
-    data: { timeSlots: JSON.stringify(slots.slots) },
+    where: { id, posterId: user.id, status: "ACTIVE", contentVersion: ad.contentVersion },
+    data: { timeSlots: JSON.stringify(slots.slots), contentVersion: { increment: 1 } },
   });
   if (updated.count === 0) {
     return NextResponse.json({ error: "This item changed while you were editing. Refresh the page before trying again." }, { status: 409 });
@@ -51,4 +79,4 @@ async function handlePATCH(
   return NextResponse.json({ timeSlots: slots.slots });
 }
 
-export const PATCH = observeRoute("ad.update_times", "/api/ads/[id]", handlePATCH);
+export const PATCH = observeRoute("ad.update", "/api/ads/[id]", handlePATCH);

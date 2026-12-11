@@ -5,16 +5,18 @@ import { useRouter } from "next/navigation";
 import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
 import { groupSlotsByDay, isSlotInPast } from "@/lib/slots";
 
-export function SellerTimesSection({ adId, timeSlots }: { adId: string; timeSlots: string[] }) {
+export function SellerTimesSection({ adId, timeSlots, contentVersion }: { adId: string; timeSlots: string[]; contentVersion: number }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
+  const [draftVersion, setDraftVersion] = useState(contentVersion);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
   function edit() {
     setDraft(timeSlots.filter(slot => !isSlotInPast(slot)));
+    setDraftVersion(contentVersion);
     setError(null);
     setSaved(false);
     setEditing(true);
@@ -27,7 +29,7 @@ export function SellerTimesSection({ adId, timeSlots }: { adId: string; timeSlot
       const response = await fetch(`/api/ads/${adId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ timeSlots: draft }),
+        body: JSON.stringify({ timeSlots: draft, expectedVersion: draftVersion }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));

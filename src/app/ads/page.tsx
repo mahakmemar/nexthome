@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function AdsPage() {
   await releaseMissedPickups();
   const ads = await db.ad.findMany({
-    where: { status: { in: ["ACTIVE", "CLAIMED"] } },
+    where: { status: { in: ["ACTIVE", "CLAIMED"] }, isPaused: false },
     orderBy: { createdAt: "desc" },
   });
 

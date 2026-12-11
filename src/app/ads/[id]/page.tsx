@@ -25,6 +25,7 @@ import { SIZES, categoryLabel } from "@/lib/types";
 import { timeAgo } from "@/lib/time";
 import { adPriceLabel } from "@/lib/money";
 import { AdViewTracker } from "@/components/AdViewTracker";
+import { SellerAdActions } from "@/components/SellerAdActions";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export default async function AdDetailPage({
   const viewer = await getSessionUser();
   const bookedCount = viewer ? await countActiveBookings(viewer.id) : 0;
   const ad = await db.ad.findUnique({ where: { id }, include: { claimedBy: { select: publicUserSelect }, poster: { select: publicUserSelect } } });
-  if (!ad) notFound();
+  if (!ad || ad.isPaused && ad.posterId !== viewer?.id) notFound();
 
   // The poster sees how reliable the buyer has been, and rates the pick-up afterwards.
   const isPoster = Boolean(viewer && ad.posterId === viewer.id);
@@ -105,6 +106,7 @@ export default async function AdDetailPage({
         {ad.price < 0 && <p className="mt-2 text-sm text-neutral-600">The seller pays this amount to the person who picks up the item.</p>}
 
         <p className="mt-4 whitespace-pre-line text-neutral-700">{ad.description}</p>
+        {isPoster && <SellerAdActions ad={ad} />}
 
         <p className="mt-4 text-sm font-medium text-neutral-500">
           {categoryLabel(ad.category)}
@@ -146,11 +148,12 @@ export default async function AdDetailPage({
         </div>
 
         {ad.status === "ACTIVE" && isPoster && (
-          <SellerTimesSection adId={ad.id} timeSlots={upcoming} />
+          <SellerTimesSection adId={ad.id} timeSlots={upcoming} contentVersion={ad.contentVersion} />
         )}
         {ad.status === "ACTIVE" && !isPoster && (
           <ClaimSection
             adId={ad.id}
+            contentVersion={ad.contentVersion}
             timeSlots={upcoming}
             expired={offered.length > 0 && upcoming.length === 0}
             signedIn={Boolean(viewer)}

@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/session";
 import { releaseMissedPickups } from "@/lib/auto-release";
 import { AdCard } from "@/components/AdCard";
 import { FacebookShare } from "@/components/FacebookShare";
+import { SellerAdActions } from "@/components/SellerAdActions";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,8 @@ export default async function MyAdsPage() {
             {postedOpen.map((ad) => (
               <div key={ad.id} className="min-w-0">
                 <AdCard ad={ad} className="block w-full" />
-                {ad.status === "ACTIVE" && <FacebookShare title={ad.title} adUrl={new URL(`/ads/${ad.id}`, appUrl).href} />}
+                <SellerAdActions ad={ad} />
+                {ad.status === "ACTIVE" && !ad.isPaused && <FacebookShare title={ad.title} adUrl={new URL(`/ads/${ad.id}`, appUrl).href} />}
               </div>
             ))}
           </div>
@@ -87,7 +89,9 @@ export default async function MyAdsPage() {
         ) : (
           <div className="grid grid-cols-2 gap-3 desktop:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] desktop:gap-4">
             {completed.map((ad) => (
-              <AdCard key={ad.id} ad={ad} className="w-full" />
+              <div key={ad.id} className="min-w-0"><AdCard ad={ad} className="block w-full" />
+                {ad.posterId === viewer?.id && <SellerAdActions ad={ad} />}
+              </div>
             ))}
           </div>
         )}

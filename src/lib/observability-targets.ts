@@ -1,5 +1,14 @@
 // Static control names; never generated from user data.
 export const targets = [
+  "SellerAdActions.edit.1",
+  "SellerAdActions.pause.2",
+  "SellerAdActions.relist.3",
+  "AdEditor.save.1",
+  "AdEditor.title.2",
+  "AdEditor.description.3",
+  "AdEditor.submit.4",
+  "AdEditor.cancel.5",
+  "PhotosStep.cover.3",
   "PhotoCarousel.open.2",
   "PhotoCarousel.zoom.3",
   "PhotoCarousel.close.4",

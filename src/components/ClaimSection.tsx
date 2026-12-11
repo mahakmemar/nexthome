@@ -12,6 +12,7 @@ import { groupSlotsByDay } from "@/lib/slots";
  */
 export function ClaimSection({
   adId,
+  contentVersion,
   timeSlots,
   signedIn,
   initialSlot,
@@ -20,6 +21,7 @@ export function ClaimSection({
   expired = false,
 }: {
   adId: string;
+  contentVersion: number;
   timeSlots: string[];
   signedIn: boolean;
   /** A slot chosen before logging in, restored when they come back. */
@@ -104,6 +106,7 @@ export function ClaimSection({
 
       <PickUpButton
         adId={adId}
+        expectedVersion={contentVersion}
         slot={selected}
         signedIn={signedIn}
         disabled={atLimit || expired || (hasSlots && !selected)}

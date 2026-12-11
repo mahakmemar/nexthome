@@ -30,6 +30,30 @@ Hourly SQLite backups run independently of app deployments and upload to the
 private `theswapcommunity-sqlite-backups` Google Cloud Storage bucket. See
 [backup operations and restore instructions](ops/backup/README.md).
 
+### Editing, pausing and relisting ads
+
+Sellers can use **Edit ad** from My ads or an ad's detail page to change its title,
+description, photos, cover photo, price/payment direction and pick-up times. Edits
+keep the existing ad ID, location, booking history and view counts. Photo uploads
+must finish before saving; cancelling leaves the stored ad unchanged. Removing a
+photo from an ad does not delete the shared upload file.
+
+**Pause ad** hides an unbooked ad from Home, Ads and public API/detail links, and
+prevents booking. It remains visible to its owner in My ads. Editing a paused ad
+keeps it paused. **Resume ad** makes it available again if it has future pick-up
+times; otherwise the seller must add times first. Admin statistics label paused
+ads separately.
+
+Booked ads cannot be edited or paused. Version checks prevent stale edits and
+bookings from silently accepting changed details or prices. Older clients that
+omit a version can only book an ad that has never been edited.
+
+Completed ads offer **Relist ad**, which creates a new active ad with fresh times
+and copies the chosen content and existing location/carrying details. The original
+completed booking, messages, ratings and analytics are not moved or reset. Each
+form uses a new UUID as the new ad ID so duplicate submissions/retries produce one
+listing. No production records are altered by test scenarios.
+
 ### Admin dashboard
 
 `/admin` is restricted to accounts with the server-managed `User.isAdmin` flag.

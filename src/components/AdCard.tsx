@@ -10,6 +10,7 @@ type AdCardAd = {
   title: string;
   price: number;
   status: string;
+  isPaused?: boolean;
   photos: string; // JSON-encoded string[]
   /** When the helper said they're on the way, for the badge on a booked ad. */
   onTheWayAt?: Date | null;
@@ -63,13 +64,15 @@ export async function AdCard({
           <div
             data-testid="sim-people"
             className={`absolute inset-x-0 z-10 bg-yellow-300 px-2 py-0.5 text-[11px] font-semibold leading-tight text-neutral-900 ${
-              ad.status !== "ACTIVE" ? "top-6" : "top-0"
+              ad.status !== "ACTIVE" || ad.isPaused ? "top-6" : "top-0"
             }`}
           >
             <p className="truncate">Posted by {posterName}</p>
             {buyerName && <p className="truncate">Booked by {buyerName}</p>}
           </div>
         )}
+
+        {ad.isPaused && <div className="absolute inset-x-0 top-0 bg-neutral-700 px-2 py-1 text-center text-[11px] font-semibold text-white">Paused</div>}
 
         {ad.status === "COMPLETED" && (
           <div

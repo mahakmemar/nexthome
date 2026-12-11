@@ -81,6 +81,7 @@ export function TimeSlotsStep({
           const active = day === date;
           return (
             <button data-observe="TimeSlotsStep" data-observe-target="TimeSlotsStep.setDate.1"
+              type="button"
               key={day}
               onClick={() => setDate(day)}
               aria-pressed={active}
@@ -114,6 +115,7 @@ export function TimeSlotsStep({
           const unavailable = isSlotInPast(slot, now) || (atLimit && !active);
           return (
             <button data-observe="TimeSlotsStep" data-observe-target="TimeSlotsStep.toggle.2"
+              type="button"
               key={slot}
               onClick={() => toggle(slot)}
               disabled={unavailable}
@@ -143,6 +145,7 @@ export function TimeSlotsStep({
             {chosen.map((slot) => (
               <li key={slot}>
                 <button data-observe="TimeSlotsStep" data-observe-target="TimeSlotsStep.toggle.3"
+                  type="button"
                   onClick={() => toggle(slot)}
                   aria-label={`Remove ${slotLabel(slot, now)}`}
                   className="flex items-center gap-1 rounded-full bg-brand-navy py-1.5 pl-3 pr-2 text-xs font-semibold text-white"

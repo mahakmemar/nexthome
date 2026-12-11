@@ -38,7 +38,7 @@ export default async function AdminPage({ searchParams }: {
     db.user.count({ where: { lastLoginAt: { not: null } } }),
     db.user.count({ where: { lastLoginAt: { gte: new Date(currentMs() - 24 * 60 * 60 * 1000) } } }),
     db.ad.count(),
-    db.ad.groupBy({ by: ["status"], _count: true }),
+    db.ad.groupBy({ by: ["status", "isPaused"], _count: true }),
     db.adView.aggregate({ _sum: { views: true } }),
     db.$queryRaw<{ accounts: bigint; guests: bigint }[]>`SELECT COUNT(DISTINCT "userId") AS accounts, COUNT(DISTINCT CASE WHEN "userId" IS NULL THEN "visitorKey" END) AS guests FROM "AdView"`,
     db.user.count({ where: userWhere }),
@@ -53,7 +53,7 @@ export default async function AdminPage({ searchParams }: {
       _count: { select: { postedAds: true } },
     }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (usersPage - 1) * PAGE_SIZE, take: PAGE_SIZE }),
     db.ad.findMany({ where: adWhere, select: {
-      id: true, title: true, status: true, createdAt: true,
+      id: true, title: true, status: true, isPaused: true, createdAt: true,
       poster: { select: { id: true, name: true, email: true } },
     }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (adsPage - 1) * PAGE_SIZE, take: PAGE_SIZE }),
   ]);
@@ -95,7 +95,7 @@ export default async function AdminPage({ searchParams }: {
         <dt className="text-sm text-neutral-600">{metric.label}</dt><dd className="mt-2 font-display text-3xl font-extrabold text-brand-navy">{metric.value.toLocaleString("en-CA")}</dd>
       </div>)}
     </dl>
-    <p className="text-sm text-neutral-600">{statuses.map(status => `${status._count} ${statusLabels[status.status].toLowerCase()}`).join(" · ") || "No ads posted yet."}</p>
+    <p className="text-sm text-neutral-600">{statuses.map(status => `${status._count} ${status.isPaused ? "paused" : statusLabels[status.status].toLowerCase()}`).join(" · ") || "No ads posted yet."}</p>
     <div className="rounded-[var(--radius-card)] bg-brand-navy/5 p-4 text-sm leading-relaxed text-neutral-700">
       Sign-in and view tracking starts with this update; earlier activity is unavailable. Sign-ins include account creation, email login and social login. This does not measure how many people are online right now.
       Ad views count opened ad pages, including repeat visits; sellers viewing their own ads are excluded. Each signed-in account counts once per ad, across devices. Guest browsers are counted separately and may include the same person on multiple devices or after clearing cookies. Times are shown in Vancouver time.
@@ -134,7 +134,7 @@ export default async function AdminPage({ searchParams }: {
             return <tr key={ad.id}>
               <th scope="row" className={`${cell} font-semibold`}><Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href={`/ads/${ad.id}`} className="text-brand-blue underline">{ad.title}</Link></th>
               <td className={cell}><span className="block font-medium">{ad.poster.name}</span><span className="break-all text-xs text-neutral-500">{ad.poster.email ?? "Social account · no email"}</span></td>
-              <td className={cell}>{statusLabels[ad.status]}</td><td className={cell}>{counts?._sum.views ?? 0}</td><td className={cell}>{accounts}</td><td className={cell}>{(counts?._count ?? 0) - accounts}</td><td className={cell}>{date(ad.createdAt)}</td>
+              <td className={cell}>{ad.isPaused ? "Paused" : statusLabels[ad.status]}</td><td className={cell}>{counts?._sum.views ?? 0}</td><td className={cell}>{accounts}</td><td className={cell}>{(counts?._count ?? 0) - accounts}</td><td className={cell}>{date(ad.createdAt)}</td>
             </tr>;
           })}</tbody>
         </table>{ads.length === 0 && <p className="p-4 text-sm text-neutral-500">No matching ads.</p>}</div>

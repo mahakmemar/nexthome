@@ -121,6 +121,8 @@ model Ad {
   size        Size
   photos      String // JSON-encoded array of photo URLs
   status      AdStatus @default(ACTIVE)
+  isPaused    Boolean  @default(false)
+  contentVersion Int   @default(0)
 
   address        String
   latitude       Float?

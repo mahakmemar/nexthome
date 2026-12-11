@@ -43,8 +43,11 @@ async function handlePOST(
       { status: 409 },
     );
   }
-  if (ad.status !== "ACTIVE") {
+  if (ad.status !== "ACTIVE" || ad.isPaused) {
     return NextResponse.json({ error: "Ad is no longer available" }, { status: 409 });
+  }
+  if ((body.expectedVersion ?? 0) !== ad.contentVersion) {
+    return NextResponse.json({ error: "This ad's details or price changed. Refresh the page and review the updated ad before booking.", code: "AD_CHANGED" }, { status: 409 });
   }
 
   // Every ad has time slots, so a booking always names one of them.
@@ -68,7 +71,7 @@ async function handlePOST(
 
     const claimed = await tx.ad.updateMany({
       // A seller may have edited the offered times since we checked this slot.
-      where: { id, status: "ACTIVE", timeSlots: ad.timeSlots },
+      where: { id, status: "ACTIVE", isPaused: false, contentVersion: ad.contentVersion },
       data: {
         status: "CLAIMED",
         claimedById: user.id,

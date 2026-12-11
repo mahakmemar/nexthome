@@ -14,7 +14,7 @@ export function PriceStep({
   priceMode: PriceMode;
   onChange: (price: number) => void;
   onModeChange: (mode: PriceMode) => void;
-  onContinue: () => void;
+  onContinue?: () => void;
 }) {
   return (
     <div className="px-4 py-6">
@@ -49,7 +49,7 @@ export function PriceStep({
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-lg font-semibold text-neutral-400"
+          className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-lg font-semibold text-neutral-500"
         >
           {CURRENCY}
         </span>
@@ -59,7 +59,7 @@ export function PriceStep({
           {priceMode === "pay" && price === 0 ? "Enter how much you will pay for pick-up to continue." : "Enter an amount of 0 or more, with up to 2 decimal places."}
         </p>
       )}
-      <Continue onClick={onContinue} disabled={!isValidPriceAmount(price) || priceMode === "pay" && price <= 0} />
+      {onContinue && <Continue onClick={onContinue} disabled={!isValidPriceAmount(price) || priceMode === "pay" && price <= 0} />}
     </div>
   );
 }

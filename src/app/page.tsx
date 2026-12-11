@@ -38,6 +38,7 @@ export default async function HomePage({
     const candidates = await db.ad.findMany({
       where: {
         status: { in: ["ACTIVE", "CLAIMED"] },
+        isPaused: false,
         latitude: { gte: box.minLat, lte: box.maxLat },
         longitude: { gte: box.minLon, lte: box.maxLon },
       },
@@ -52,7 +53,7 @@ export default async function HomePage({
       .slice(0, 30);
   } else {
     const newest = await db.ad.findMany({
-      where: { status: { in: ["ACTIVE", "CLAIMED"] } },
+      where: { status: { in: ["ACTIVE", "CLAIMED"] }, isPaused: false },
       orderBy: { createdAt: "desc" },
       take: 30,
     });

@@ -15,12 +15,15 @@ export function PhotosStep({
   value,
   onChange,
   onContinue,
+  onBusyChange,
 }: {
   value: string[];
   onChange: (photos: string[]) => void;
-  onContinue: () => void;
+  onContinue?: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const [uploading, setUploading] = useState(0);
+  useEffect(() => { onBusyChange?.(uploading > 0); }, [uploading, onBusyChange]);
   const [errors, setErrors] = useState<string[]>([]);
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -187,6 +190,11 @@ export function PhotosStep({
                   Cover
                 </span>
               )}
+              {i > 0 && <button data-observe="PhotosStep" data-observe-target="PhotosStep.cover.3"
+                type="button" onClick={() => onChange([url, ...value.filter(photo => photo !== url)])}
+                className="absolute inset-x-0 bottom-0 bg-black/70 py-1 text-center text-xs font-semibold text-white">
+                Make cover
+              </button>}
               <button data-observe="PhotosStep" data-observe-target="PhotosStep.remove.2"
                 type="button"
                 onClick={() => remove(url)}
@@ -213,7 +221,7 @@ export function PhotosStep({
         <p className="mt-4 text-center text-xs text-neutral-500">Add at least one photo to continue.</p>
       )}
 
-      <Continue onClick={onContinue} disabled={value.length === 0 || uploading > 0} />
+      {onContinue && <Continue onClick={onContinue} disabled={value.length === 0 || uploading > 0} />}
     </div>
   );
 }

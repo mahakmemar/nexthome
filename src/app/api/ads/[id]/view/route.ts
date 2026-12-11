@@ -13,9 +13,10 @@ async function handlePOST(request: Request, { params }: { params: Promise<{ id: 
   const secret = process.env.SESSION_SECRET;
   if (!secret || secret.length < 32) return new Response(null, { status: 503 });
   const { id } = await params;
-  const ad = await db.ad.findUnique({ where: { id }, select: { posterId: true } });
+  const ad = await db.ad.findUnique({ where: { id }, select: { posterId: true, isPaused: true } });
   if (!ad) return new Response(null, { status: 404 });
   const user = await getSessionUser();
+  if (ad.isPaused && user?.id !== ad.posterId) return new Response(null, { status: 404 });
   if (user?.id === ad.posterId) return new Response(null, { status: 204 });
   const store = await cookies();
   let visitor = store.get("ad_visitor")?.value;

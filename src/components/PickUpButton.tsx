@@ -7,11 +7,13 @@ import { FixedBottomBar } from "@/components/FixedBottomBar";
 
 export function PickUpButton({
   adId,
+  expectedVersion,
   slot,
   signedIn,
   disabled,
 }: {
   adId: string;
+  expectedVersion: number;
   /** The one time slot the helper chose. Required when the ad offers slots. */
   slot?: string | null;
   signedIn: boolean;
@@ -40,7 +42,7 @@ export function PickUpButton({
       const res = await fetch(`/api/ads/${adId}/pick-up`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slot: slot ?? null }),
+        body: JSON.stringify({ slot: slot ?? null, expectedVersion }),
       });
       if (res.status === 401) {
         // Session expired or was cleared in another tab.
@@ -77,7 +79,7 @@ export function PickUpButton({
           </Link>
         </div>
       )}
-      {error && <p className="mb-2 text-center text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="mb-2 text-center text-sm text-red-600">{error}</p>}
       <button data-observe="PickUpButton" data-observe-target="PickUpButton.handlePickUp.4"
         onClick={handlePickUp}
         disabled={disabled || loading}

@@ -10,6 +10,7 @@ import { adPriceSchema } from "@/lib/validation";
 
 async function handleGET() {
   const ads = await db.ad.findMany({
+    where: { isPaused: false },
     orderBy: { createdAt: "desc" },
     include: { poster: { select: publicUserSelect }, claimedBy: { select: publicUserSelect } },
   });

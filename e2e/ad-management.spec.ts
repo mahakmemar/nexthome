@@ -1,0 +1,199 @@
+import { expect, test, type Page } from "@playwright/test";
+import { loadScenario, newPage, pageAs, setClock } from "./sim";
+import { pngPhoto } from "./images";
+import { randomUUID } from "node:crypto";
+
+async function editData(page: Page, id: string) {
+  const ad = await (await page.request.get(`/api/ads/${id}`)).json();
+  return { action: "edit", title: ad.title, description: ad.description, price: Math.abs(ad.price), priceMode: ad.price < 0 ? "pay" : "charge",
+    photos: JSON.parse(ad.photos), timeSlots: JSON.parse(ad.timeSlots), expectedVersion: ad.contentVersion };
+}
+
+test("seller edits title, description, price and photos without replacing the ad @desktop", async ({ browser, request }, info) => {
+  const { ads } = await loadScenario(request, "booked-ads");
+  const seller = await pageAs(browser, "poster", info.project.use.viewport);
+  await seller.goto(`/ads/${ads.open}`);
+  await seller.getByRole("link", { name: "Edit ad", exact: true }).click();
+  await seller.getByLabel("Title", { exact: true }).fill("Updated desk");
+  await seller.getByLabel("Description", { exact: true }).fill("New measurements and details.");
+  await seller.locator("#photo-input").setInputFiles({ name: "replacement.png", mimeType: "image/png", buffer: await pngPhoto("#114499") });
+  await expect(seller.getByRole("img", { name: "Photo 2", exact: true })).toBeVisible();
+  await seller.getByRole("button", { name: "Make cover", exact: true }).click();
+  await seller.getByRole("button", { name: "Remove photo 2", exact: true }).click();
+  await seller.getByRole("radio", { name: "I pay for pick-up", exact: true }).check();
+  await seller.getByLabel("Amount (CAD)", { exact: true }).fill("12.75");
+  await seller.getByRole("button", { name: "15:00–16:00", exact: true }).click();
+  await expect(seller).toHaveURL(new RegExp(`/ads/${ads.open}/edit$`));
+  await seller.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(seller).toHaveURL(new RegExp(`/ads/${ads.open}$`));
+  await expect(seller.getByRole("heading", { name: "Updated desk", exact: true })).toBeVisible();
+  const ad = await (await seller.request.get(`/api/ads/${ads.open}`)).json();
+  expect(ad.price).toBe(-12.75); expect(ad.total).toBe(-12.75);
+  expect(ad.description).toBe("New measurements and details.");
+  expect(JSON.parse(ad.photos)).toHaveLength(1);
+  expect(JSON.parse(ad.photos)[0]).not.toContain("00000000510a");
+  expect(JSON.parse(ad.timeSlots)).toContain("2026-12-05@15-16");
+  expect(ad.contentVersion).toBe(1);
+  await seller.goto("/my-ads");
+  await expect(seller.getByRole("link", { name: /Updated desk Posted by/ })).toBeVisible();
+});
+
+test("pause hides the ad from browsing and direct buyer links, and resume restores it @desktop", async ({ browser, request }) => {
+  const { ads } = await loadScenario(request, "booked-ads");
+  const seller = await pageAs(browser, "poster");
+  const buyer = await pageAs(browser, "buyer");
+  const guest = await newPage(browser);
+  await seller.goto(`/ads/${ads.open}`);
+  await seller.getByRole("button", { name: "Pause ad", exact: true }).click();
+  await expect(seller.getByRole("button", { name: "Resume ad", exact: true })).toBeVisible();
+  expect((await buyer.goto(`/ads/${ads.open}`))?.status()).toBe(404);
+  expect((await guest.request.get(`/api/ads/${ads.open}`)).status()).toBe(404);
+  expect((await buyer.request.post(`/api/ads/${ads.open}/pick-up`, { data: { slot: "2026-12-05@14-15" } })).status()).toBe(409);
+  const publicAds = await (await request.get("/api/ads")).json();
+  expect(publicAds.some((ad: { id: string }) => ad.id === ads.open)).toBe(false);
+  for (const path of ["/", "/ads"]) {
+    await guest.goto(path);
+    await expect(guest.locator(`a[href="/ads/${ads.open}"]`)).toHaveCount(0);
+  }
+  await seller.goto("/my-ads");
+  await expect(seller.getByText("Paused", { exact: true })).toBeVisible();
+  await expect(seller.getByRole("button", { name: "Share on Facebook", exact: true })).toHaveCount(0);
+  await seller.getByRole("button", { name: "Resume ad", exact: true }).click();
+  await expect(seller.getByRole("button", { name: "Pause ad", exact: true })).toBeVisible();
+  await buyer.goto(`/ads/${ads.open}`);
+  await expect(buyer.getByRole("radio", { name: "14:00–15:00", exact: true })).toBeVisible();
+  const resumed = await (await seller.request.get(`/api/ads/${ads.open}`)).json();
+  expect(resumed.isPaused).toBe(false);
+  expect(resumed.contentVersion).toBe(2);
+});
+
+test("expired paused ads need new times; saving edits keeps them paused", async ({ browser, request }) => {
+  const { ads } = await loadScenario(request, "booked-ads");
+  const seller = await pageAs(browser, "poster");
+  expect((await seller.request.patch(`/api/ads/${ads.open}`, { data: { action: "pause", expectedVersion: 0 } })).status()).toBe(200);
+  await setClock(request, "2026-12-09T09:00");
+  await seller.goto(`/ads/${ads.open}`);
+  await seller.getByRole("button", { name: "Resume ad", exact: true }).click();
+  await expect(seller.getByRole("alert").filter({ hasText: "Add new pick-up times" })).toBeVisible();
+  await seller.getByRole("link", { name: "Edit ad", exact: true }).click();
+  await expect(seller.getByRole("button", { name: "Save changes", exact: true })).toBeDisabled();
+  await seller.getByRole("button", { name: "14:00–15:00", exact: true }).click();
+  await seller.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(seller).toHaveURL(new RegExp(`/ads/${ads.open}$`));
+  const edited = await (await seller.request.get(`/api/ads/${ads.open}`)).json();
+  expect(edited.isPaused).toBe(true);
+  expect(JSON.parse(edited.timeSlots)).toEqual(["2026-12-09@14-15"]);
+  await seller.getByRole("button", { name: "Resume ad", exact: true }).click();
+  await expect(seller.getByRole("button", { name: "Pause ad", exact: true })).toBeVisible();
+});
+
+test("only the seller can edit or relist, and booked details cannot change", async ({ browser, request }) => {
+  const { ads, users } = await loadScenario(request, "booked-ads");
+  const seller = await pageAs(browser, "poster");
+  const buyer = await pageAs(browser, "buyer");
+  const path = `/api/ads/${ads.open}`;
+  const data = await editData(seller, ads.open);
+  expect((await request.patch(path, { data })).status()).toBe(401);
+  expect((await buyer.request.patch(path, { data })).status()).toBe(403);
+  expect((await buyer.goto(`/ads/${ads.open}/edit`))?.status()).toBe(404);
+  for (const change of [{ title: "" }, { price: -1 }, { price: 1.001 }, { photos: [] }, { photos: ["https://example.com/photo.png"] }, { timeSlots: [] }, { priceMode: "pay", price: 0 }]) {
+    expect((await seller.request.patch(path, { data: { ...data, ...change } })).status()).toBe(400);
+  }
+  expect((await seller.request.patch(path, { data: { ...data, posterId: users.buyer, status: "COMPLETED", isPaused: true } })).status()).toBe(200);
+  const edited = await (await seller.request.get(path)).json();
+  expect(edited.posterId).toBe(users.poster); expect(edited.status).toBe("ACTIVE"); expect(edited.isPaused).toBe(false);
+  expect((await seller.request.patch(`/api/ads/${ads.dated}`, { data: { action: "pause", expectedVersion: 0 } })).status()).toBe(409);
+  expect((await seller.request.patch(`/api/ads/${ads.dated}`, { data })).status()).toBe(409);
+  await seller.goto(`/ads/${ads.dated}/edit`);
+  await expect(seller.getByText("This ad is booked.", { exact: false })).toBeVisible();
+  await expect(seller.getByRole("button", { name: "Save changes" })).toHaveCount(0);
+});
+
+test("relisting a completed ad creates a fresh listing and preserves the original @desktop", async ({ browser, request }) => {
+  const { ads } = await loadScenario(request, "flaky-buyer");
+  const seller = await pageAs(browser, "poster");
+  const original = await (await seller.request.get(`/api/ads/${ads.past1}`)).json();
+  await seller.goto("/my-ads");
+  const card = seller.getByRole("link", { name: /Past pick-up 1 Posted by/ }).locator("..");
+  await card.getByRole("link", { name: "Relist ad", exact: true }).click();
+  await expect(seller.getByLabel("Title", { exact: true })).toHaveValue("Past pick-up 1");
+  await expect(seller.getByRole("button", { name: "Publish again", exact: true })).toBeDisabled();
+  await seller.getByRole("button", { name: "14:00–15:00", exact: true }).click();
+  await seller.getByRole("button", { name: "Publish again", exact: true }).click();
+  await expect(seller).toHaveURL(/\/ads\/[^/]+$/);
+  const id = new URL(seller.url()).pathname.split("/").pop()!;
+  expect(id).not.toBe(ads.past1);
+  const fresh = await (await seller.request.get(`/api/ads/${id}`)).json();
+  expect(fresh.status).toBe("ACTIVE"); expect(fresh.isPaused).toBe(false);
+  expect(fresh.claimedById).toBeNull(); expect(fresh.claimedAt).toBeNull(); expect(fresh.claimedSlot).toBeNull(); expect(fresh.onTheWayAt).toBeNull();
+  expect(fresh.photos).toBe(original.photos); expect(fresh.posterId).toBe(original.posterId);
+  expect(JSON.parse(fresh.timeSlots)).toEqual(["2026-12-05@14-15"]);
+  expect(await (await seller.request.get(`/api/ads/${ads.past1}`)).json()).toEqual(original);
+});
+
+test("relist retries are idempotent and cannot be used on another seller's ad", async ({ browser, request }) => {
+  const { ads } = await loadScenario(request, "flaky-buyer");
+  const seller = await pageAs(browser, "poster");
+  const buyer = await pageAs(browser, "buyer");
+  const data = { ...await editData(seller, ads.past1), requestId: randomUUID(), timeSlots: ["2026-12-06@14-15"] };
+  const path = `/api/ads/${ads.past1}/relist`;
+  expect((await request.post(path, { data })).status()).toBe(401);
+  expect((await buyer.request.post(path, { data })).status()).toBe(403);
+  expect((await seller.request.post(`/api/ads/${ads.open}/relist`, { data })).status()).toBe(409);
+  const responses = await Promise.all([seller.request.post(path, { data }), seller.request.post(path, { data })]);
+  for (const response of responses) { expect(response.ok()).toBe(true); expect((await response.json()).id).toBe(data.requestId); }
+  const adsAfter = await (await request.get("/api/ads")).json();
+  expect(adsAfter.filter((ad: { id: string }) => ad.id === data.requestId)).toHaveLength(1);
+});
+
+test("stale edits and stale buyer pages cannot overwrite or book changed terms @desktop", async ({ browser, request }) => {
+  const { ads } = await loadScenario(request, "booked-ads");
+  const seller = await pageAs(browser, "poster");
+  const buyer = await pageAs(browser, "buyer");
+  await buyer.goto(`/ads/${ads.open}`);
+  await buyer.getByRole("radio", { name: "14:00–15:00", exact: true }).click();
+  const data = await editData(seller, ads.open);
+  expect((await seller.request.patch(`/api/ads/${ads.open}`, { data: { ...data, price: 25 } })).status()).toBe(200);
+  expect((await seller.request.patch(`/api/ads/${ads.open}`, { data: { ...data, title: "Stale title" } })).status()).toBe(409);
+  await buyer.getByRole("button", { name: "PICK UP", exact: true }).click();
+  await expect(buyer.getByRole("alert").filter({ hasText: "price changed" })).toBeVisible();
+  expect((await (await seller.request.get(`/api/ads/${ads.open}`)).json()).status).toBe("ACTIVE");
+  await buyer.reload();
+  await buyer.getByRole("radio", { name: "14:00–15:00", exact: true }).click();
+  await buyer.getByRole("button", { name: "PICK UP", exact: true }).click();
+  await expect(buyer.getByText("You have booked Today 14:00–15:00 to pick up this item.")).toBeVisible();
+});
+
+test("editing or pausing while a buyer books leaves one consistent outcome", async ({ browser, request }) => {
+  for (const action of ["edit", "pause"]) {
+    const { ads } = await loadScenario(request, "booked-ads");
+    const seller = await pageAs(browser, "poster");
+    const buyer = await pageAs(browser, "buyer");
+    const data = { ...await editData(seller, ads.open), action, price: 17 };
+    const path = `/api/ads/${ads.open}`;
+    const [change, book] = await Promise.all([
+      seller.request.patch(path, { data }), buyer.request.post(`${path}/pick-up`, { data: { slot: "2026-12-05@14-15", expectedVersion: 0 } }),
+    ]);
+    const ad = await (await seller.request.get(path)).json();
+    if (change.ok()) { expect(book.status()).toBe(409); expect(ad.status).toBe("ACTIVE"); expect(action === "pause" ? ad.isPaused : ad.price).toBe(action === "pause" ? true : 17); }
+    else { expect(change.status()).toBe(409); expect(book.status()).toBe(200); expect(ad.status).toBe("CLAIMED"); expect(ad.price).toBe(0); expect(ad.isPaused).toBe(false); }
+  }
+});
+
+test("cancelling or a failed save preserves the original and keeps the editing draft", async ({ browser, request }) => {
+  const { ads } = await loadScenario(request, "booked-ads");
+  const seller = await pageAs(browser, "poster");
+  await seller.goto(`/ads/${ads.open}/edit`);
+  await seller.getByLabel("Title", { exact: true }).fill("Unsaved title");
+  await seller.getByRole("link", { name: "Cancel", exact: true }).click();
+  await expect(seller.getByRole("heading", { name: "Free desk (open to book)", exact: true })).toBeVisible();
+  await seller.getByRole("link", { name: "Edit ad", exact: true }).click();
+  await seller.getByLabel("Title", { exact: true }).fill("Retry this title");
+  await seller.route(`**/api/ads/${ads.open}`, route => route.request().method() === "PATCH" ? route.abort("failed") : route.continue());
+  await seller.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(seller.getByRole("alert").filter({ hasText: "Your edits are still here" })).toBeVisible();
+  await expect(seller.getByLabel("Title", { exact: true })).toHaveValue("Retry this title");
+  await seller.unroute(`**/api/ads/${ads.open}`);
+  await seller.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(seller).toHaveURL(new RegExp(`/ads/${ads.open}$`));
+});
