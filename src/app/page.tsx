@@ -8,6 +8,7 @@ import {
   parseSearchArea,
 } from "@/lib/geo";
 import { AdCard } from "@/components/AdCard";
+import { BookedAdsNotice } from "@/components/BookedAdsNotice";
 import { HorizontalScroller } from "@/components/HorizontalScroller";
 import { LocationSearch } from "@/components/LocationSearch";
 import { getSessionUser } from "@/lib/session";
@@ -36,7 +37,7 @@ export default async function HomePage({
     const box = boundingBox(area.latitude, area.longitude, NEARBY_KM);
     const candidates = await db.ad.findMany({
       where: {
-        status: "ACTIVE",
+        status: { in: ["ACTIVE", "CLAIMED"] },
         latitude: { gte: box.minLat, lte: box.maxLat },
         longitude: { gte: box.minLon, lte: box.maxLon },
       },
@@ -51,13 +52,13 @@ export default async function HomePage({
       .slice(0, 30);
   } else {
     const newest = await db.ad.findMany({
-      where: { status: "ACTIVE" },
+      where: { status: { in: ["ACTIVE", "CLAIMED"] } },
       orderBy: { createdAt: "desc" },
       take: 30,
     });
     shown = newest.map((ad) => ({ ad, km: null }));
   }
-  const sectionTitle = area ? `Active ads near ${area.place}` : "Active ads in your area";
+  const sectionTitle = area ? `Ads near ${area.place}` : "Ads in your area";
 
   // The logged-in person's name, and the ads they have booked to pick up.
   const viewer = await getSessionUser();
@@ -161,26 +162,27 @@ export default async function HomePage({
         ) : (
           <div className="mb-3" />
         )}
+        {shown.some(({ ad }) => ad.status === "CLAIMED") && <BookedAdsNotice />}
         <HorizontalScroller label={sectionTitle}>
           {shown.map(({ ad, km }) => (
             <AdCard
               key={ad.id}
               ad={ad}
               className="w-44 snap-start desktop:w-full"
-              note={km !== null ? formatDistance(km) : undefined}
+              note={[ad.status === "CLAIMED" ? "Booked · awaiting pick-up" : null, km !== null ? formatDistance(km) : null].filter(Boolean).join(" · ") || undefined}
             />
           ))}
           {shown.length === 0 &&
             (area ? (
               <p className="text-sm text-neutral-500">
-                No active ads within {NEARBY_KM} km of {area.place}.{" "}
+                No ads within {NEARBY_KM} km of {area.place}.{" "}
                 <Link data-observe="navigation" data-observe-target="navigation.navigate.14" href="/" className="font-semibold text-brand-blue">
                   Show all ads
                 </Link>
               </p>
             ) : (
               <p className="text-sm text-neutral-500">
-                No active ads yet — be the first to post one.
+                No ads yet — be the first to post one.
               </p>
             ))}
         </HorizontalScroller>

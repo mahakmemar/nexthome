@@ -12,14 +12,14 @@ const LINKS = [
   { href: "/account", label: "Account" },
 ];
 
-/** The desktop version's navigation: a bar across the top instead of the bottom tabs. */
+/** Wide browser windows use a top navigation bar. */
 export function TopNav() {
   const pathname = usePathname();
 
   return (
     <nav
       aria-label="Main"
-      className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-brand-border bg-white pl-6 pr-32 lg:gap-8 lg:pl-8 lg:pr-40"
+      className="sticky top-0 z-30 hidden h-16 items-center gap-4 border-b border-brand-border bg-white pl-6 pr-32 lg:gap-8 lg:pl-8 lg:pr-40 desktop:flex"
     >
       <Link data-observe="TopNav" data-observe-target="TopNav.navigate.1" href="/" className="flex flex-none items-center gap-2 whitespace-nowrap">
         <TagMark className="h-7 w-7 text-brand-navy [--tag-hole:#ffffff]" />

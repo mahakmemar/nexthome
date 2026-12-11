@@ -81,7 +81,7 @@ test("buyer: browses all ads without an account, and is asked to log in or sign 
   // Looks at all the ads and opens one, no login needed.
   await buyer.goto("/");
   await buyer.getByRole("link", { name: "Ads", exact: true }).click();
-  await expect(buyer.getByRole("heading", { name: "All active ads" })).toBeVisible();
+  await expect(buyer.getByRole("heading", { name: "All ads", exact: true })).toBeVisible();
   await buyer.getByRole("link", { name: /Journey bookshelf/ }).click();
   await expect(buyer).toHaveURL(new RegExp(`/ads/${adId}$`));
   await expect(buyer.getByRole("heading", { name: "Journey bookshelf" })).toBeVisible();

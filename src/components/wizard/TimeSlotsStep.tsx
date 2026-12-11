@@ -34,7 +34,7 @@ export function TimeSlotsStep({
 }: {
   value: string[];
   onChange: (slots: string[]) => void;
-  onContinue: () => void;
+  onContinue?: () => void;
 }) {
   const [now] = useState(() => currentTime());
   const today = localDateString(now);
@@ -156,7 +156,7 @@ export function TimeSlotsStep({
         </div>
       )}
 
-      <Continue onClick={onContinue} disabled={value.length === 0} />
+      {onContinue && <Continue onClick={onContinue} disabled={value.length === 0} />}
     </div>
   );
 }

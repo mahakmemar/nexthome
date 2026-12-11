@@ -27,7 +27,7 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="sticky bottom-0 z-30 flex items-stretch border-t border-brand-border bg-white pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Main" className="sticky bottom-0 z-30 flex items-stretch border-t border-brand-border bg-white pb-[env(safe-area-inset-bottom)] desktop:hidden">
       {NAV_ITEMS.map(({ href, label, Icon, ActiveIcon, isCta }) => {
         const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
         const ItemIcon = active ? ActiveIcon : Icon;

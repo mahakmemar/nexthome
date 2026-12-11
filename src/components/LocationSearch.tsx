@@ -114,11 +114,6 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
       return;
     }
 
-    if (!navigator.geolocation) {
-      setError("Location isn't available on this device");
-      return;
-    }
-
     setLocating(true);
     setError(null);
     try {

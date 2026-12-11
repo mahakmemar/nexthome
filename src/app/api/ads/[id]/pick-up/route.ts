@@ -29,6 +29,12 @@ async function handlePOST(
 
   const ad = await db.ad.findUnique({ where: { id } });
   if (!ad) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (ad.posterId === user.id) {
+    return NextResponse.json(
+      { error: "You can't pick up your own item. You can edit its pick-up times instead.", code: "OWN_AD" },
+      { status: 403 },
+    );
+  }
   // A buyer holds one time slot per item. Their other times stay unavailable until they cancel.
   if (ad.status === "CLAIMED" && ad.claimedById === user.id) {
     const when = ad.claimedSlot ? ` for ${slotLabel(ad.claimedSlot)}` : "";
@@ -61,7 +67,8 @@ async function handlePOST(
     if (booked >= getRules().maxActiveBookings) return { error: "LIMIT" as const };
 
     const claimed = await tx.ad.updateMany({
-      where: { id, status: "ACTIVE" },
+      // A seller may have edited the offered times since we checked this slot.
+      where: { id, status: "ACTIVE", timeSlots: ad.timeSlots },
       data: {
         status: "CLAIMED",
         claimedById: user.id,
@@ -72,14 +79,14 @@ async function handlePOST(
     });
     if (claimed.count === 0) return { error: "TAKEN" as const };
 
-    const ad = await tx.ad.findUnique({ where: { id }, include: { poster: { select: publicUserSelect }, claimedBy: { select: publicUserSelect } } });
-    return { ad };
+    const updatedAd = await tx.ad.findUnique({ where: { id }, include: { poster: { select: publicUserSelect }, claimedBy: { select: publicUserSelect } } });
+    return { ad: updatedAd };
   });
 
   if ("error" in result) {
     return result.error === "LIMIT"
       ? NextResponse.json({ error: bookingLimitMessage(getRules().maxActiveBookings), code: "BOOKING_LIMIT" }, { status: 409 })
-      : NextResponse.json({ error: "Ad is no longer available" }, { status: 409 });
+      : NextResponse.json({ error: "This item or its pick-up times changed. Refresh the page and choose an available time." }, { status: 409 });
   }
   const updated = result.ad;
   if (updated) after(() => notifyUser(updated.posterId, { title: "New pick-up booking", body: "Someone booked one of your items. Open SwapCommunity for the details.", url: `/ads/${updated.id}`, tag: `booking-${updated.id}` }).then(() => {}));

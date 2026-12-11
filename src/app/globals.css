@@ -95,7 +95,8 @@ body {
 }
 
 .app-shell {
-  max-width: 480px;
+  width: 100%;
+  max-width: 1200px;
   margin-inline: auto;
   background: #ffffff;
   min-height: 100vh;
@@ -109,10 +110,17 @@ body {
   }
 }
 
-/* Desktop version: set by LAYOUT=desktop (see layout.tsx). Pages use the `desktop:` variant for
-   anything that differs; the app version never sets the attribute, so it is untouched. */
-@custom-variant desktop (&:where([data-layout="desktop"], [data-layout="desktop"] *));
+/* Browser tabs adapt to their width; installed apps keep the compact layout.
+   The display mode is detected before paint and kept current by PwaProvider. */
+@custom-variant desktop {
+  @media (min-width: 48rem) {
+    &:where([data-layout="browser"], [data-layout="browser"] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant app (&:where([data-layout="app"], [data-layout="app"] *));
 
-[data-layout="desktop"] .app-shell {
-  max-width: 1200px;
+[data-layout="app"] .app-shell {
+  max-width: 480px;
 }

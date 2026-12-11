@@ -1,5 +1,8 @@
 // Static control names; never generated from user data.
 export const targets = [
+  "SellerTimesSection.edit.1",
+  "SellerTimesSection.save.2",
+  "SellerTimesSection.cancel.3",
   "AdCard.navigate.1",
   "AddressAutocomplete.change.1",
   "AddressAutocomplete.pick.2",

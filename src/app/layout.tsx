@@ -11,10 +11,14 @@ import { getSessionUser, observationIdentity } from "@/lib/session";
 import { telemetryEnabled } from "@/lib/telemetry";
 import { ExperienceObserver } from "@/components/ExperienceObserver";
 
-const THEME_INIT_SCRIPT = `
+const APPEARANCE_INIT_SCRIPT = `
   try {
     var t = window.localStorage.getItem("theme");
     if (t) document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+  try {
+    var app = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+    document.documentElement.setAttribute("data-layout", app ? "app" : "browser");
   } catch (e) {}
 `;
 
@@ -62,21 +66,19 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     simBanner = `SIMULATE · ${simNow().toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: APP_TIME_ZONE })} · ${speed}`;
   }
 
-  // LAYOUT=desktop runs the desktop version: same pages and features, laid out for a wide screen.
-  const desktop = process.env.LAYOUT === "desktop";
   const user = await getSessionUser();
 
   return (
     <html
       lang="en"
-      data-layout={desktop ? "desktop" : "app"}
+      data-layout="browser"
       data-observability={telemetryEnabled() ? "1" : "0"}
       data-observation-identity={telemetryEnabled() ? observationIdentity(user?.id ?? null) : undefined}
       className={`${bricolage.variable} ${instrument.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: APPEARANCE_INIT_SCRIPT }} />
         {simClock && (
           <script dangerouslySetInnerHTML={{ __html: `window.__SIM_CLOCK = ${simClock};` }} />
         )}
@@ -94,11 +96,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         )}
         <div className="app-shell flex min-h-screen flex-col">
           <PwaProvider accountId={user?.id ?? null}>
-          {desktop && <TopNav />}
+          <TopNav />
           <div className="flex-1 pb-2">
             {children}
           </div>
-          {!desktop && <BottomNav />}
+          <BottomNav />
           </PwaProvider>
         </div>
       </body>

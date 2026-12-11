@@ -66,7 +66,7 @@ try {
   const rejected = page.waitForResponse(response => response.url().endsWith("/api/auth/login"));
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   assert.equal((await rejected).status(), 401, logs);
-  await page.getByText("Incorrect email or password", { exact: true }).waitFor();
+  await page.getByRole("alert").filter({ hasText: "Incorrect email or password" }).waitFor();
   await page.getByRole("button", { name: "Change", exact: true }).click();
   await page.getByLabel("Email", { exact: true }).fill("private-journey@example.invalid");
   await page.getByRole("button", { name: "Continue", exact: true }).click();

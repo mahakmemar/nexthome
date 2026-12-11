@@ -60,6 +60,15 @@ container replacements, independently of the SQLite volume.
 
 ## Getting Started
 
+### Browser and installed app layouts
+
+Layout selection is automatic. Browser tabs fill the available width, up to 1200px,
+with top navigation and wider page layouts from 768px. Smaller browser windows
+use bottom navigation and stay responsive. Launching the installed app uses the
+compact app layout, capped at 480px, with bottom navigation. Display-mode changes
+are detected without reloading; iPhone and iPad Home Screen launches are supported.
+No `LAYOUT` setting is needed; the `dev:desktop` scripts remain as aliases.
+
 ### Photo suggestions (OpenAI)
 
 When someone posts an item, the name and description step proposes text written from their photo

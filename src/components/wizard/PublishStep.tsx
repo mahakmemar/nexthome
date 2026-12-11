@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { FixedBottomBar } from "@/components/FixedBottomBar";
 import { categoryLabel } from "@/lib/types";
@@ -39,6 +40,11 @@ export function PublishStep({
 
   return (
     <div className="pb-28">
+      {data.photos[0] && (
+        <div className="relative h-64 w-full overflow-hidden bg-brand-tint">
+          <Image src={data.photos[0]} alt={data.title || "Ad preview"} fill sizes="(min-width: 768px) 672px, 100vw" className="object-cover" />
+        </div>
+      )}
       <div className="border-b border-brand-border px-4 py-3 text-sm font-semibold text-brand-pink-dark">
         Drop-off
       </div>

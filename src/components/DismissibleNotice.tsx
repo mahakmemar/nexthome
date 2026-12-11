@@ -11,10 +11,11 @@ export function DismissibleNotice({ ratingId, children }: { ratingId: string; ch
 
   async function dismiss() {
     setBusy(true);
-    setHidden(true); // gone at once; it stays gone on reload because the server remembers
     try {
       const res = await fetch(`/api/ratings/${ratingId}/dismiss`, { method: "POST" });
       if (!res.ok) throw new Error("dismiss failed");
+      // Wait for the saved dismissal before hiding, so an immediate reload stays dismissed.
+      setHidden(true);
       router.refresh();
     } catch {
       setHidden(false);

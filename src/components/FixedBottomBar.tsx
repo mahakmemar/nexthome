@@ -29,7 +29,7 @@ export function FixedBottomBar({ children }: { children: React.ReactNode }) {
     <div
       data-testid="fixed-bar"
       style={inset > 0 ? { bottom: inset } : undefined}
-      className="fixed inset-x-0 bottom-[56px] z-20 mx-auto max-w-[480px] bg-white/0 px-4 pb-3 desktop:static desktop:mt-6 desktop:w-full desktop:max-w-none desktop:px-0 desktop:pb-0"
+      className="fixed inset-x-0 bottom-[56px] z-20 mx-auto max-w-[1200px] app:max-w-[480px] bg-white/0 px-4 pb-3 desktop:static desktop:mt-6 desktop:w-full desktop:max-w-none desktop:px-0 desktop:pb-0"
     >
       {children}
     </div>

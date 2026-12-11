@@ -29,7 +29,7 @@ test("a completed ad is labelled Completed and moves to the Completed section of
   const section = (page: typeof poster, heading: string) =>
     page.locator("section", { has: page.getByRole("heading", { name: heading, exact: true }) });
 
-  // Before: the ad is in the seller's "Posted by you" and in Ben's "Picked up by you".
+  // Before: the ad is in the seller's "Posted by you" and in Ben's "Booked by you".
   await poster.goto("/my-ads");
   await expect(section(poster, "Posted by you").getByText(title)).toBeVisible();
   await expect(section(poster, "Completed").getByText(title)).toHaveCount(0);
@@ -43,7 +43,7 @@ test("a completed ad is labelled Completed and moves to the Completed section of
     await expect(done.getByText(title)).toBeVisible();
     await expect(done.getByTestId("completed-badge")).toHaveText("Completed");
     await expect(section(page, "Posted by you").getByText(title)).toHaveCount(0);
-    await expect(section(page, "Picked up by you").getByText(title)).toHaveCount(0);
+    await expect(section(page, "Booked by you").getByText(title)).toHaveCount(0);
     // It is the last section on the page.
     await expect(page.getByRole("heading", { level: 2 }).last()).toHaveText("Completed");
   }

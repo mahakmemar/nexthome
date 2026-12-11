@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { PhotoCarousel } from "@/components/PhotoCarousel";
 import { CancelSpotButton } from "@/components/CancelSpotButton";
 import { ClaimSection } from "@/components/ClaimSection";
+import { SellerTimesSection } from "@/components/SellerTimesSection";
 import { RateBuyerForm } from "@/components/RateBuyerForm";
 import { ReputationLine } from "@/components/ReputationLine";
 import { OUTCOMES, hasPickupStarted } from "@/lib/rating-rules";
@@ -140,7 +141,10 @@ export default async function AdDetailPage({
           )}
         </div>
 
-        {ad.status === "ACTIVE" && (
+        {ad.status === "ACTIVE" && isPoster && (
+          <SellerTimesSection adId={ad.id} timeSlots={upcoming} />
+        )}
+        {ad.status === "ACTIVE" && !isPoster && (
           <ClaimSection
             adId={ad.id}
             timeSlots={upcoming}

@@ -67,6 +67,7 @@ export function PwaProvider({ children, accountId }: { children: React.ReactNode
       const device = ios ? "ios" : /Android/.test(navigator.userAgent) ? "android" : "desktop";
       const standalone = media.matches || !!(navigator as Navigator & { standalone?: boolean }).standalone;
       if (cancelled) return;
+      document.documentElement.setAttribute("data-layout", standalone ? "app" : "browser");
       setActualPlatform(device); setPlatform(device); setInstalled(standalone);
       setSupported("Notification" in window && "PushManager" in window && "serviceWorker" in navigator);
       if ("Notification" in window) setPermission(Notification.permission);

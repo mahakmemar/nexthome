@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { CheckCircleIcon, MapPinIcon } from "@heroicons/react/24/solid";
 import { extractHouseNumber } from "@/lib/geo";
+import { locationAvailabilityError, locationPermissionHint } from "@/lib/device-location";
 
 export type AddressValue = {
   address: string;
@@ -35,7 +36,6 @@ const PRECISION_TAG: Record<Suggestion["precision"], string> = {
 };
 
 const LOCATION_ERRORS: Record<number, string> = {
-  1: "Location permission was denied. You can type the address instead.",
   2: "Your device couldn't work out where you are. Type the address instead.",
   3: "Finding your location took too long. Try again or type the address.",
 };
@@ -142,8 +142,9 @@ export function AddressAutocomplete({
   }
 
   function useCurrentLocation() {
-    if (!navigator.geolocation) {
-      setError("Location isn't available on this device. Type the address instead.");
+    const unavailable = locationAvailabilityError();
+    if (unavailable) {
+      setError(unavailable);
       return;
     }
     setLocating(true);
@@ -175,7 +176,7 @@ export function AddressAutocomplete({
         }
       },
       (err) => {
-        setError(LOCATION_ERRORS[err.code] ?? "Couldn't get your location.");
+        setError(err.code === 1 ? locationPermissionHint() : LOCATION_ERRORS[err.code] ?? "Couldn't get your location.");
         setLocating(false);
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },

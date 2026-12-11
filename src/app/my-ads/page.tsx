@@ -33,13 +33,22 @@ export default async function MyAdsPage() {
   return (
     <div className="px-4 py-5 desktop:px-8 desktop:py-8">
       <h1 className="mb-4 text-2xl font-bold text-neutral-900">My ads</h1>
+      {!viewer && (
+        <div className="mb-6">
+          <Link data-observe="navigation" data-observe-target="navigation.navigate.10" href="/login?next=/my-ads"
+            className="inline-block rounded-[var(--radius-btn)] bg-brand-pink px-4 py-3 text-sm font-bold text-on-cta">
+            Log in or sign up
+          </Link>
+          <p className="mt-2 text-sm text-neutral-500">See your posted ads and bookings.</p>
+        </div>
+      )}
 
       <section className="mb-8">
         <h2 className="mb-3 text-lg font-bold text-foreground">
           Posted by you
         </h2>
         {postedOpen.length === 0 ? (
-          <p className="text-sm text-neutral-500">You haven&apos;t posted any ads yet.</p>
+          <p className="text-sm text-neutral-500">{viewer ? "You haven't posted any ads yet." : "Your posted ads will appear here after you log in."}</p>
         ) : (
           <div className="grid grid-cols-2 gap-3 desktop:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] desktop:gap-4">
             {postedOpen.map((ad) => (
@@ -51,17 +60,10 @@ export default async function MyAdsPage() {
 
       <section>
         <h2 className="mb-3 text-lg font-bold text-foreground">
-          Picked up by you
+          Booked by you
         </h2>
-        {!viewer ? (
-          <p className="text-sm text-neutral-500">
-            <Link data-observe="navigation" data-observe-target="navigation.navigate.10" href="/login?next=/my-ads" className="font-semibold text-brand-blue">
-              Log in or sign up
-            </Link>{" "}
-            to see ads you&apos;ve picked up.
-          </p>
-        ) : claimedOpen.length === 0 ? (
-          <p className="text-sm text-neutral-500">You haven&apos;t picked up any tasks yet.</p>
+        {claimedOpen.length === 0 ? (
+          <p className="text-sm text-neutral-500">{viewer ? "You haven't booked any ads yet." : "Your booked ads will appear here after you log in."}</p>
         ) : (
           <div className="grid grid-cols-2 gap-3 desktop:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] desktop:gap-4">
             {claimedOpen.map((ad) => (

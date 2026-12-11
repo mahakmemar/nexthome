@@ -50,11 +50,13 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrors({ email: body.error ?? "Something went wrong" });
+        setErrors({ email: res.status >= 500 ? "We couldn't check your email right now. Please try again in a moment." : body.error ?? "We couldn't check your email. Please try again." });
         return;
       }
       setEmail(parsed.data.email);
       setStep(!body.exists ? "signup" : body.hasPassword ? "login" : "no-password");
+    } catch {
+      setErrors({ email: "We couldn't connect to check your email. Check your internet connection and try again." });
     } finally {
       setSubmitting(false);
     }
@@ -77,10 +79,16 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        setErrors({ form: body.error ?? "Something went wrong" });
+        if (res.status === 401) {
+          setErrors({ password: "Incorrect email or password. Check the email above and try again, or choose Forgot password? to reset it." });
+        } else {
+          setErrors({ form: res.status >= 500 ? "We couldn't log you in because the service is temporarily unavailable. Please try again in a moment." : body.error ?? "We couldn't log you in. Please try again." });
+        }
         return;
       }
       done();
+    } catch {
+      setErrors({ form: "We couldn't connect to log you in. Check your internet connection and try again." });
     } finally {
       setSubmitting(false);
     }
@@ -104,15 +112,23 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
+        const passwordError = body.fieldErrors?.password?.[0];
+        const repeatPasswordError = body.fieldErrors?.repeatPassword?.[0];
         setErrors({
-          password: body.fieldErrors?.password?.[0],
-          repeatPassword: body.fieldErrors?.repeatPassword?.[0],
-          form: body.fieldErrors ? body.fieldErrors.email?.[0] : (body.error ?? "Something went wrong"),
+          password: passwordError,
+          repeatPassword: repeatPasswordError,
+          form: res.status >= 500
+            ? "Sign-up couldn't be completed right now. Please try again. If your account was created, choose Change and enter your email to log in."
+            : res.status === 409
+              ? "An account with this email already exists. Choose Change, then continue with this email to log in."
+              : body.fieldErrors?.email?.[0] ?? (passwordError || repeatPasswordError ? undefined : "We couldn't create your account. Check your details and try again."),
         });
         return;
       }
       // Signing up also logs you in, and you go straight back to what you were doing.
       done();
+    } catch {
+      setErrors({ form: "We couldn't connect to finish signing you up. Check your internet connection and try again. If your email is already registered, choose Change to log in." });
     } finally {
       setSubmitting(false);
     }
@@ -163,7 +179,7 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
                 aria-invalid={errors.email ? true : undefined}
                 className={field}
               />
-              {errors.email && <span className="mt-1 block text-sm text-red-600">{errors.email}</span>}
+              {errors.email && <span role="alert" className="mt-1 block text-sm text-red-600">{errors.email}</span>}
             </label>
             <button data-observe="AuthForm" data-observe-target="AuthForm.click.3" type="submit" disabled={submitting} className={primary}>
               {submitting ? "Checking..." : "Continue"}
