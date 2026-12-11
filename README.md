@@ -125,6 +125,13 @@ visit can cause one person to appear in more than one audience category. Guest
 visitor keys are HMACs, with no analytics IP address stored. Deleting an ad removes
 its audience records. Counts describe records still in the database.
 
+The admin-only **Guest browser fingerprints** table lists those existing anonymous
+HMAC identifiers, distinct ads viewed, first seen and last seen. Repeat visits
+update the same browser row. Select an ads count to filter the ad table to that
+browser's viewed ads. Browser rows are paginated and remain global when filtering
+users or ads. These cookie-based IDs identify browsers rather than people;
+clearing cookies creates a new ID. Raw visitor cookies are never displayed.
+
 ### Google sign-in
 
 The production Google web client uses

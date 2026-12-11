@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { loadScenario, newPage, pageAs, SIM_PASSWORD } from "./sim";
+import { loadScenario, newPage, pageAs, setClock, SIM_PASSWORD } from "./sim";
 
 function metric(page: Page, label: string) {
   return page.locator("dl > div").filter({ has: page.getByText(label, { exact: true }) }).locator("dd");
@@ -17,9 +17,11 @@ test("only administrators can access dashboard data and the account link @deskto
   await visitor.goto("/admin");
   await expect(visitor).toHaveURL(/\/login\?next=/);
   await expect(visitor.getByRole("heading", { name: "Admin dashboard" })).toHaveCount(0);
+  await expect(visitor.getByRole("table", { name: "Guest browser fingerprints and ad visits" })).toHaveCount(0);
   const buyer = await pageAs(browser, "buyer");
   expect((await buyer.goto("/admin"))?.status()).toBe(404);
   await expect(buyer.getByText("poster@sim.test")).toHaveCount(0);
+  await expect(buyer.getByRole("table", { name: "Guest browser fingerprints and ad visits" })).toHaveCount(0);
   await buyer.goto("/account");
   await expect(buyer.getByRole("link", { name: "Admin dashboard" })).toHaveCount(0);
   const admin = await pageAs(browser, "poster");
@@ -29,6 +31,7 @@ test("only administrators can access dashboard data and the account link @deskto
   await expect(metric(admin, "Total users")).toHaveText("4");
   await expect(metric(admin, "Users with a recorded sign-in")).toHaveText("2");
   await expect(metric(admin, "Total ads")).toHaveText("3");
+  await expect(admin.getByText("No guest browsers have viewed ads yet.", { exact: true })).toBeVisible();
   const users = admin.getByRole("table", { name: "Users, posted ads and sign-in activity" });
   await expect(users.getByRole("row").filter({ hasText: "poster@sim.test" }).getByRole("link", { name: "View 2 ads by Pat Poster" })).toBeVisible();
   await users.getByRole("link", { name: "View 1 ads by Bea Buyer" }).click();
@@ -69,6 +72,17 @@ test("guest views count once per browser and ad while signed-in repeats and owne
   await expect(row.getByRole("cell").nth(2)).toHaveText("3");
   await expect(row.getByRole("cell").nth(3)).toHaveText("1");
   await expect(row.getByRole("cell").nth(4)).toHaveText("1");
+  const fingerprints = admin.getByRole("table", { name: "Guest browser fingerprints and ad visits" });
+  await expect(fingerprints.locator("tbody tr")).toHaveCount(1);
+  const fingerprint = await fingerprints.locator("tbody code").innerText();
+  expect(fingerprint).toMatch(/^[a-f0-9]{64}$/);
+  const visitorCookie = (await guest.context().cookies()).find(cookie => cookie.name === "ad_visitor")!;
+  expect(fingerprint).not.toContain(visitorCookie.value);
+  await expect(fingerprints.locator("tbody tr").getByRole("link")).toHaveText("1 ad");
+  expect((await buyer.goto(`/admin?browser=${fingerprint}`))?.status()).toBe(404);
+  await expect(buyer.getByRole("table", { name: "Guest browser fingerprints and ad visits" })).toHaveCount(0);
+  expect((await buyer.goto("/admin"))?.status()).toBe(404);
+  expect(await buyer.content()).not.toContain(fingerprint);
   expect((await request.post(`/api/ads/${ads.open}/view`, { headers: { origin: "https://untrusted.invalid" } })).status()).toBe(403);
   expect((await request.post("/api/ads/does-not-exist/view", { headers: { origin: "http://localhost:3000" } })).status()).toBe(404);
   await admin.reload();
@@ -79,12 +93,26 @@ test("guest views count once per browser and ad while signed-in repeats and owne
   await expect(metric(admin, "Ad views")).toHaveText("4");
   await expect(metric(admin, "Unique guest browsers viewing ads")).toHaveText("2");
   await expect(row.getByRole("cell").nth(4)).toHaveText("2");
+  await expect(fingerprints.locator("tbody tr")).toHaveCount(2);
+  await setClock(request, "2026-12-05T09:05", false);
   await view(guest, ads.booked);
   await view(guest, ads.booked);
   await admin.reload();
   await expect(metric(admin, "Ad views")).toHaveText("5");
   await expect(metric(admin, "Unique guest browsers viewing ads")).toHaveText("2");
   await expect(row.getByRole("cell").nth(2)).toHaveText("4");
+  const guestRow = fingerprints.locator("tbody tr").filter({ hasText: fingerprint });
+  await expect(guestRow.getByRole("link")).toHaveText("2 ads");
+  const times = await guestRow.locator("time").evaluateAll(elements => elements.map(element => element.getAttribute("datetime")!));
+  expect(new Date(times[1]).getTime()).toBeGreaterThan(new Date(times[0]).getTime());
+  await guestRow.getByRole("link").click();
+  await expect(admin.getByRole("heading", { name: "Ads viewed by guest browser", exact: true })).toBeVisible();
+  await expect(row).toBeVisible();
+  const adTable = admin.getByRole("table", { name: "Ads, their owners and audience" });
+  await expect(adTable.getByRole("link", { name: "Admin sample bookshelf", exact: true })).toBeVisible();
+  await expect(adTable.getByRole("link", { name: "Buyer sample lamp", exact: true })).toHaveCount(0);
+  await expect(adTable.locator("tbody tr")).toHaveCount(2);
+  await expect(fingerprints.locator("tbody tr")).toHaveCount(2);
 });
 
 test("successful logins are counted and signup cannot grant administrator access", async ({ browser, request }) => {
