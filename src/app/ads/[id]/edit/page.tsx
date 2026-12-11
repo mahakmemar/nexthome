@@ -25,7 +25,7 @@ export default async function EditAdPage({ params, searchParams }: {
     <Link data-observe="navigation" data-observe-target="navigation.navigate.1" href={`/ads/${id}`} className="text-sm font-semibold text-brand-blue underline">Back to ad</Link>
     <h1 className="mb-5 mt-4 text-2xl font-bold">{relist ? "Relist ad" : "Edit ad"}</h1>
     <p className="mb-4 text-sm text-neutral-600">Pick-up location: {ad.address}. The location and carrying details will stay the same.</p>
-    {allowed ? <AdEditor ad={{ id, title: ad.title, description: ad.description, price: ad.price, photos: JSON.parse(ad.photos), timeSlots: parseSlots(ad.timeSlots).filter(slot => !isSlotInPast(slot)), contentVersion: ad.contentVersion, isPaused: ad.isPaused }} relist={relist} requestId={randomUUID()} />
+    {allowed ? <AdEditor ad={{ id, title: ad.title, description: ad.description, price: ad.price, photos: JSON.parse(ad.photos), timeSlots: parseSlots(ad.timeSlots).filter(slot => !isSlotInPast(slot)), expiredTimeSlots: parseSlots(ad.timeSlots).filter(slot => isSlotInPast(slot)), contentVersion: ad.contentVersion, isPaused: ad.isPaused }} relist={relist} requestId={randomUUID()} />
       : <><p className="text-sm text-neutral-600">{ad.status === "CLAIMED" ? "This ad is booked. Its agreed details stay unchanged until the booking ends." : "Use Edit ad for an available ad, or Relist ad to publish a completed item again."}</p>{ad.status !== "CLAIMED" && <SellerAdActions ad={ad} />}</>}
   </main>;
 }

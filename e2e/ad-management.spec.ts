@@ -9,6 +9,49 @@ async function editData(page: Page, id: string) {
     photos: JSON.parse(ad.photos), timeSlots: JSON.parse(ad.timeSlots), expectedVersion: ad.contentVersion };
 }
 
+test("editing shows saved times selected, opens their date and preserves other selections @desktop", async ({ browser, request }, info) => {
+  const { ads } = await loadScenario(request, "booked-ads");
+  const seller = await pageAs(browser, "poster", info.project.use.viewport);
+  const original = ["2026-12-17@10-11", "2026-12-18@14-15"];
+  expect((await seller.request.patch(`/api/ads/${ads.open}`, { data: { timeSlots: original } })).status()).toBe(200);
+  await seller.goto(`/ads/${ads.open}/edit`);
+  const selected = seller.getByRole("group", { name: "Selected pick-up times", exact: true });
+  const dates = seller.getByRole("group", { name: "Pick a date", exact: true });
+  await expect(selected.getByRole("button")).toHaveCount(2);
+  await expect(dates.getByRole("button", { pressed: true })).toContainText("17");
+  const dateBounds = await dates.getByRole("button", { pressed: true }).boundingBox();
+  const stripBounds = await dates.boundingBox();
+  expect(dateBounds!.x).toBeGreaterThanOrEqual(stripBounds!.x);
+  expect(dateBounds!.x + dateBounds!.width).toBeLessThanOrEqual(stripBounds!.x + stripBounds!.width + 1);
+  expect((await selected.boundingBox())!.y).toBeLessThan(stripBounds!.y);
+  const ten = seller.getByRole("button", { name: "10:00–11:00", exact: true });
+  await expect(ten).toHaveAttribute("aria-pressed", "true");
+  await ten.click();
+  await expect(ten).toHaveAttribute("aria-pressed", "false");
+  await seller.getByRole("button", { name: "11:00–12:00", exact: true }).click();
+  await seller.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(seller).toHaveURL(new RegExp(`/ads/${ads.open}$`));
+  const saved = await (await seller.request.get(`/api/ads/${ads.open}`)).json();
+  expect(JSON.parse(saved.timeSlots).sort()).toEqual(["2026-12-17@11-12", "2026-12-18@14-15"]);
+});
+
+test("expired saved times remain visible while future times stay preselected @desktop", async ({ browser, request }, info) => {
+  const { ads } = await loadScenario(request, "booked-ads");
+  const seller = await pageAs(browser, "poster", info.project.use.viewport);
+  await setClock(request, "2026-12-06T09:00");
+  await seller.goto(`/ads/${ads.open}/edit`);
+  const expired = seller.getByRole("group", { name: "Expired pick-up times", exact: true });
+  await expect(expired).toContainText("Sat 5 Dec 14:00–15:00 · Expired");
+  const selected = seller.getByRole("group", { name: "Selected pick-up times", exact: true });
+  await expect(selected.getByRole("button")).toHaveCount(2);
+  await expect(selected.getByRole("button", { name: "Remove Today 10:00–11:00", exact: true })).toBeVisible();
+  await expect(seller.getByRole("button", { name: "10:00–11:00", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await seller.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(seller).toHaveURL(new RegExp(`/ads/${ads.open}$`));
+  const saved = await (await seller.request.get(`/api/ads/${ads.open}`)).json();
+  expect(JSON.parse(saved.timeSlots)).toEqual(["2026-12-06@10-11", "2026-12-07@16-17"]);
+});
+
 test("seller edits title, description, price and photos without replacing the ad @desktop", async ({ browser, request }, info) => {
   const { ads } = await loadScenario(request, "booked-ads");
   const seller = await pageAs(browser, "poster", info.project.use.viewport);

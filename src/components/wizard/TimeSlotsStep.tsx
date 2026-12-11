@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { XMarkIcon } from "@heroicons/react/24/solid";
 import { Continue } from "@/components/wizard/Continue";
 import { currentTime } from "@/lib/now";
@@ -13,6 +13,7 @@ import {
   isSlotInPast,
   localDateString,
   makeDatedSlot,
+  parseDatedSlot,
   slotLabel,
   sortSlots,
 } from "@/lib/slots";
@@ -42,8 +43,23 @@ export function TimeSlotsStep({
 
   const hasOpenHour = (day: string) =>
     HOURS.some((h) => !isSlotInPast(makeDatedSlot(day, h), now));
-  // Late in the evening there may be no hours left today, so start on the next day.
-  const [date, setDate] = useState(() => days.find(hasOpenHour) ?? days[0]);
+  // Open on a saved date so its selected hours are immediately visible.
+  const [date, setDate] = useState(() => {
+    for (const slot of sortSlots(value)) {
+      const day = parseDatedSlot(slot)?.date;
+      if (day && days.includes(day) && !isSlotInPast(slot, now)) return day;
+    }
+    return days.find(hasOpenHour) ?? days[0];
+  });
+  const dateStrip = useRef<HTMLDivElement>(null);
+  const selectedDate = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const strip = dateStrip.current;
+    const button = selectedDate.current;
+    if (!strip || !button) return;
+    // Scroll only the horizontal date strip, preserving the user's page position.
+    strip.scrollLeft += button.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - button.clientWidth) / 2;
+  }, [date]);
 
   const chosen = sortSlots(value);
   const atLimit = chosen.length >= MAX_TIME_SLOTS;
@@ -68,8 +84,31 @@ export function TimeSlotsStep({
         {chosen.length}/{MAX_TIME_SLOTS} selected
       </p>
 
+      {chosen.length > 0 && (
+        <div role="group" aria-label="Selected pick-up times" className="mb-5">
+          <p className="mb-2 text-sm font-semibold text-neutral-800">Your times</p>
+          <p className="mb-2 text-xs text-neutral-600">These times are selected. Tap one to remove it, or choose a date and add more below.</p>
+          <ul className="flex flex-wrap gap-2">
+            {chosen.map((slot) => (
+              <li key={slot}>
+                <button data-observe="TimeSlotsStep" data-observe-target="TimeSlotsStep.toggle.3"
+                  type="button"
+                  onClick={() => toggle(slot)}
+                  aria-label={`Remove ${slotLabel(slot, now)}`}
+                  className="flex items-center gap-1 rounded-full bg-brand-navy py-1.5 pl-3 pr-2 text-xs font-semibold text-white"
+                >
+                  {slotLabel(slot, now)}
+                  <XMarkIcon aria-hidden="true" className="h-4 w-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <p className="mb-2 text-center font-medium text-neutral-700">Pick a date</p>
       <div
+        ref={dateStrip}
         role="group"
         aria-label="Pick a date"
         className="mb-5 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none]"
@@ -83,6 +122,7 @@ export function TimeSlotsStep({
             <button data-observe="TimeSlotsStep" data-observe-target="TimeSlotsStep.setDate.1"
               type="button"
               key={day}
+              ref={active ? selectedDate : undefined}
               onClick={() => setDate(day)}
               aria-pressed={active}
               disabled={!hasOpenHour(day)}
@@ -136,27 +176,6 @@ export function TimeSlotsStep({
         <p className="mt-3 text-center text-xs text-neutral-500">
           You&apos;ve reached the limit. Remove a time to pick a different one.
         </p>
-      )}
-
-      {chosen.length > 0 && (
-        <div className="mt-6">
-          <p className="mb-2 text-sm font-semibold text-neutral-800">Your times</p>
-          <ul className="flex flex-wrap gap-2">
-            {chosen.map((slot) => (
-              <li key={slot}>
-                <button data-observe="TimeSlotsStep" data-observe-target="TimeSlotsStep.toggle.3"
-                  type="button"
-                  onClick={() => toggle(slot)}
-                  aria-label={`Remove ${slotLabel(slot, now)}`}
-                  className="flex items-center gap-1 rounded-full bg-brand-navy py-1.5 pl-3 pr-2 text-xs font-semibold text-white"
-                >
-                  {slotLabel(slot, now)}
-                  <XMarkIcon className="h-4 w-4" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
       )}
 
       {onContinue && <Continue onClick={onContinue} disabled={value.length === 0} />}
