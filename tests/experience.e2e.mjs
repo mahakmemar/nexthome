@@ -97,6 +97,9 @@ try {
   });
   await page.route("**/api/geocode?*", route => route.abort("failed"));
   await page.evaluate(() => fetch("/api/geocode?q=private-address").catch(() => {}));
+  // Let the regular 3-second flush deliver these requests before leaving the page: a beacon sent while
+  // a page unloads is best-effort, and on a busy CI runner it can be lost.
+  for (let i = 0; i < 150 && !spans().some(span => span.name === "browser.request" && span.traceId === pollTrace); i++) await sleep(100);
   const untrusted = await context.request.post(`${base}/api/telemetry`, { headers: { origin: "https://untrusted.invalid" }, data: {} });
   assert.equal(untrusted.status(), 403);
   const malformed = await context.request.post(`${base}/api/telemetry`, { headers: { origin: base }, data: { sessionId: "bad", events: [] } });
@@ -129,7 +132,8 @@ try {
   assert(interaction && interaction.name === "ui.submit", "Login request must be a child of its UI submission");
   assert.equal(login.traceId, request.traceId, "Browser and server must share a trace");
   const poll = all.find(span => span.name === "browser.request" && span.traceId === pollTrace);
-  assert(poll && !poll.parentSpanId, "A background request must not inherit a stale interaction");
+  assert(poll, "The background request's span must reach the collector");
+  assert(!poll.parentSpanId, "A background request must not inherit a stale interaction");
   assert(all.some(span => span.name.startsWith("prisma.") && span.traceId === login.traceId));
   assert(all.some(span => span.name === "wizard.step" && attributes(span)["wizard.step"] === "address" && attributes(span)["user.id"] === userId));
   assert(all.some(span => span.name === "browser.error" && attributes(span)["error.type"] === "TypeError"));
