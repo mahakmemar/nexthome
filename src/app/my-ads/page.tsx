@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getSessionUser } from "@/lib/session";
 import { releaseMissedPickups } from "@/lib/auto-release";
 import { AdCard } from "@/components/AdCard";
+import { MarketplaceShare } from "@/components/MarketplaceShare";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export default async function MyAdsPage() {
     .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
   const postedOpen = posted.filter((ad) => !isDone(ad));
   const claimedOpen = claimed.filter((ad) => !isDone(ad));
+  const appUrl = process.env.APP_URL || "http://localhost:3000";
 
   return (
     <div className="px-4 py-5 desktop:px-8 desktop:py-8">
@@ -52,7 +54,10 @@ export default async function MyAdsPage() {
         ) : (
           <div className="grid grid-cols-2 gap-3 desktop:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] desktop:gap-4">
             {postedOpen.map((ad) => (
-              <AdCard key={ad.id} ad={ad} className="w-full" />
+              <div key={ad.id} className="min-w-0">
+                <AdCard ad={ad} className="block w-full" />
+                {ad.status === "ACTIVE" && <MarketplaceShare title={ad.title} description={ad.description} price={ad.price} adUrl={new URL(`/ads/${ad.id}`, appUrl).href} />}
+              </div>
             ))}
           </div>
         )}

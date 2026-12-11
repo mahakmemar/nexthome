@@ -1,5 +1,8 @@
 // Static control names; never generated from user data.
 export const targets = [
+  "MarketplaceShare.open.1",
+  "MarketplaceShare.copy.2",
+  "MarketplaceShare.manual.3",
   "PriceStep.mode.2",
   "PriceStep.mode.3",
   "SellerTimesSection.edit.1",
