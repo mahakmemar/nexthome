@@ -29,6 +29,7 @@ import { SellerAdActions } from "@/components/SellerAdActions";
 import { AdWaitlist } from "@/components/AdWaitlist";
 import { PickupLocation } from "@/components/PickupLocation";
 import { adForViewer } from "@/lib/pickup-privacy";
+import { FacebookShare } from "@/components/FacebookShare";
 
 export const dynamic = "force-dynamic";
 
@@ -107,6 +108,8 @@ export default async function AdDetailPage({
           )}
           <span className="text-sm text-neutral-500">{timeAgo(ad.createdAt)}</span>
         </div>
+
+        {!ad.isPaused && <FacebookShare title={ad.title} adUrl={new URL(`/ads/${ad.id}`, process.env.APP_URL || "http://localhost:3000").href} />}
 
         {ad.price < 0 && <p className="mt-2 text-sm text-neutral-600">The seller pays this amount to the person who picks up the item.</p>}
 
