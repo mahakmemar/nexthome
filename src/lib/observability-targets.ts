@@ -1,5 +1,10 @@
 // Static control names; never generated from user data.
 export const targets = [
+  "PhotoCarousel.open.2",
+  "PhotoCarousel.zoom.3",
+  "PhotoCarousel.close.4",
+  "PhotoCarousel.previous.5",
+  "PhotoCarousel.next.6",
   "AdminDashboard.navigate.1",
   "AdminDashboard.search.2",
   "AdminDashboard.query.3",

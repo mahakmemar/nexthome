@@ -1,10 +1,40 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { ArrowsPointingOutIcon, ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/24/outline";
 
 export function PhotoCarousel({ photos, alt }: { photos: string[]; alt: string }) {
   const [active, setActive] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const headingId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [open]);
+
+  useEffect(() => {
+    const pane = viewport.current;
+    if (!open || !pane) return;
+    pane.scrollTo({ left: zoomed ? (pane.scrollWidth - pane.clientWidth) / 2 : 0, top: zoomed ? (pane.scrollHeight - pane.clientHeight) / 2 : 0 });
+  }, [open, zoomed, active]);
+
+  function showPhoto() {
+    setZoomed(false);
+    setOpen(true);
+    dialog.current?.showModal();
+  }
+
+  function movePhoto(direction: number) {
+    setActive(index => (index + direction + photos.length) % photos.length);
+    setZoomed(false);
+  }
 
   if (photos.length === 0) {
     return <div className="h-72 w-full bg-neutral-200 desktop:h-[28rem]" />;
@@ -12,24 +42,73 @@ export function PhotoCarousel({ photos, alt }: { photos: string[]; alt: string }
 
   return (
     <div>
-      <div className="relative h-72 w-full bg-neutral-900 desktop:h-[28rem] desktop:rounded-[var(--radius-card)] desktop:overflow-hidden">
-        <Image src={photos[active]} alt={alt} fill className="object-cover" priority />
-      </div>
+      <button data-observe="PhotoCarousel" data-observe-target="PhotoCarousel.open.2"
+        type="button" onClick={showPhoto} aria-haspopup="dialog" aria-label={`View full photo ${active + 1} of ${photos.length}`}
+        className="relative block h-72 w-full cursor-zoom-in overflow-hidden bg-neutral-900 desktop:h-[28rem] desktop:rounded-[var(--radius-card)]">
+        <Image src={photos[active]} alt={alt} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" priority />
+        <span className="absolute bottom-3 right-3 flex items-center gap-2 rounded-full bg-black/70 px-3 py-2 text-xs font-semibold text-white">
+          <ArrowsPointingOutIcon aria-hidden="true" className="h-4 w-4" />View full photo
+        </span>
+      </button>
       {photos.length > 1 && (
         <div className="flex gap-2 overflow-x-auto px-4 py-3 desktop:px-0">
           {photos.map((src, i) => (
             <button data-observe="PhotoCarousel" data-observe-target="PhotoCarousel.setActive.1"
               key={src}
+              type="button" aria-label={`Show photo ${i + 1}`} aria-pressed={i === active}
               onClick={() => setActive(i)}
               className={`relative h-16 w-16 flex-none overflow-hidden rounded-[var(--radius-btn)] border-2 ${
                 i === active ? "border-brand-navy" : "border-transparent"
               }`}
             >
-              <Image src={src} alt={`${alt} ${i + 1}`} fill className="object-cover" />
+              <Image src={src} alt={`${alt} ${i + 1}`} fill sizes="64px" className="object-cover" />
             </button>
           ))}
         </div>
       )}
+      <dialog ref={dialog} aria-labelledby={headingId} onClose={() => { setOpen(false); setZoomed(false); }}
+        onKeyDown={event => {
+          if (photos.length > 1 && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+            event.preventDefault();
+            movePhoto(event.key === "ArrowLeft" ? -1 : 1);
+          }
+        }}
+        className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden border-0 bg-black p-0 text-white backdrop:bg-black/90">
+        <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto]">
+          <header className="flex items-center gap-3 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+            <h2 id={headingId} className="sr-only">Photo viewer</h2>
+            <p className="min-w-0 flex-1 truncate text-sm font-semibold">{alt}</p>
+            <button data-observe="PhotoCarousel" data-observe-target="PhotoCarousel.zoom.3"
+              type="button" onClick={() => setZoomed(value => !value)} aria-pressed={zoomed}
+              className="min-h-11 shrink-0 rounded-[var(--radius-btn)] border border-white/40 px-3 py-2 text-sm font-semibold">
+              {zoomed ? "Fit image" : "Zoom in"}
+            </button>
+            <button data-observe="PhotoCarousel" data-observe-target="PhotoCarousel.close.4"
+              type="button" onClick={() => dialog.current?.close()} aria-label="Close photo viewer"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15">
+              <XMarkIcon aria-hidden="true" className="h-6 w-6" />
+            </button>
+          </header>
+          <div ref={viewport} className="min-h-0 overflow-auto overscroll-contain" data-testid="photo-viewport">
+            {open && <div className="relative" style={{ width: zoomed ? "200%" : "100%", height: zoomed ? "200%" : "100%" }}>
+              <Image src={photos[active]} alt={alt} fill unoptimized className="object-contain" />
+            </div>}
+          </div>
+          <footer className="flex min-h-16 items-center justify-center gap-5 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            {photos.length > 1 && <button data-observe="PhotoCarousel" data-observe-target="PhotoCarousel.previous.5"
+              type="button" onClick={() => movePhoto(-1)} aria-label="Previous photo"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
+              <ChevronLeftIcon aria-hidden="true" className="h-6 w-6" />
+            </button>}
+            <p role="status" className="text-sm tabular-nums">Photo {active + 1} of {photos.length}</p>
+            {photos.length > 1 && <button data-observe="PhotoCarousel" data-observe-target="PhotoCarousel.next.6"
+              type="button" onClick={() => movePhoto(1)} aria-label="Next photo"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
+              <ChevronRightIcon aria-hidden="true" className="h-6 w-6" />
+            </button>}
+          </footer>
+        </div>
+      </dialog>
     </div>
   );
 }
