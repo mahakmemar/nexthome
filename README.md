@@ -115,8 +115,11 @@ backfilled, and a recorded sign-in does not mean that account is currently onlin
 New-account sign-ins count alongside password and OAuth sign-ins.
 
 Ad views are recorded by a same-origin POST only when an ad detail page is visible,
-so link prefetches do not count. Owner visits are excluded. Repeat visits add views
-but retain one audience record per ad/account or guest browser. Guest cookies last
+so link prefetches do not count. Owner visits are excluded. Guest views count once
+per ad/browser, including refreshes and other tabs. Existing repeat guest counts
+are normalized to one per audience record by migration. Signed-in repeat visits
+add views but retain one audience record per ad/account. The dashboard's unique
+guest total counts browsers across all ads. Guest cookies last
 up to one year; clearing cookies, changing browsers, or signing in after a guest
 visit can cause one person to appear in more than one audience category. Guest
 visitor keys are HMACs, with no analytics IP address stored. Deleting an ad removes

@@ -27,6 +27,34 @@ test("analytics migration preserves existing accounts and ads without inventing 
   } finally { db.close(); }
 });
 
+test("unique guest migration corrects historical repeats without changing accounts, ads or visit timestamps", () => {
+  const Database = createRequire(import.meta.url)("better-sqlite3");
+  const db = new Database(":memory:");
+  try {
+    const migration = "20261211040000_unique_guest_views";
+    for (const name of readdirSync("prisma/migrations").filter(name => name < migration).sort()) {
+      db.exec(readFileSync(join("prisma/migrations", name, "migration.sql"), "utf8"));
+    }
+    db.exec(`INSERT INTO User (id,name,isAdmin,loginCount) VALUES ('seller','Seller',1,7),('buyer','Buyer',0,3);
+      INSERT INTO Ad (id,title,description,category,size,photos,address,timeSlots,price,serviceFee,total,posterId,updatedAt)
+      VALUES ('ad','Existing ad','Keep this ad','GIVE_AWAY','M','[]','Vancouver','[]',0,0,0,'seller',CURRENT_TIMESTAMP);
+      INSERT INTO AdView (id,adId,visitorKey,userId,views,firstSeenAt,lastSeenAt) VALUES
+      ('guest','ad','browser-one',NULL,3,1000,2000),
+      ('guest-two','ad','browser-two',NULL,1,1000,2000),
+      ('account','ad','account-key','buyer',4,1000,2000);`);
+    const users = db.prepare('SELECT * FROM User ORDER BY id').all();
+    const ads = db.prepare('SELECT * FROM Ad').all();
+    const before = db.prepare('SELECT * FROM AdView ORDER BY id').all();
+    const sql = readFileSync(join("prisma/migrations", migration, "migration.sql"), "utf8");
+    db.exec(sql);
+    db.exec(sql);
+    assert.deepEqual(db.prepare('SELECT * FROM AdView ORDER BY id').all(), before.map((row: { userId: string | null; views: number }) => ({ ...row, views: row.userId ? row.views : 1 })));
+    assert.deepEqual(db.prepare('SELECT * FROM User ORDER BY id').all(), users);
+    assert.deepEqual(db.prepare('SELECT * FROM Ad').all(), ads);
+    assert.deepEqual(db.pragma("foreign_key_check"), []);
+  } finally { db.close(); }
+});
+
 test("operator access command grants and revokes only the named existing account", () => {
   const directory = mkdtempSync(join(tmpdir(), "swap-admin-"));
   const database = join(directory, "app.db");

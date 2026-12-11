@@ -45,7 +45,7 @@ test("only administrators can access dashboard data and the account link @deskto
   await expect(ads.getByText("Booked", { exact: true })).toBeVisible();
 });
 
-test("ad audience separates repeat views, accounts and guests, excluding the owner @desktop", async ({ browser, request }) => {
+test("guest views count once per browser and ad while signed-in repeats and owner exclusion are preserved @desktop", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "admin-dashboard");
   const admin = await pageAs(browser, "poster");
   await view(admin, ads.open);
@@ -56,18 +56,35 @@ test("ad audience separates repeat views, accounts and guests, excluding the own
   const guest = await newPage(browser);
   await view(guest, ads.open);
   await view(guest, ads.open);
+  await view(guest, ads.open);
+  const tab = await guest.context().newPage();
+  await view(tab, ads.open);
+  const repeatRequests = await Promise.all(Array.from({ length: 3 }, () => guest.request.post(`/api/ads/${ads.open}/view`, { headers: { origin: "http://localhost:3000" } })));
+  for (const response of repeatRequests) expect(response.status()).toBe(204);
   await admin.goto("/admin");
-  await expect(metric(admin, "Ad views")).toHaveText("4");
+  await expect(metric(admin, "Ad views")).toHaveText("3");
   await expect(metric(admin, "Signed-in ad viewers")).toHaveText("1");
-  await expect(metric(admin, "Guest browsers viewing ads")).toHaveText("1");
+  await expect(metric(admin, "Unique guest browsers viewing ads")).toHaveText("1");
   const row = admin.getByRole("table", { name: "Ads, their owners and audience" }).getByRole("row").filter({ hasText: "Admin sample desk" });
-  await expect(row.getByRole("cell").nth(2)).toHaveText("4");
+  await expect(row.getByRole("cell").nth(2)).toHaveText("3");
   await expect(row.getByRole("cell").nth(3)).toHaveText("1");
   await expect(row.getByRole("cell").nth(4)).toHaveText("1");
   expect((await request.post(`/api/ads/${ads.open}/view`, { headers: { origin: "https://untrusted.invalid" } })).status()).toBe(403);
   expect((await request.post("/api/ads/does-not-exist/view", { headers: { origin: "http://localhost:3000" } })).status()).toBe(404);
   await admin.reload();
+  await expect(metric(admin, "Ad views")).toHaveText("3");
+  const anotherBrowser = await newPage(browser);
+  await view(anotherBrowser, ads.open);
+  await admin.reload();
   await expect(metric(admin, "Ad views")).toHaveText("4");
+  await expect(metric(admin, "Unique guest browsers viewing ads")).toHaveText("2");
+  await expect(row.getByRole("cell").nth(4)).toHaveText("2");
+  await view(guest, ads.booked);
+  await view(guest, ads.booked);
+  await admin.reload();
+  await expect(metric(admin, "Ad views")).toHaveText("5");
+  await expect(metric(admin, "Unique guest browsers viewing ads")).toHaveText("2");
+  await expect(row.getByRole("cell").nth(2)).toHaveText("4");
 });
 
 test("successful logins are counted and signup cannot grant administrator access", async ({ browser, request }) => {

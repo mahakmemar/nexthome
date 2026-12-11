@@ -70,7 +70,7 @@ export default async function AdminPage({ searchParams }: {
     { label: "Total ads", value: totalAds },
     { label: "Ad views", value: views._sum.views ?? 0 },
     { label: "Signed-in ad viewers", value: Number(audience[0]?.accounts ?? 0) },
-    { label: "Guest browsers viewing ads", value: Number(audience[0]?.guests ?? 0) },
+    { label: "Unique guest browsers viewing ads", value: Number(audience[0]?.guests ?? 0) },
   ];
   function href(changes: Record<string, string>, anchor: string) {
     const query = new URLSearchParams({ ...(q ? { q } : {}), ...(poster ? { poster } : {}), usersPage: String(usersPage), adsPage: String(adsPage), ...changes });
@@ -97,8 +97,8 @@ export default async function AdminPage({ searchParams }: {
     </dl>
     <p className="text-sm text-neutral-600">{statuses.map(status => `${status._count} ${status.isPaused ? "paused" : statusLabels[status.status].toLowerCase()}`).join(" · ") || "No ads posted yet."}</p>
     <div className="rounded-[var(--radius-card)] bg-brand-navy/5 p-4 text-sm leading-relaxed text-neutral-700">
-      Sign-in and view tracking starts with this update; earlier activity is unavailable. Sign-ins include account creation, email login and social login. This does not measure how many people are online right now.
-      Ad views count opened ad pages, including repeat visits; sellers viewing their own ads are excluded. Each signed-in account counts once per ad, across devices. Guest browsers are counted separately and may include the same person on multiple devices or after clearing cookies. Times are shown in Vancouver time.
+      Sign-in and view history begins when tracking was enabled; earlier activity is unavailable. Sign-ins include account creation, email login and social login. This does not measure how many people are online right now.
+      A guest browser counts once per ad: reopening, refreshing or viewing the same ad in another tab does not add views. Ad views also include repeat signed-in visits; the signed-in viewers column counts each account once per ad across devices. Sellers viewing their own ads are excluded. The unique guest total counts each browser once across all ads. Clearing cookies or changing browsers can count the same person again. Times are shown in Vancouver time.
     </div>
     <form data-observe="AdminDashboard" data-observe-target="AdminDashboard.search.2" action="/admin" className="flex flex-wrap items-end gap-3">
       <div className="min-w-0 flex-1"><label htmlFor="admin-search" className="mb-1 block text-sm font-semibold">Search users or ads</label>
@@ -127,7 +127,7 @@ export default async function AdminPage({ searchParams }: {
       <div className="overflow-hidden rounded-[var(--radius-card)] border border-brand-border bg-white">
         <div className="overflow-x-auto"><table className="w-full text-sm">
           <caption className="sr-only">Ads, their owners and audience</caption>
-          <thead className="bg-neutral-50"><tr>{["Ad", "Posted by", "Status", "Views", "Signed-in viewers", "Guest browsers", "Posted"].map(label => <th key={label} scope="col" className={heading}>{label}</th>)}</tr></thead>
+          <thead className="bg-neutral-50"><tr>{["Ad", "Posted by", "Status", "Views", "Signed-in viewers", "Unique guest browsers", "Posted"].map(label => <th key={label} scope="col" className={heading}>{label}</th>)}</tr></thead>
           <tbody>{ads.map(ad => {
             const counts = adViews.find(view => view.adId === ad.id);
             const accounts = accountViews.find(view => view.adId === ad.id)?._count ?? 0;

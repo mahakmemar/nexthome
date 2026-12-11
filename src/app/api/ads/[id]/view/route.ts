@@ -31,7 +31,8 @@ async function handlePOST(request: Request, { params }: { params: Promise<{ id: 
   await db.adView.upsert({
     where: user ? { adId_userId: { adId: id, userId: user.id } } : { adId_visitorKey: { adId: id, visitorKey } },
     create: { adId: id, visitorKey, userId: user?.id ?? null, firstSeenAt: now, lastSeenAt: now },
-    update: { views: { increment: 1 }, lastSeenAt: now },
+    // Guest views are unique per ad/browser, including refreshes and other tabs.
+    update: { views: user ? { increment: 1 } : 1, lastSeenAt: now },
   });
   return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
 }
