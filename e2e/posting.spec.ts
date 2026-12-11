@@ -276,7 +276,7 @@ test("a logged-out visitor fills in the ad, and is asked to log in or sign up on
   await expect(visitor.getByRole("heading", { name: "Walnut desk" })).toBeVisible();
 
   await visitor.goto("/my-ads");
-  await expect(visitor.getByText("Walnut desk")).toBeVisible();
+  await expect(visitor.getByRole("link", { name: /^Walnut desk Posted by/ })).toBeVisible();
 
   // Once published, the draft is gone: starting a new ad begins from the photo.
   await visitor.goto("/post");

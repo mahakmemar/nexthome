@@ -66,7 +66,7 @@ test("seller: can't publish without an account, picks at most 5 times, signs up 
   await seller.goto("/account");
   await expect(seller.getByRole("heading", { name: "seller.journey" })).toBeVisible();
   await seller.goto("/my-ads");
-  await expect(seller.getByText("Journey sofa")).toBeVisible();
+  await expect(seller.getByRole("link", { name: /^Journey sofa Posted by/ })).toBeVisible();
   const published: { title: string }[] = await (await request.get("/api/ads")).json();
   expect(published.map((ad) => ad.title)).toContain("Journey sofa");
 });
