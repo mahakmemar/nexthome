@@ -2,6 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { identifyUser } from "@/lib/observation-context";
+import { currentTime } from "@/lib/now";
 
 // Stateless session: a signed cookie holding the user id and an expiry.
 // Signed with HMAC-SHA256 using SESSION_SECRET, so it can't be forged or edited.
@@ -49,6 +50,8 @@ export function readToken(token: string, now = Date.now()): string | null {
 }
 
 export async function startSession(userId: string) {
+  // All successful password, OAuth and sign-up sessions use this entry point.
+  await db.user.update({ where: { id: userId }, data: { loginCount: { increment: 1 }, lastLoginAt: currentTime() } });
   identifyUser(userId);
   const store = await cookies();
   store.set(COOKIE_NAME, createToken(userId), {

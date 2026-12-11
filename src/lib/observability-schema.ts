@@ -7,12 +7,12 @@ export const controls = [
   "PhotoCarousel", "LocationSearch", "AddressAutocomplete", "HorizontalScroller", "ThemeSwitcher", "ClaimSection",
   "PwaProvider", "AppSettingsButton", "AdCard", "BottomNav", "TopNav", "OAuthButtons", "PostWizardPage",
   "StepHeader", "Continue", "TimeSlotsStep", "PhotosStep", "PublishStep", "CategoryStep", "SubCategoryStep",
-  "DetailsStep", "LocationDetailsStep", "PriceStep", "PasswordField", "SimPanel", "SellerTimesSection", "MarketplaceShare", "FacebookShare",
+  "DetailsStep", "LocationDetailsStep", "PriceStep", "PasswordField", "SimPanel", "SellerTimesSection", "MarketplaceShare", "FacebookShare", "AdminDashboard",
 ] as const;
 export const steps = ["category", "time-slots", "address", "location-details", "details", "photos", "prohibited", "price", "publish"] as const;
 export const outcomes = ["success", "rejected", "error", "aborted", "started", "observed", "timeout", "denied", "unsupported"] as const;
 export const metrics = ["CLS", "INP", "LCP", "FCP", "TTFB"] as const;
-export const pages = ["/", "/ads", "/ads/[id]", "/my-ads", "/post", "/account", "/account/password", "/login", "/signup", "/forgot-password", "/reset-password", "/privacy", "/sim", "other"] as const;
+export const pages = ["/", "/ads", "/ads/[id]", "/my-ads", "/post", "/account", "/account/password", "/admin", "/login", "/signup", "/forgot-password", "/reset-password", "/privacy", "/sim", "other"] as const;
 export type BrowserEvent = {
   kind: typeof browserKinds[number]; traceId: string; spanId: string; parentId?: string;
   pageId: string; page: typeof pages[number]; time: number; duration: number;
@@ -32,7 +32,7 @@ export function pageRoute(path: string): typeof pages[number] {
 export function apiRoute(path: string): string | undefined {
   const clean = path.split(/[?#]/)[0];
   if (clean === "/api/ads/describe") return clean;
-  if (/^\/api\/ads\/[^/]+(?:\/(?:pick-up|cancel|on-the-way|complete|rate|messages))?$/.test(clean)) return clean.replace(/^\/api\/ads\/[^/]+/, "/api/ads/[id]");
+  if (/^\/api\/ads\/[^/]+(?:\/(?:pick-up|cancel|on-the-way|complete|rate|messages|view))?$/.test(clean)) return clean.replace(/^\/api\/ads\/[^/]+/, "/api/ads/[id]");
   if (/^\/api\/ratings\/[^/]+\/correct$/.test(clean)) return "/api/ratings/[id]/correct";
   if (/^\/api\/ratings\/[^/]+\/dismiss$/.test(clean)) return "/api/ratings/[id]/dismiss";
   if (/^\/api\/auth\/(google|facebook)\/(start|callback)$/.test(clean)) return clean.replace(/\/(google|facebook)\//, "/[provider]/");

@@ -107,6 +107,9 @@ export default async function AccountPage() {
         ))}
 
         <div className="overflow-hidden rounded-[var(--radius-card)] border border-brand-border bg-white">
+          {user.isAdmin && <Link data-observe="navigation" data-observe-target="navigation.navigate.8" href="/admin" className={rowClass}>
+            <span>Admin dashboard</span><span aria-hidden="true" className="text-neutral-500">›</span>
+          </Link>}
           <Link data-observe="navigation" data-observe-target="navigation.navigate.8" href="/account/password" className={rowClass}>
             <span>{user.passwordHash ? "Change password" : "Set a password"}</span>
             <span aria-hidden="true" className="text-neutral-500">›</span>

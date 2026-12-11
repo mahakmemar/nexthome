@@ -7,7 +7,7 @@ export default function PrivacyPage() {
     <main className="mx-auto max-w-2xl space-y-5 px-6 py-8 text-sm leading-relaxed">
       <Link data-observe="navigation" data-observe-target="navigation.navigate.1" href="/" className="underline">Back to SwapCommunity</Link>
       <h1 className="text-3xl font-bold">Privacy</h1>
-      <p>Last updated: December 5, 2026.</p>
+      <p>Last updated: December 11, 2026.</p>
       <p>SwapCommunity helps people give away and pick up items in their community.</p>
       <h2 className="text-xl font-semibold">Accounts and social sign-in</h2>
       <p>When you sign in with Google, we receive your name, email address, and a Google account identifier. We use them to create your account and recognize you when you return. We do not request access to your Gmail, contacts, or Google Drive. Google access tokens are used during sign-in and are not saved in our database.</p>
@@ -21,6 +21,7 @@ export default function PrivacyPage() {
       <h2 className="text-xl font-semibold">App reliability and performance</h2>
       <p>We use Honeycomb to understand how the app works for visitors and fix problems. Diagnostic events include page and control names, action outcomes, request timings, browser errors, performance measurements, and broad browser and device categories. Signed-in activity is associated with your internal account identifier. An anonymous identifier stored for this browser tab connects activity during a visit. These diagnostics do not include passwords, sign-in tokens, typed field values, private message text, precise coordinates, or recordings of your screen.</p>
       <h2 className="text-xl font-semibold">Storage and backups</h2>
+      <p>Administrators can see account creation dates, successful sign-in counts and the last sign-in time, listings posted by each account, and listing audience counts. When you open an ad, we count that visit. Signed-in visits are associated with your account; guest visits use a random HttpOnly browser cookie that lasts up to one year. We store a hashed visitor identifier to distinguish repeat visits, without storing your IP address in listing analytics. Sellers viewing their own listings are excluded. Guest counts represent browsers, not verified people.</p>
       <p>The app and its private database backups use secure cloud services. Account and listing information remains in the database until removed, and earlier information may remain in backups.</p>
       <h2 id="deletion" className="text-xl font-semibold">Contact and deletion requests</h2>
       <p>To ask about your information or request account or data deletion, contact <a data-observe="navigation" data-observe-target="navigation.navigate.2" className="underline" href="mailto:support@theswapcommunity.com">support@theswapcommunity.com</a>. Disconnecting SwapCommunity in your Google Account revokes its Google authorization; it does not by itself delete your SwapCommunity account.</p>

@@ -4,7 +4,7 @@ import { pngPhoto } from "./images";
 // Helpers for driving simulate mode from tests (see src/app/api/sim/*).
 
 export type Persona = "poster" | "buyer" | "buyer2" | "flaky";
-export type Scenario = "empty" | "booked-ads" | "buyer-at-limit" | "flaky-buyer" | "seller-and-buyer";
+export type Scenario = "empty" | "booked-ads" | "buyer-at-limit" | "flaky-buyer" | "seller-and-buyer" | "admin-dashboard";
 
 const HOUR = 60 * 60 * 1000;
 export const hours = (n: number) => n * HOUR;

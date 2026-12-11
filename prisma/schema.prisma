@@ -53,6 +53,9 @@ model User {
   passwordHash String?
   isSelf       Boolean  @default(false)
   createdAt    DateTime @default(now())
+  isAdmin      Boolean  @default(false)
+  loginCount   Int      @default(0)
+  lastLoginAt  DateTime?
 
   postedAds  Ad[] @relation("PostedAds")
   claimedAds Ad[] @relation("ClaimedAds")
@@ -64,6 +67,7 @@ model User {
   passwordResets PasswordReset[]
   messagesSent   Message[]
   pushSubscriptions PushSubscription[]
+  adViews AdView[]
 }
 
 // Notifications are scoped to a browser sign-in and expire with that sign-in.
@@ -146,6 +150,26 @@ model Ad {
 
   ratings  Rating[]
   messages Message[]
+  views    AdView[]
+}
+
+// One audience record per ad and signed-in account or anonymous browser.
+// The visitor key is an HMAC, never a raw cookie, email or IP address.
+model AdView {
+  id         String   @id @default(cuid())
+  adId       String
+  ad         Ad       @relation(fields: [adId], references: [id], onDelete: Cascade)
+  visitorKey String
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  views      Int      @default(1)
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+
+  @@unique([adId, visitorKey])
+  @@unique([adId, userId])
+  @@index([userId])
+  @@index([visitorKey])
 }
 
 // A poster's rating of the person who booked their ad ("the buyer"). One per booking: the ad's

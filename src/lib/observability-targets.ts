@@ -1,5 +1,10 @@
 // Static control names; never generated from user data.
 export const targets = [
+  "AdminDashboard.navigate.1",
+  "AdminDashboard.search.2",
+  "AdminDashboard.query.3",
+  "AdminDashboard.submit.4",
+  "AdminDashboard.filter.5",
   "FacebookShare.open.1",
   "FacebookShare.copy.2",
   "FacebookShare.select.3",

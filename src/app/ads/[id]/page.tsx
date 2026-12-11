@@ -24,6 +24,7 @@ import { countActiveBookings } from "@/lib/bookings";
 import { SIZES, categoryLabel } from "@/lib/types";
 import { timeAgo } from "@/lib/time";
 import { adPriceLabel } from "@/lib/money";
+import { AdViewTracker } from "@/components/AdViewTracker";
 
 export const dynamic = "force-dynamic";
 
@@ -76,6 +77,7 @@ export default async function AdDetailPage({
 
   return (
     <div className="pb-36 desktop:grid desktop:grid-cols-2 desktop:items-start desktop:gap-10 desktop:px-8 desktop:py-8 desktop:pb-10">
+      <AdViewTracker adId={ad.id} />
       <div className="relative desktop:sticky desktop:top-24">
         <PhotoCarousel photos={photos} alt={ad.title} />
         <Link data-observe="navigation" data-observe-target="navigation.navigate.1"

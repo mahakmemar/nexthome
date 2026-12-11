@@ -1,0 +1,114 @@
+import { expect, test, type Page } from "@playwright/test";
+import { loadScenario, newPage, pageAs, SIM_PASSWORD } from "./sim";
+
+function metric(page: Page, label: string) {
+  return page.locator("dl > div").filter({ has: page.getByText(label, { exact: true }) }).locator("dd");
+}
+
+async function view(page: Page, id: string) {
+  const response = page.waitForResponse(r => r.url().endsWith(`/api/ads/${id}/view`) && r.request().method() === "POST");
+  await page.goto(`/ads/${id}`);
+  expect((await response).status()).toBe(204);
+}
+
+test("only administrators can access dashboard data and the account link @desktop", async ({ browser, request }) => {
+  await loadScenario(request, "admin-dashboard");
+  const visitor = await newPage(browser);
+  await visitor.goto("/admin");
+  await expect(visitor).toHaveURL(/\/login\?next=/);
+  await expect(visitor.getByRole("heading", { name: "Admin dashboard" })).toHaveCount(0);
+  const buyer = await pageAs(browser, "buyer");
+  expect((await buyer.goto("/admin"))?.status()).toBe(404);
+  await expect(buyer.getByText("poster@sim.test")).toHaveCount(0);
+  await buyer.goto("/account");
+  await expect(buyer.getByRole("link", { name: "Admin dashboard" })).toHaveCount(0);
+  const admin = await pageAs(browser, "poster");
+  await admin.goto("/account");
+  await admin.getByRole("link", { name: "Admin dashboard" }).click();
+  await expect(admin.getByRole("heading", { name: "Admin dashboard" })).toBeVisible();
+  await expect(metric(admin, "Total users")).toHaveText("4");
+  await expect(metric(admin, "Users with a recorded sign-in")).toHaveText("2");
+  await expect(metric(admin, "Total ads")).toHaveText("3");
+  const users = admin.getByRole("table", { name: "Users, posted ads and sign-in activity" });
+  await expect(users.getByRole("row").filter({ hasText: "poster@sim.test" }).getByRole("link", { name: "View 2 ads by Pat Poster" })).toBeVisible();
+  await users.getByRole("link", { name: "View 1 ads by Bea Buyer" }).click();
+  await expect(admin.getByRole("heading", { name: "Ads by Bea Buyer" })).toBeVisible();
+  const ads = admin.getByRole("table", { name: "Ads, their owners and audience" });
+  await expect(ads.getByRole("link", { name: "Buyer sample lamp" })).toBeVisible();
+  await expect(ads.getByRole("link", { name: "Admin sample desk" })).toHaveCount(0);
+  await expect(ads.getByText("Completed", { exact: true })).toBeVisible();
+  await admin.getByRole("link", { name: "Clear filters" }).click();
+  await admin.getByLabel("Search users or ads").fill("poster@sim.test");
+  await admin.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(users.getByRole("row")).toHaveCount(2);
+  await expect(ads.getByRole("row")).toHaveCount(3);
+  await expect(ads.getByText("Booked", { exact: true })).toBeVisible();
+});
+
+test("ad audience separates repeat views, accounts and guests, excluding the owner @desktop", async ({ browser, request }) => {
+  const { ads } = await loadScenario(request, "admin-dashboard");
+  const admin = await pageAs(browser, "poster");
+  await view(admin, ads.open);
+  const buyer = await pageAs(browser, "buyer");
+  await view(buyer, ads.open);
+  const otherDevice = await pageAs(browser, "buyer");
+  await view(otherDevice, ads.open);
+  const guest = await newPage(browser);
+  await view(guest, ads.open);
+  await view(guest, ads.open);
+  await admin.goto("/admin");
+  await expect(metric(admin, "Ad views")).toHaveText("4");
+  await expect(metric(admin, "Signed-in ad viewers")).toHaveText("1");
+  await expect(metric(admin, "Guest browsers viewing ads")).toHaveText("1");
+  const row = admin.getByRole("table", { name: "Ads, their owners and audience" }).getByRole("row").filter({ hasText: "Admin sample desk" });
+  await expect(row.getByRole("cell").nth(2)).toHaveText("4");
+  await expect(row.getByRole("cell").nth(3)).toHaveText("1");
+  await expect(row.getByRole("cell").nth(4)).toHaveText("1");
+  expect((await request.post(`/api/ads/${ads.open}/view`, { headers: { origin: "https://untrusted.invalid" } })).status()).toBe(403);
+  expect((await request.post("/api/ads/does-not-exist/view", { headers: { origin: "http://localhost:3000" } })).status()).toBe(404);
+  await admin.reload();
+  await expect(metric(admin, "Ad views")).toHaveText("4");
+});
+
+test("successful logins are counted and signup cannot grant administrator access", async ({ browser, request }) => {
+  await loadScenario(request, "admin-dashboard");
+  const buyer = await newPage(browser);
+  const login = (password: string) => buyer.request.post("/api/auth/login", { data: { email: "buyer@sim.test", password } });
+  expect((await login("wrong-password")).status()).toBe(401);
+  expect((await login(SIM_PASSWORD)).status()).toBe(200);
+  expect((await login(SIM_PASSWORD)).status()).toBe(200);
+  const signup = await buyer.request.post("/api/auth/signup", { data: {
+    email: "not-an-admin@example.test", password: "long-enough-password", repeatPassword: "long-enough-password", isAdmin: true,
+  } });
+  expect(signup.status()).toBe(201);
+  expect((await buyer.goto("/admin"))?.status()).toBe(404);
+  const admin = await pageAs(browser, "poster");
+  await admin.goto("/admin");
+  await expect(metric(admin, "Total users")).toHaveText("5");
+  await expect(metric(admin, "Users signed in in the last 24 hours")).toHaveText("3");
+  const row = admin.getByRole("table", { name: "Users, posted ads and sign-in activity" }).getByRole("row").filter({ hasText: "buyer@sim.test" });
+  await expect(row.getByRole("cell").nth(1)).toHaveText("2");
+  await expect(row.getByRole("cell").nth(2)).not.toHaveText("No recorded sign-in");
+  const ads = await (await request.get("/api/ads")).json();
+  for (const ad of ads) for (const user of [ad.poster, ad.claimedBy].filter(Boolean)) {
+    expect(Object.keys(user).sort()).toEqual(["id", "name"]);
+  }
+});
+
+test("user pagination preserves search and does not skip or duplicate users", async ({ browser, request }) => {
+  await loadScenario(request, "admin-dashboard");
+  const visitor = await newPage(browser);
+  for (let i = 0; i < 26; i++) {
+    const response = await visitor.request.post("/api/auth/signup", { data: { email: `pagination-${String(i).padStart(2, "0")}@example.test`, password: "long-enough-password", repeatPassword: "long-enough-password" } });
+    expect(response.status()).toBe(201);
+  }
+  const admin = await pageAs(browser, "poster");
+  await admin.goto("/admin?q=pagination-");
+  const users = admin.getByRole("table", { name: "Users, posted ads and sign-in activity" });
+  await expect(users.getByRole("row")).toHaveCount(26);
+  const firstPage = await users.locator("tbody th").allTextContents();
+  await admin.getByRole("navigation", { name: "users pages" }).getByRole("link", { name: "Next" }).click();
+  await expect(admin).toHaveURL(/q=pagination-/);
+  await expect(users.getByRole("row")).toHaveCount(2);
+  expect(firstPage).not.toContain(await users.locator("tbody th").textContent());
+});

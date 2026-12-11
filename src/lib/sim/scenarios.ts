@@ -31,10 +31,11 @@ export type Persona = keyof typeof PERSONAS;
 /** Everyone can also log in the normal way with this password. */
 export const SIM_PASSWORD = "simulate123";
 
-export const SCENARIO_NAMES = ["empty", "booked-ads", "buyer-at-limit", "flaky-buyer", "seller-and-buyer"] as const;
+export const SCENARIO_NAMES = ["empty", "booked-ads", "buyer-at-limit", "flaky-buyer", "seller-and-buyer", "admin-dashboard"] as const;
 
 export const SCENARIO_DESCRIPTIONS: Record<(typeof SCENARIO_NAMES)[number], string> = {
   empty: "Just the four people, no ads.",
+  "admin-dashboard": "Pat is an administrator. Three ads by two users, with available, booked and completed examples.",
   "booked-ads": "Bea booked today 10:00-11:00, Ben booked tomorrow 10:00-11:00 and Monday 10:00-11:00, plus one open ad.",
   "buyer-at-limit": "Bea already has 5 bookings (the limit). One more open ad.",
   "flaky-buyer": "Fay has 2 on time, 1 late and 3 no-shows, and one booking for 10:00-11:00.",
@@ -118,7 +119,7 @@ export async function loadScenario(name: ScenarioName) {
   const users: Record<string, string> = {};
   for (const [key, p] of Object.entries(PERSONAS)) {
     if (handsOn && key !== "poster" && key !== "buyer") continue;
-    users[key] = (await db.user.create({ data: { ...p, passwordHash, createdAt: START } })).id;
+    users[key] = (await db.user.create({ data: { ...p, passwordHash, createdAt: START, isAdmin: name === "admin-dashboard" && key === "poster" } })).id;
   }
   const ads: Record<string, string> = {};
   const add = async (key: string, over?: AdOverrides) => {
@@ -128,6 +129,12 @@ export async function loadScenario(name: ScenarioName) {
     db.rating.create({
       data: { adId: ads[adKey], raterId: users.poster, ratedUserId: users.flaky, outcome, stars, createdAt: START },
     });
+
+  if (name === "admin-dashboard") {
+    await add("open", { title: "Admin sample desk", timeSlots: OPEN_SLOTS });
+    await add("booked", { title: "Admin sample bookshelf", claimedById: users.buyer, claimedSlot: SLOT_TODAY_10 });
+    ads.completed = (await db.ad.create({ data: adData(users.buyer, { title: "Buyer sample lamp", status: "COMPLETED" }) })).id;
+  }
 
   if (name === "booked-ads") {
     // Three bookings at different times (today, tomorrow, Monday) and an open ad.

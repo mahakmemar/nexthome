@@ -30,6 +30,36 @@ Hourly SQLite backups run independently of app deployments and upload to the
 private `theswapcommunity-sqlite-backups` Google Cloud Storage bucket. See
 [backup operations and restore instructions](ops/backup/README.md).
 
+### Admin dashboard
+
+`/admin` is restricted to accounts with the server-managed `User.isAdmin` flag.
+Authorized accounts have an **Admin dashboard** link in Account. Signed-out
+visitors must log in; other accounts receive a 404 and no dashboard data.
+There is no public endpoint or signup parameter for granting administrator access.
+
+An operator can grant access to an existing account inside the running app:
+
+```sh
+docker compose -p nexthome exec -T app node prisma/admin-access.mjs grant owner@example.com
+# To remove access:
+docker compose -p nexthome exec -T app node prisma/admin-access.mjs revoke owner@example.com
+```
+
+The dashboard shows registered users, successful sign-in counts and last sign-in
+times, ads per user, individual ads and their owners/status, total ad page views,
+unique signed-in viewers and guest browsers. Tables are searchable and paginated.
+Login and view history begins with this migration; existing sessions are not
+backfilled, and a recorded sign-in does not mean that account is currently online.
+New-account sign-ins count alongside password and OAuth sign-ins.
+
+Ad views are recorded by a same-origin POST only when an ad detail page is visible,
+so link prefetches do not count. Owner visits are excluded. Repeat visits add views
+but retain one audience record per ad/account or guest browser. Guest cookies last
+up to one year; clearing cookies, changing browsers, or signing in after a guest
+visit can cause one person to appear in more than one audience category. Guest
+visitor keys are HMACs, with no analytics IP address stored. Deleting an ad removes
+its audience records. Counts describe records still in the database.
+
 ### Google sign-in
 
 The production Google web client uses
