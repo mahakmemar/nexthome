@@ -1,5 +1,5 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import OpenAI, { APIError } from "openai";
+import { zodTextFormat } from "openai/helpers/zod";
 import { z } from "zod";
 import { isSimulate } from "@/lib/sim/state";
 import { readUpload, detectImageType } from "@/lib/uploads";
@@ -7,7 +7,9 @@ import { uploadNameFromUrl } from "@/lib/photos";
 
 // Server-only. Looks at an item's photos and proposes a name and a description for the ad, which
 // the person can edit. The photos (already cleaned of location data by the upload step) are sent
-// to the Anthropic API for this, and only for this.
+// to the OpenAI API for this, and only for this. The key is OPENAI_API_KEY (server-only).
+
+export const SUGGESTION_MODEL = "gpt-6.1-terra";
 
 export const TITLE_MAX = 25;
 export const DESCRIPTION_MAX = 1000;
@@ -52,29 +54,33 @@ export async function describePhotos(urls: string[]): Promise<DescribeResult> {
   }
 
   try {
-    const client = new Anthropic();
-    const response = await client.messages.parse({
-      model: "claude-opus-5-5",
-      max_tokens: 4000,
-      output_config: { effort: "low", format: zodOutputFormat(Suggestion) },
-      messages: [
+    const client = new OpenAI(); // reads OPENAI_API_KEY
+    const response = await client.responses.parse({
+      model: SUGGESTION_MODEL,
+      max_output_tokens: 4000,
+      text: { format: zodTextFormat(Suggestion, "suggestion") },
+      input: [
         {
           role: "user",
-          content: [...images.map((i) => ({ type: "image" as const, source: { type: "base64" as const, ...i } })), { type: "text" as const, text: PROMPT }],
+          content: [
+            ...images.map((i) => ({ type: "input_image" as const, detail: "auto" as const, image_url: `data:${i.media_type};base64,${i.data}` })),
+            { type: "input_text" as const, text: PROMPT },
+          ],
         },
       ],
     });
-    if (response.stop_reason === "refusal" || !response.parsed_output) return { ok: false, reason: "unavailable" };
+    // A refusal or an unreadable answer leaves output_parsed empty.
+    if (!response.output_parsed) return { ok: false, reason: "unavailable" };
     return {
       ok: true,
       suggestion: {
-        title: clip(response.parsed_output.title, TITLE_MAX),
-        description: clip(response.parsed_output.description, DESCRIPTION_MAX),
+        title: clip(response.output_parsed.title, TITLE_MAX),
+        description: clip(response.output_parsed.description, DESCRIPTION_MAX),
       },
     };
   } catch (e) {
     // No credentials, rate limited, or the service is down: the person just writes it themselves.
-    console.error("Describing the photo failed:", e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : e);
+    console.error("Describing the photo failed:", e instanceof APIError ? `${e.status} ${e.message}` : e);
     return { ok: false, reason: "unavailable" };
   }
 }

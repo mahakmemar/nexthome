@@ -29,7 +29,7 @@ const env = {
   HONEYCOMB_API_KEY: "local-test-key", HONEYCOMB_API_KEY_FILE: "", OTEL_SDK_DISABLED: "false",
   OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: `http://127.0.0.1:${collector.address().port}/v1/traces`,
   PORT: String(port), HOSTNAME: "127.0.0.1", APP_URL: base,
-  SESSION_SECRET: "local-test-session-secret-at-least-32-characters", RESEND_API_KEY: "", VAPID_PRIVATE_KEY: "", ANTHROPIC_API_KEY: "",
+  SESSION_SECRET: "local-test-session-secret-at-least-32-characters", RESEND_API_KEY: "", VAPID_PRIVATE_KEY: "", OPENAI_API_KEY: "",
 };
 execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"], { env, stdio: "pipe" });
 cpSync(".next/static", ".next/standalone/.next/static", { recursive: true });

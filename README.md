@@ -60,6 +60,15 @@ container replacements, independently of the SQLite volume.
 
 ## Getting Started
 
+### Photo suggestions (OpenAI)
+
+When someone posts an item, the name and description step proposes text written from their photo
+(`src/lib/describe-photo.ts`, OpenAI model `gpt-6.1-terra` via the Responses API). Set
+`OPENAI_API_KEY` in the private production `/home/ec2-user/nexthome/.env.production` and recreate
+the app container to enable it. Keep it out of source, build arguments and `NEXT_PUBLIC_*`
+variables. Without a key the step shows "We couldn't write a suggestion" and people type their own.
+Up to 3 photos per suggestion are sent to the OpenAI API. Simulate mode and the tests never call it.
+
 ### Honeycomb traces
 
 Browser journeys, named API actions, server renders, outbound fetches and Prisma
