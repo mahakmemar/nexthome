@@ -50,7 +50,7 @@ async function fillWizard(page: Page, title: string) {
   await cont(page);
 
   await page.getByRole("button", { name: "OK, I UNDERSTAND" }).click();
-  await page.getByLabel(/Your price/).fill("40");
+  await page.getByLabel("Amount (CAD)", { exact: true }).fill("40");
   await cont(page);
 }
 
@@ -208,7 +208,7 @@ test("the price starts at 0 CAD", async ({ browser, request }) => {
   await poster.getByRole("button", { name: "Outside" }).click();
   await cont(poster);
   await poster.getByRole("button", { name: "OK, I UNDERSTAND" }).click();
-  await expect(poster.getByLabel(/Your price/)).toHaveValue("0");
+  await expect(poster.getByLabel("Amount (CAD)", { exact: true })).toHaveValue("0");
 });
 
 test("a name and description are suggested from the photo, and typing is never overwritten", async ({ browser, request }) => {

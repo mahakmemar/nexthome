@@ -23,7 +23,7 @@ import { getSessionUser } from "@/lib/session";
 import { countActiveBookings } from "@/lib/bookings";
 import { SIZES, categoryLabel } from "@/lib/types";
 import { timeAgo } from "@/lib/time";
-import { formatPrice } from "@/lib/money";
+import { adPriceLabel } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
@@ -90,8 +90,8 @@ export default async function AdDetailPage({
       <div className="px-4 py-5 desktop:px-0 desktop:py-0">
         <h1 className="text-3xl font-extrabold leading-tight text-foreground">{ad.title}</h1>
         <div className="mt-2 flex items-center gap-3">
-          {ad.price > 0 ? (
-            <span className="font-display text-2xl font-extrabold text-foreground">{formatPrice(Math.round(ad.price))}</span>
+          {ad.price !== 0 ? (
+            <span className="font-display text-2xl font-extrabold text-foreground">{adPriceLabel(ad.price)}</span>
           ) : (
             <span className="inline-block -rotate-2 rounded-md bg-brand-pink px-3 py-1 font-display text-lg font-extrabold text-on-cta">
               Free
@@ -99,6 +99,8 @@ export default async function AdDetailPage({
           )}
           <span className="text-sm text-neutral-500">{timeAgo(ad.createdAt)}</span>
         </div>
+
+        {ad.price < 0 && <p className="mt-2 text-sm text-neutral-600">The seller pays this amount to the person who picks up the item.</p>}
 
         <p className="mt-4 whitespace-pre-line text-neutral-700">{ad.description}</p>
 

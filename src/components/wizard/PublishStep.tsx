@@ -59,7 +59,7 @@ export function PublishStep({
       <Row label="When can the pick-up happen?" value={timeSlotLabel} />
 
       <div className="border-t border-brand-border" />
-      <Row label="Price" value={formatPrice(data.price)} bold />
+      <Row label={data.priceMode === "pay" ? "I pay for pick-up" : "My price"} value={formatPrice(data.price)} bold />
 
       <label className="flex items-start gap-3 px-4 py-5 text-sm text-neutral-600">
         <input data-observe="PublishStep" data-observe-target="PublishStep.change.2"

@@ -69,6 +69,14 @@ compact app layout, capped at 480px, with bottom navigation. Display-mode change
 are detected without reloading; iPhone and iPad Home Screen launches are supported.
 No `LAYOUT` setting is needed; the `dev:desktop` scripts remain as aliases.
 
+### Listing prices
+
+The price step offers **My price** (0 means free) or **I pay for pick-up**
+(a positive payment to the person collecting). Amounts use CAD and up to two
+decimal places. The publish API accepts a non-negative `price` and optional
+`priceMode` (`charge` by default, or `pay`). Payments for collection are stored
+as negative `Ad.price` values and displayed as “Seller pays CAD …”.
+
 ### Photo suggestions (OpenAI)
 
 When someone posts an item, the name and description step proposes text written from their photo

@@ -1,4 +1,13 @@
 import { z } from "zod";
+import { isValidPriceAmount } from "@/lib/money";
+
+export const adPriceSchema = z.object({
+  price: z.number({ error: "Enter a valid amount" }).refine(isValidPriceAmount, "Enter an amount of 0 or more, with up to 2 decimal places"),
+  priceMode: z.enum(["charge", "pay"], { error: "Choose My price or I pay for pick-up" }).default("charge"),
+}).refine(data => data.priceMode !== "pay" || data.price > 0, {
+  message: "Enter an amount greater than 0 to pay for pick-up",
+  path: ["price"],
+});
 
 export const signupSchema = z
   .object({

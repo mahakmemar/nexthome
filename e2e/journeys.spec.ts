@@ -42,7 +42,7 @@ test("seller: can't publish without an account, picks at most 5 times, signs up 
   await seller.getByRole("button", { name: "Outside" }).click();
   await cont(seller);
   await seller.getByRole("button", { name: "OK, I UNDERSTAND" }).click();
-  await expect(seller.getByLabel(/Your price/)).toHaveValue("0"); // free unless they change it
+  await expect(seller.getByLabel("Amount (CAD)", { exact: true })).toHaveValue("0"); // free unless they change it
   await cont(seller);
 
   // At the last moment: not logged in, so publishing is refused and nothing is posted.

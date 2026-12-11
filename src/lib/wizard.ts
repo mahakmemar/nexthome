@@ -1,4 +1,5 @@
 import { CategoryKey, SizeKey } from "@/lib/types";
+import type { PriceMode } from "@/lib/money";
 
 export type WizardData = {
   category: CategoryKey | null;
@@ -17,6 +18,7 @@ export type WizardData = {
   size: SizeKey;
   photos: string[]; // URLs of photos the person uploaded
   price: number;
+  priceMode: PriceMode;
 };
 
 export const INITIAL_WIZARD_DATA: WizardData = {
@@ -36,6 +38,7 @@ export const INITIAL_WIZARD_DATA: WizardData = {
   size: "M",
   photos: [],
   price: 0,
+  priceMode: "charge",
 };
 
 // The order people go through: photo first (so a description can be suggested from it), then

@@ -6,6 +6,7 @@ import { getSessionUser } from "@/lib/session";
 import { validateOfferedSlots } from "@/lib/slots";
 import { validatePhotoUrls } from "@/lib/uploads";
 import { currentTime } from "@/lib/now";
+import { adPriceSchema } from "@/lib/validation";
 
 async function handleGET() {
   const ads = await db.ad.findMany({
@@ -47,7 +48,11 @@ async function handlePOST(req: NextRequest) {
     return NextResponse.json({ error: photos.error }, { status: 400 });
   }
 
-  const price = Number(body.price);
+  const payment = adPriceSchema.safeParse({ price: body.price, priceMode: body.priceMode });
+  if (!payment.success) {
+    return NextResponse.json({ error: payment.error.issues[0]?.message ?? "Check the price and try again" }, { status: 400 });
+  }
+  const price = payment.data.priceMode === "pay" ? -payment.data.price : payment.data.price;
 
   const ad = await db.ad.create({
     data: {

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { formatPrice } from "@/lib/money";
+import { adPriceLabel } from "@/lib/money";
 import { bookingBadge } from "@/lib/slots";
 import { isSimulate } from "@/lib/sim/state";
 
@@ -96,8 +96,8 @@ export async function AdCard({
         <span aria-hidden="true" className="absolute -right-2 -top-2 h-4 w-4 rounded-full border border-brand-border bg-white" />
         <p className="truncate font-display text-[15px] font-bold leading-tight text-foreground">{ad.title}</p>
         <p className="mt-1.5">
-          {ad.price > 0 ? (
-            <span className="font-display text-base font-extrabold text-foreground">{formatPrice(ad.price)}</span>
+          {ad.price !== 0 ? (
+            <span className="font-display text-base font-extrabold text-foreground">{adPriceLabel(ad.price)}</span>
           ) : (
             <span className="inline-block -rotate-2 rounded-md bg-brand-pink px-2 py-0.5 font-display text-sm font-extrabold text-on-cta">
               Free

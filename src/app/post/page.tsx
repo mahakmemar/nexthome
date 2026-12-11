@@ -25,7 +25,7 @@ const TITLES: Record<(typeof STEPS)[number], string> = {
   details: "Name & description",
   photos: "Add photos",
   prohibited: "",
-  price: "Price",
+  price: "My price",
   publish: "Publish ad",
 };
 
@@ -235,7 +235,7 @@ export default function PostWizardPage() {
       {step === "prohibited" && <ProhibitedStep onContinue={goNext} />}
 
       {step === "price" && (
-        <PriceStep price={data.price} onChange={(price) => update({ price })} onContinue={goNext} />
+        <PriceStep price={data.price} priceMode={data.priceMode} onChange={(price) => update({ price })} onModeChange={(priceMode) => update({ priceMode })} onContinue={goNext} />
       )}
 
       {step === "publish" && (

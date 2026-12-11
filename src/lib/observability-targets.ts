@@ -1,5 +1,7 @@
 // Static control names; never generated from user data.
 export const targets = [
+  "PriceStep.mode.2",
+  "PriceStep.mode.3",
   "SellerTimesSection.edit.1",
   "SellerTimesSection.save.2",
   "SellerTimesSection.cancel.3",
