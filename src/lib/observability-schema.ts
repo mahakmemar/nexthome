@@ -7,7 +7,7 @@ export const controls = [
   "PhotoCarousel", "LocationSearch", "AddressAutocomplete", "HorizontalScroller", "ThemeSwitcher", "ClaimSection",
   "PwaProvider", "AppSettingsButton", "AdCard", "BottomNav", "TopNav", "OAuthButtons", "PostWizardPage",
   "StepHeader", "Continue", "TimeSlotsStep", "PhotosStep", "PublishStep", "CategoryStep", "SubCategoryStep",
-  "DetailsStep", "LocationDetailsStep", "PriceStep", "PasswordField", "SimPanel", "SellerTimesSection", "MarketplaceShare",
+  "DetailsStep", "LocationDetailsStep", "PriceStep", "PasswordField", "SimPanel", "SellerTimesSection", "MarketplaceShare", "FacebookShare",
 ] as const;
 export const steps = ["category", "time-slots", "address", "location-details", "details", "photos", "prohibited", "price", "publish"] as const;
 export const outcomes = ["success", "rejected", "error", "aborted", "started", "observed", "timeout", "denied", "unsupported"] as const;

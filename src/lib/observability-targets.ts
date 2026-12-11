@@ -1,5 +1,10 @@
 // Static control names; never generated from user data.
 export const targets = [
+  "FacebookShare.open.1",
+  "FacebookShare.copy.2",
+  "FacebookShare.select.3",
+  "FacebookShare.facebook.4",
+  "FacebookShare.close.5",
   "MarketplaceShare.open.1",
   "MarketplaceShare.copy.2",
   "MarketplaceShare.manual.3",

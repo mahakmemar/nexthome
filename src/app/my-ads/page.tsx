@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getSessionUser } from "@/lib/session";
 import { releaseMissedPickups } from "@/lib/auto-release";
 import { AdCard } from "@/components/AdCard";
-import { MarketplaceShare } from "@/components/MarketplaceShare";
+import { FacebookShare } from "@/components/FacebookShare";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +56,7 @@ export default async function MyAdsPage() {
             {postedOpen.map((ad) => (
               <div key={ad.id} className="min-w-0">
                 <AdCard ad={ad} className="block w-full" />
-                {ad.status === "ACTIVE" && <MarketplaceShare title={ad.title} description={ad.description} price={ad.price} adUrl={new URL(`/ads/${ad.id}`, appUrl).href} />}
+                {ad.status === "ACTIVE" && <FacebookShare title={ad.title} adUrl={new URL(`/ads/${ad.id}`, appUrl).href} />}
               </div>
             ))}
           </div>
