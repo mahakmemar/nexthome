@@ -1,5 +1,9 @@
 // Static control names; never generated from user data.
 export const targets = [
+  "AdWaitlist.toggle.1",
+  "AdWaitlist.login.2",
+  "AvailabilityAlerts.open.1",
+  "AvailabilityAlerts.dismiss.2",
   "SellerAdActions.edit.1",
   "SellerAdActions.pause.2",
   "SellerAdActions.relist.3",

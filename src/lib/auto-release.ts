@@ -3,6 +3,7 @@ import { currentTime } from "@/lib/now";
 import { getRules, type Rules } from "@/lib/rules";
 import { parseDatedSlot, zonedTime } from "@/lib/slots";
 import { observeOperation } from "@/lib/observe-operation";
+import { recordWaitlistAvailability, scheduleWaitlistPush } from "@/lib/waitlist";
 
 // A booking the poster never confirmed is released automatically once the pick-up time has
 // passed. The item goes back up for others, and the buyer gets a no-show recorded by the system
@@ -64,8 +65,10 @@ export async function releaseMissedPickups(now: Date = currentTime()) {
         },
       });
       released.push(ad.id);
+      await recordWaitlistAvailability(tx, ad.id);
       span.setAttributes({ "app.outcome": "success", "app.result_count": 1 });
     }));
   }
+  scheduleWaitlistPush(released);
   return { released };
 }

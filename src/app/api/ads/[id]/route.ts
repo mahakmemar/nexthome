@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isSlotInPast, parseSlots, validateOfferedSlots } from "@/lib/slots";
 import { validateAdEdit } from "@/lib/ad-edit";
+import { recordWaitlistAvailability, scheduleWaitlistPush } from "@/lib/waitlist";
 
 async function handleGET(
   _req: Request,
@@ -64,11 +65,16 @@ async function handlePATCH(
         ? "Your ad is visible again. Add new pick-up times so buyers can book it. Expired times have been removed."
         : remaining.length < previous.length ? "Your ad is visible again. Expired pick-up times were removed; your remaining times are still selected." : undefined;
     }
-    const updated = await db.ad.updateMany({
-      where: { id, posterId: user.id, status: "ACTIVE", contentVersion: body.expectedVersion },
-      data: { ...data, contentVersion: { increment: 1 } },
+    const updated = await db.$transaction(async tx => {
+      const changed = await tx.ad.updateMany({
+        where: { id, posterId: user.id, status: "ACTIVE", contentVersion: body.expectedVersion },
+        data: { ...data, contentVersion: { increment: 1 } },
+      });
+      if (changed.count) await recordWaitlistAvailability(tx, id);
+      return changed;
     });
     if (!updated.count) return NextResponse.json({ error: "This ad was booked or changed while you were editing. Refresh the page before trying again." }, { status: 409 });
+    scheduleWaitlistPush([id]);
     return NextResponse.json({ id, notice });
   }
   if (body?.action !== undefined) return NextResponse.json({ error: "Choose a valid ad action" }, { status: 400 });
@@ -77,13 +83,18 @@ async function handlePATCH(
     return NextResponse.json({ error: slots.error, passedSlots: slots.passed }, { status: 400 });
   }
   // Changing times and booking an item must not overwrite one another.
-  const updated = await db.ad.updateMany({
-    where: { id, posterId: user.id, status: "ACTIVE", contentVersion: ad.contentVersion },
-    data: { timeSlots: JSON.stringify(slots.slots), contentVersion: { increment: 1 } },
+  const updated = await db.$transaction(async tx => {
+    const changed = await tx.ad.updateMany({
+      where: { id, posterId: user.id, status: "ACTIVE", contentVersion: ad.contentVersion },
+      data: { timeSlots: JSON.stringify(slots.slots), contentVersion: { increment: 1 } },
+    });
+    if (changed.count) await recordWaitlistAvailability(tx, id);
+    return changed;
   });
   if (updated.count === 0) {
     return NextResponse.json({ error: "This item changed while you were editing. Refresh the page before trying again." }, { status: 409 });
   }
+  scheduleWaitlistPush([id]);
   return NextResponse.json({ timeSlots: slots.slots });
 }
 

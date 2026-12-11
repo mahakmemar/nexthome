@@ -26,6 +26,7 @@ import { timeAgo } from "@/lib/time";
 import { adPriceLabel } from "@/lib/money";
 import { AdViewTracker } from "@/components/AdViewTracker";
 import { SellerAdActions } from "@/components/SellerAdActions";
+import { AdWaitlist } from "@/components/AdWaitlist";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,8 @@ export default async function AdDetailPage({
 
   // The poster sees how reliable the buyer has been, and rates the pick-up afterwards.
   const isPoster = Boolean(viewer && ad.posterId === viewer.id);
+  const canWait = ad.status === "CLAIMED" && !isPoster && ad.claimedById !== viewer?.id;
+  const waitlistEntry = canWait && viewer ? await db.adWaitlist.findUnique({ where: { adId_userId: { adId: ad.id, userId: viewer.id } }, select: { availableAt: true } }) : null;
   const buyerReputation =
     isPoster && ad.claimedById ? await getReputation(ad.claimedById) : null;
   // Messages: only the poster and the buyer who booked, and only once the ad is booked.
@@ -214,6 +217,7 @@ export default async function AdDetailPage({
             )}
           </div>
         )}
+        {canWait && <AdWaitlist adId={ad.id} signedIn={!!viewer} initialJoined={!!waitlistEntry && !waitlistEntry.availableAt} />}
         {ad.status === "CLAIMED" && viewer && ad.claimedById === viewer.id && (
           // One time per item: the booked time is yours, and every other time is unavailable
           // until you cancel.

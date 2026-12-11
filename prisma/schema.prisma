@@ -68,6 +68,7 @@ model User {
   messagesSent   Message[]
   pushSubscriptions PushSubscription[]
   adViews AdView[]
+  waitlistEntries AdWaitlist[]
 }
 
 // Notifications are scoped to a browser sign-in and expire with that sign-in.
@@ -153,6 +154,21 @@ model Ad {
   ratings  Rating[]
   messages Message[]
   views    AdView[]
+  waitlist AdWaitlist[]
+}
+
+// One opt-in per account/ad. Availability is recorded atomically with a release.
+model AdWaitlist {
+  id String @id @default(cuid())
+  adId String
+  ad Ad @relation(fields: [adId], references: [id], onDelete: Cascade)
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  availableAt DateTime?
+  pushSentAt DateTime?
+  @@unique([adId, userId])
+  @@index([userId, availableAt])
 }
 
 // One audience record per ad and signed-in account or anonymous browser.

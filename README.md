@@ -30,6 +30,28 @@ Hourly SQLite backups run independently of app deployments and upload to the
 private `theswapcommunity-sqlite-backups` Google Cloud Storage bucket. See
 [backup operations and restore instructions](ops/backup/README.md).
 
+### Booking availability waitlist
+
+Booked ads show **Notify me if available** to other buyers. Signed-out visitors are
+prompted to sign up or log in and return to the same ad. A signed-in user can join
+once per ad or stop alerts; sellers and the current booked buyer cannot join.
+
+Cancellation, automatic expiry and seller-reported no-shows record availability
+alerts in the same database transaction as releasing the booking. Alerts wait
+until an ad is public and has valid pickup times. Adding times or resuming an ad
+also checks waiting users. The app shows account-scoped alerts with a link to book
+and a dismiss action; enabled devices also receive a generic Web Push notification.
+Alerts do not reserve an item. A competing booking hides stale alerts, and users
+can opt in again on a later booking. Completing an ad never sends an availability
+alert. Ad/user deletion cascades to waitlist entries.
+
+Production checks expiry every minute with `ops/bookings/nexthome-release-missed.timer`.
+Install its service in `/etc/systemd/system`, copy `release-missed.sh` into the
+deployment `bin` directory and configure a persistent server-only `CRON_SECRET` in
+`.env.production`. The runner reads the secret inside the container. Browser push
+requires the existing persistent VAPID keys and the user's notification permission;
+in-app alerts work without push permission.
+
 ### Editing, pausing and relisting ads
 
 Sellers can use **Edit ad** from My ads or an ad's detail page to change its title,

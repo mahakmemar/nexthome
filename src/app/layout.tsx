@@ -10,6 +10,7 @@ import { PwaProvider } from "@/components/PwaProvider";
 import { getSessionUser, observationIdentity } from "@/lib/session";
 import { telemetryEnabled } from "@/lib/telemetry";
 import { ExperienceObserver } from "@/components/ExperienceObserver";
+import { AvailabilityAlerts } from "@/components/AvailabilityAlerts";
 
 const APPEARANCE_INIT_SCRIPT = `
   try {
@@ -97,6 +98,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <div className="app-shell flex min-h-screen flex-col">
           <PwaProvider accountId={user?.id ?? null}>
           <TopNav />
+          {user && <AvailabilityAlerts key={user.id} />}
           <div className="flex-1 pb-2">
             {children}
           </div>

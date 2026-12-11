@@ -81,6 +81,7 @@ async function handlePOST(
       },
     });
     if (claimed.count === 0) return { error: "TAKEN" as const };
+    await tx.adWaitlist.deleteMany({ where: { adId: id, userId: user.id } });
 
     const updatedAd = await tx.ad.findUnique({ where: { id }, include: { poster: { select: publicUserSelect }, claimedBy: { select: publicUserSelect } } });
     return { ad: updatedAd };

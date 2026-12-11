@@ -16,6 +16,7 @@ export default function PrivacyPage() {
       <h2 className="text-xl font-semibold">Listings and location</h2>
       <p>Listing descriptions, photos, pick-up locations, time slots, and reputation information may be visible to other visitors. Only include information you intend to share. Location searches may be sent to the geocoding services used by the app to find addresses.</p>
       <h2 className="text-xl font-semibold">Optional notifications and device location</h2>
+      <p>If you choose “Notify me if available” on a booked listing, we store that choice with your account and listing. When it can be booked again, we show an account alert and may notify your enabled devices. You can stop availability alerts on the listing or dismiss an alert. Notifications do not reserve an item.</p>
       <p>If you enable notifications, we store this device&apos;s push subscription and associate it with your current sign-in to send message and booking alerts through your browser&apos;s push service. Alerts do not include message contents. You can turn notifications off in Account; signing out removes subscriptions for that sign-in.</p>
       <p>Location is optional. When you choose to use your current location, your device asks permission. Coordinates may be used in location searches and sent to the app&apos;s geocoding services to find nearby items or an address. We do not track your location in the background. You can enter an area or address manually instead.</p>
       <h2 className="text-xl font-semibold">App reliability and performance</h2>

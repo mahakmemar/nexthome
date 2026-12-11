@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { hasPickupStarted, ratingSchema } from "@/lib/rating-rules";
 import { currentTime } from "@/lib/now";
+import { recordWaitlistAvailability, scheduleWaitlistPush } from "@/lib/waitlist";
 
 // The poster says how the pick-up went. This also closes the ad:
 //   on time / late  -> the ad is COMPLETED
@@ -77,6 +78,7 @@ async function handlePOST(
           createdAt: currentTime(),
         },
       });
+      if (outcome === "NO_SHOW") await recordWaitlistAvailability(tx, id);
     });
   } catch (e) {
     if (e instanceof Error && e.message === "CHANGED") {
@@ -85,6 +87,7 @@ async function handlePOST(
     throw e;
   }
 
+  if (outcome === "NO_SHOW") scheduleWaitlistPush([id]);
   return NextResponse.json({ ok: true, outcome, adStatus: outcome === "NO_SHOW" ? "ACTIVE" : "COMPLETED" });
 }
 

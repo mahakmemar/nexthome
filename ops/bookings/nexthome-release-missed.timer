@@ -1,0 +1,11 @@
+[Unit]
+Description=Check SwapCommunity booking expiry every minute
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=5s
+Unit=nexthome-release-missed.service
+
+[Install]
+WantedBy=timers.target
