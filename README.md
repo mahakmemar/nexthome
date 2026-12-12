@@ -30,6 +30,62 @@ Hourly SQLite backups run independently of app deployments and upload to the
 private `theswapcommunity-sqlite-backups` Google Cloud Storage bucket. See
 [backup operations and restore instructions](ops/backup/README.md).
 
+### Google Analytics in Admin
+
+The administrator-only `/admin` page includes GA4 active users, new users,
+sessions, page views, engagement rate, daily page views, top pages, acquisition
+channels and devices. Choose 7, 30 or 90 complete days through yesterday in the
+property's reporting time zone. Reports are cached in server memory for five
+minutes, including concurrent request deduplication. Google failures show an
+inline error while the community dashboard remains available. Simulate mode
+never requests Google Analytics.
+
+Website page-view tracking is prepared for measurement ID `G-BCTXGYZPM4`.
+Set `GA4_MEASUREMENT_ID=G-BCTXGYZPM4` after configuring the stream as described
+below. Tracking stays disabled when that variable is empty or unset.
+It runs only in production on `theswapcommunity.com` or `www.theswapcommunity.com`;
+development, simulate mode, localhost, preview hosts, Do Not Track and Global
+Privacy Control are excluded. Only home, browse, public listing and privacy
+pages are tracked. Events use generic page titles, omit query strings and
+fragments, and sanitize referrers. Account, Admin, messaging, posting, editing and
+authentication routes are excluded. Advertising signals are disabled.
+
+**Before enabling the tag on the live site, turn off Enhanced Measurement for
+this web stream in Google Analytics → Admin → Data streams → web stream.** The
+app sends page views itself on public route changes. Google's automatic history,
+form and search events must be disabled to avoid duplicate views or collecting
+private URL and form information. See Google's [manual page-view guide](https://developers.google.com/analytics/devguides/collection/ga4/views).
+
+To connect a property:
+
+1. Create or select a Google Analytics 4 property for `theswapcommunity.com`.
+   Confirm its web data stream is collecting website visits using the tracking
+   setup above. Tracking starts after deployment and does not retroactively
+   collect visits. The numeric **property ID** is separate from the web stream's
+   `G-` measurement ID.
+2. Enable the **Google Analytics Data API** in a Google Cloud project. Create a
+   dedicated service account, then add its email under the Analytics property's
+   **Property access management** with the **Viewer** role. Google sign-in
+   credentials do not provide Analytics report access.
+3. Set `GA4_PROPERTY_ID`, `GA4_CLIENT_EMAIL` and `GA4_PRIVATE_KEY` in the private
+   server environment. The email and private key come from the service account
+   JSON key. The key accepts actual newlines or escaped `\n`. Keep the downloaded
+   key outside this repository. Never use `NEXT_PUBLIC_` for these settings.
+4. Restart the app and open **Account → Admin dashboard → Google Analytics**.
+   In production, Compose loads the private `.env.production` file with `env_file`; changes
+   require recreating the app container. The key is only used on the server with
+   Google's read-only Analytics scope.
+
+New traffic may take 24–48 hours to appear. Google thresholds, sampling and
+reporting limits are disclosed when supplied by the API. An empty report shows
+zero traffic, while missing configuration and API errors show distinct states.
+GA users and sessions differ from registered accounts and the app's own listing
+view counts. Daily active user counts must not be summed into period totals.
+See Google's [Analytics API quickstart](https://developers.google.com/analytics/devguides/reporting/data/v1/quickstart).
+
+Validate without Google credentials:
+`node --import tsx --test tests/google-analytics.test.mts`.
+
 ### Private pickup details
 
 Public ads show a seller-editable neighborhood or city and an approximate map.

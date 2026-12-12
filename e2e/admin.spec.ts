@@ -17,9 +17,11 @@ test("only administrators can access dashboard data and the account link @deskto
   await visitor.goto("/admin");
   await expect(visitor).toHaveURL(/\/login\?next=/);
   await expect(visitor.getByRole("heading", { name: "Admin dashboard" })).toHaveCount(0);
+  await expect(visitor.getByRole("heading", { name: "Google Analytics", exact: true })).toHaveCount(0);
   await expect(visitor.getByRole("table", { name: "Guest browser fingerprints and ad visits" })).toHaveCount(0);
   const buyer = await pageAs(browser, "buyer");
   expect((await buyer.goto("/admin"))?.status()).toBe(404);
+  await expect(buyer.getByRole("heading", { name: "Google Analytics", exact: true })).toHaveCount(0);
   await expect(buyer.getByText("poster@sim.test")).toHaveCount(0);
   await expect(buyer.getByRole("table", { name: "Guest browser fingerprints and ad visits" })).toHaveCount(0);
   await buyer.goto("/account");
@@ -28,6 +30,11 @@ test("only administrators can access dashboard data and the account link @deskto
   await admin.goto("/account");
   await admin.getByRole("link", { name: "Admin dashboard" }).click();
   await expect(admin.getByRole("heading", { name: "Admin dashboard" })).toBeVisible();
+  await expect(admin.getByRole("heading", { name: "Google Analytics", exact: true })).toBeVisible();
+  await expect(admin.getByText("Google Analytics is disabled in simulate mode.", { exact: false })).toBeVisible();
+  await admin.getByRole("navigation", { name: "Google Analytics date range" }).getByRole("link", { name: "7 days", exact: true }).click();
+  await expect(admin).toHaveURL(/analyticsDays=7/);
+  await expect(admin.getByRole("link", { name: "7 days", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(metric(admin, "Total users")).toHaveText("4");
   await expect(metric(admin, "Users with a recorded sign-in")).toHaveText("2");
   await expect(metric(admin, "Total ads")).toHaveText("3");
@@ -35,6 +42,7 @@ test("only administrators can access dashboard data and the account link @deskto
   const users = admin.getByRole("table", { name: "Users, posted ads and sign-in activity" });
   await expect(users.getByRole("row").filter({ hasText: "poster@sim.test" }).getByRole("link", { name: "View 2 ads by Pat Poster" })).toBeVisible();
   await users.getByRole("link", { name: "View 1 ads by Bea Buyer" }).click();
+  await expect(admin).toHaveURL(/analyticsDays=7/);
   await expect(admin.getByRole("heading", { name: "Ads by Bea Buyer" })).toBeVisible();
   const ads = admin.getByRole("table", { name: "Ads, their owners and audience" });
   await expect(ads.getByRole("link", { name: "Buyer sample lamp" })).toBeVisible();

@@ -11,6 +11,8 @@ import { getSessionUser, observationIdentity } from "@/lib/session";
 import { telemetryEnabled } from "@/lib/telemetry";
 import { ExperienceObserver } from "@/components/ExperienceObserver";
 import { AvailabilityAlerts } from "@/components/AvailabilityAlerts";
+import { GoogleAnalyticsTracking } from "@/components/GoogleAnalyticsTracking";
+import { trackingMeasurementId } from "@/lib/analytics-tracking";
 
 const APPEARANCE_INIT_SCRIPT = `
   try {
@@ -68,6 +70,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   }
 
   const user = await getSessionUser();
+  const measurementId = trackingMeasurementId({ NODE_ENV: process.env.NODE_ENV, SIMULATE: process.env.SIMULATE, GA4_MEASUREMENT_ID: process.env.GA4_MEASUREMENT_ID });
 
   return (
     <html
@@ -86,6 +89,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full">
         <ExperienceObserver />
+        {measurementId && <GoogleAnalyticsTracking measurementId={measurementId} />}
         {simBanner && (
           <a data-observe="navigation" data-observe-target="layout.navigate.1"
             href="/sim"

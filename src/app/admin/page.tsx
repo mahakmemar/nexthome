@@ -3,6 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { currentMs } from "@/lib/now";
+import { Suspense } from "react";
+import { GoogleAnalyticsDashboard } from "@/components/GoogleAnalyticsDashboard";
+import { analyticsDays } from "@/lib/google-analytics";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin dashboard | SwapCommunity", robots: { index: false, follow: false } };
@@ -19,13 +22,14 @@ function date(value: Date | null) {
 }
 
 export default async function AdminPage({ searchParams }: {
-  searchParams: Promise<{ q?: string; poster?: string; browser?: string; usersPage?: string; adsPage?: string; browsersPage?: string }>;
+  searchParams: Promise<{ q?: string; poster?: string; browser?: string; usersPage?: string; adsPage?: string; browsersPage?: string; analyticsDays?: string }>;
 }) {
   const admin = await getSessionUser();
   if (!admin) redirect("/login?next=/admin");
   if (!admin.isAdmin) notFound();
 
   const params = await searchParams;
+  const days = analyticsDays(params.analyticsDays);
   const q = (params.q ?? "").trim().slice(0, 200);
   const poster = (params.poster ?? "").slice(0, 128);
   const browser = /^[a-f0-9]{64}$/.test(params.browser ?? "") ? params.browser! : "";
@@ -83,7 +87,7 @@ export default async function AdminPage({ searchParams }: {
     { label: "Unique guest browsers viewing ads", value: guestCount },
   ];
   function href(changes: Record<string, string>, anchor: string) {
-    const query = new URLSearchParams({ ...(q ? { q } : {}), ...(poster ? { poster } : {}), ...(browser ? { browser } : {}), usersPage: String(usersPage), adsPage: String(adsPage), browsersPage: String(browsersPage), ...changes });
+    const query = new URLSearchParams({ ...(q ? { q } : {}), ...(poster ? { poster } : {}), ...(browser ? { browser } : {}), usersPage: String(usersPage), adsPage: String(adsPage), browsersPage: String(browsersPage), analyticsDays: String(days), ...changes });
     return `/admin?${query}#${anchor}`;
   }
   function pager(kind: "usersPage" | "adsPage" | "browsersPage", page: number, count: number, anchor: string) {
@@ -98,8 +102,16 @@ export default async function AdminPage({ searchParams }: {
   return <main className="space-y-7 px-4 py-6 pb-28 desktop:px-8 desktop:pb-8">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><p className="text-sm font-semibold text-neutral-500">SwapCommunity</p><h1 className="text-3xl font-bold">Admin dashboard</h1></div>
-      <Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href="/admin" className="rounded-[var(--radius-btn)] border border-brand-border px-4 py-2 text-sm font-semibold">Refresh dashboard</Link>
+      <Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href={href({}, "google-analytics")} className="rounded-[var(--radius-btn)] border border-brand-border px-4 py-2 text-sm font-semibold">Refresh dashboard</Link>
     </div>
+    <section id="google-analytics" aria-labelledby="google-analytics-heading" className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 id="google-analytics-heading" className="text-xl font-bold">Google Analytics</h2><p className="mt-1 text-sm text-neutral-600">Website traffic and audience</p></div>
+        <nav aria-label="Google Analytics date range" className="flex gap-2">{([7, 30, 90] as const).map(value => <Link key={value} href={href({ analyticsDays: String(value) }, "google-analytics")} aria-current={days === value ? "page" : undefined} data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" className={`rounded-[var(--radius-btn)] border px-3 py-2 text-sm font-semibold ${days === value ? "border-brand-navy bg-brand-navy text-white" : "border-brand-border bg-white"}`}>{value} days</Link>)}</nav>
+      </div>
+      <Suspense key={days} fallback={<p role="status" className="py-4 text-sm text-neutral-500">Loading Google Analytics…</p>}><GoogleAnalyticsDashboard days={days} /></Suspense>
+    </section>
+    <h2 className="text-xl font-bold">Community activity</h2>
     <dl className="grid grid-cols-2 gap-3 desktop:grid-cols-4">
       {metrics.map(metric => <div key={metric.label} className="rounded-[var(--radius-card)] border border-brand-border bg-white p-4">
         <dt className="text-sm text-neutral-600">{metric.label}</dt><dd className="mt-2 font-display text-3xl font-extrabold text-brand-navy">{metric.value.toLocaleString("en-CA")}</dd>
@@ -111,6 +123,7 @@ export default async function AdminPage({ searchParams }: {
       A guest browser counts once per ad: reopening, refreshing or viewing the same ad in another tab does not add views. Ad views also include repeat signed-in visits; the signed-in viewers column counts each account once per ad across devices. Sellers viewing their own ads are excluded. The unique guest total counts each browser once across all ads. Clearing cookies or changing browsers can count the same person again. Times are shown in Vancouver time.
     </div>
     <form data-observe="AdminDashboard" data-observe-target="AdminDashboard.search.2" action="/admin" className="flex flex-wrap items-end gap-3">
+      <input data-observe="AdminDashboard" data-observe-target="AdminDashboard.filter.5" type="hidden" name="analyticsDays" value={days} />
       <div className="min-w-0 flex-1"><label htmlFor="admin-search" className="mb-1 block text-sm font-semibold">Search users or ads</label>
         <input data-observe="AdminDashboard" data-observe-target="AdminDashboard.query.3" id="admin-search" name="q" defaultValue={q} placeholder="Name, email or ad title" className="w-full rounded-[var(--radius-btn)] border border-brand-border bg-white px-3 py-3 text-sm" /></div>
       {poster && <input data-observe="AdminDashboard" data-observe-target="AdminDashboard.filter.5" type="hidden" name="poster" value={poster} />}

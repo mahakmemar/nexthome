@@ -13,6 +13,9 @@ const env = {
   CRON_SECRET: "e2e-cron-secret",
   SIMULATE: "",
   NEXT_DIST_DIR: ".next-e2e-normal",
+  // The analytics checks intercept the production origin and stub the Google
+  // tag. No test events are sent to the real stream.
+  GA4_MEASUREMENT_ID: "G-BCTXGYZPM4",
 };
 const child = spawn("npx prisma db push && npx next build && npx next start -p 3000", { shell: true, stdio: "inherit", env });
 child.on("exit", (code) => process.exit(code ?? 1));
