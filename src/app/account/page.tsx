@@ -12,6 +12,7 @@ import { getRules } from "@/lib/rules";
 import { UserCircleIcon } from "@heroicons/react/24/solid";
 import { DismissibleNotice } from "@/components/DismissibleNotice";
 import { AppSettingsButton } from "@/components/PwaProvider";
+import { SellerPickupCalendar } from "@/components/SellerPickupCalendar";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +54,11 @@ export default async function AccountPage() {
     },
     include: { ad: true },
     orderBy: { createdAt: "desc" },
+  });
+  const sellerAds = await db.ad.findMany({
+    where: { posterId: user.id, OR: [{ status: "CLAIMED" }, { status: "ACTIVE", isPaused: false }] },
+    select: { id: true, title: true, status: true, isPaused: true, timeSlots: true, claimedSlot: true, onTheWayAt: true, claimedBy: { select: { name: true } } },
+    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
   });
 
   const stats = [
@@ -105,6 +111,8 @@ export default async function AccountPage() {
             as a no-show unless the poster says you came.
           </DismissibleNotice>
         ))}
+
+        <SellerPickupCalendar ads={sellerAds} />
 
         <div className="overflow-hidden rounded-[var(--radius-card)] border border-brand-border bg-white">
           {user.isAdmin && <Link data-observe="navigation" data-observe-target="navigation.navigate.8" href="/admin" className={rowClass}>

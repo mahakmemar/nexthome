@@ -66,6 +66,18 @@ deployment `bin` directory and configure a persistent server-only `CRON_SECRET` 
 requires the existing persistent VAPID keys and the user's notification permission;
 in-app alerts work without push permission.
 
+### Seller pickup calendar
+
+Account includes a private, date-grouped calendar for the signed-in seller's ads.
+Booked items appear only at their agreed pickup time, with the buyer's name and a
+link to the booking. Unbooked items show each valid offered time and an **Edit ad**
+link. Saving or cancelling edits opened from the calendar returns to that calendar.
+Times use Vancouver time and remain visible while their slot is in progress.
+Paused and completed ads are omitted. Ads with no future times offer an edit link
+to add times; bookings awaiting completion or with legacy times remain in a review
+list until released or completed. The existing booking expiry and edit protections
+apply. No other seller's calendar or a buyer's personal bookings are included.
+
 ### Editing, pausing and relisting ads
 
 Sellers can use **Edit ad** from My ads or an ad's detail page to change its title,

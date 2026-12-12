@@ -8,10 +8,11 @@ import { PriceStep } from "@/components/wizard/PriceStep";
 import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
 import { isValidPriceAmount, type PriceMode } from "@/lib/money";
 
-export function AdEditor({ ad, relist, requestId }: {
+export function AdEditor({ ad, relist, requestId, fromCalendar = false }: {
   ad: { id: string; title: string; description: string; publicArea: string | null; price: number; photos: string[]; timeSlots: string[]; hadExpiredTimes: boolean; contentVersion: number; isPaused: boolean };
   relist: boolean;
   requestId: string;
+  fromCalendar?: boolean;
 }) {
   const router = useRouter();
   const [title, setTitle] = useState(ad.title);
@@ -33,7 +34,7 @@ export function AdEditor({ ad, relist, requestId }: {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) { setError(body.error ?? "We couldn't save your ad. Please try again."); return; }
-      router.push(`/ads/${body.id}`); router.refresh();
+      router.push(fromCalendar ? "/account#pickup-calendar" : `/ads/${body.id}`); router.refresh();
     } catch { setError("We couldn't connect. Your edits are still here. Check your connection and try again."); }
     finally { setSaving(false); }
   }
@@ -63,7 +64,7 @@ export function AdEditor({ ad, relist, requestId }: {
       <button data-observe="AdEditor" data-observe-target="AdEditor.submit.4" type="submit" disabled={saving || uploading || !valid} className="flex-1 rounded-[var(--radius-btn)] bg-brand-pink px-5 py-3 font-bold text-on-cta disabled:opacity-40">
         {saving ? "Saving…" : relist ? "Publish again" : "Save changes"}
       </button>
-      <Link data-observe="AdEditor" data-observe-target="AdEditor.cancel.5" href={`/ads/${ad.id}`} aria-disabled={saving} onClick={event => { if (saving) event.preventDefault(); }} className="rounded-[var(--radius-btn)] border border-brand-border px-5 py-3 font-semibold aria-disabled:opacity-40">Cancel</Link>
+      <Link data-observe="AdEditor" data-observe-target="AdEditor.cancel.5" href={fromCalendar ? "/account#pickup-calendar" : `/ads/${ad.id}`} aria-disabled={saving} onClick={event => { if (saving) event.preventDefault(); }} className="rounded-[var(--radius-btn)] border border-brand-border px-5 py-3 font-semibold aria-disabled:opacity-40">Cancel</Link>
     </div>
   </form>;
 }
