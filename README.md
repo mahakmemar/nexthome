@@ -149,6 +149,10 @@ apply. No other seller's calendar or a buyer's personal bookings are included.
 
 ### Editing, pausing and relisting ads
 
+Sellers can offer up to **10 pickup time slots per listing**, across dates in
+the 14-day booking window. Posting, editing, relisting and the server use the
+same limit; the picker shows the count and prevents an eleventh selection.
+
 Sellers can use **Edit ad** from My ads or an ad's detail page to change its title,
 description, photos, cover photo, price/payment direction and pick-up times. Edits
 keep the existing ad ID, location, booking history and view counts. Photo uploads

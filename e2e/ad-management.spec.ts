@@ -9,7 +9,7 @@ async function editData(page: Page, id: string) {
     photos: JSON.parse(ad.photos), timeSlots: JSON.parse(ad.timeSlots), expectedVersion: ad.contentVersion };
 }
 
-test("editing shows saved times selected, opens their date and preserves other selections @desktop", async ({ browser, request }, info) => {
+test("editing shows saved times selected, opens their date and supports ten pickup choices @desktop", async ({ browser, request }, info) => {
   const { ads } = await loadScenario(request, "booked-ads");
   const seller = await pageAs(browser, "poster", info.project.use.viewport);
   const original = ["2026-12-17@10-11", "2026-12-18@14-15"];
@@ -40,6 +40,28 @@ test("editing shows saved times selected, opens their date and preserves other s
   await expect(seller).toHaveURL(new RegExp(`/ads/${ads.open}$`));
   const saved = await (await seller.request.get(`/api/ads/${ads.open}`)).json();
   expect(JSON.parse(saved.timeSlots).sort()).toEqual(["2026-12-17@11-12", "2026-12-18@14-15"]);
+
+  const tenSlots = [
+    ...[7, 8, 9, 10, 11].map(hour => `2026-12-17@${String(hour).padStart(2, "0")}-${String(hour + 1).padStart(2, "0")}`),
+    ...[12, 13, 14, 15, 16].map(hour => `2026-12-18@${hour}-${hour + 1}`),
+  ];
+  const update = await seller.request.patch(`/api/ads/${ads.open}`, { data: { ...await editData(seller, ads.open), timeSlots: tenSlots } });
+  expect(update.status()).toBe(200);
+  await seller.goto(`/ads/${ads.open}/edit`);
+  await expect(selected.getByRole("button")).toHaveCount(10);
+  await expect(seller.getByText("10/10 selected")).toBeVisible();
+  const extra = seller.getByRole("button", { name: "12:00–13:00", exact: true });
+  await expect(extra).toBeDisabled();
+  await seller.getByRole("button", { name: "10:00–11:00", exact: true }).click();
+  await expect(extra).toBeEnabled();
+  await extra.click();
+  await seller.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(seller).toHaveURL(new RegExp(`/ads/${ads.open}$`));
+  const overflow = await seller.request.patch(`/api/ads/${ads.open}`, { data: { ...await editData(seller, ads.open), timeSlots: [...tenSlots, "2026-12-18@17-18"] } });
+  expect(overflow.status()).toBe(400);
+  expect((await overflow.json()).error).toBe("You can offer up to 10 time slots");
+  const final = await (await seller.request.get(`/api/ads/${ads.open}`)).json();
+  expect(JSON.parse(final.timeSlots)).toHaveLength(10);
 });
 
 test("expired saved times are hidden while future times stay preselected @desktop", async ({ browser, request }, info) => {

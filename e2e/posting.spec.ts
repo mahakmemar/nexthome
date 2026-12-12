@@ -82,7 +82,7 @@ test("posting an ad through all 10 steps puts it on Home and in My ads @desktop"
   await expect(buyer.getByText("You haven't posted any ads yet.")).toBeVisible();
 });
 
-test("time slot rules: past hours, no flexible options, the 5-slot limit and the 14-day window", async ({ browser, request }) => {
+test("time slot rules: past hours, no flexible options, the 10-slot limit and the 14-day window @desktop", async ({ browser, request }) => {
   await loadScenario(request, "empty");
   await setClock(request, "2026-12-05T20:30");
   const poster = await pageAs(browser, "poster");
@@ -103,14 +103,20 @@ test("time slot rules: past hours, no flexible options, the 5-slot limit and the
   await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeEnabled();
   await poster.getByRole("button", { name: "21:00–22:00", exact: true }).click(); // pick it again to remove it
 
-  // At most 5 dated slots.
+  // Up to ten dated slots, with further choices disabled only at ten.
   const dates = poster.getByRole("group", { name: "Pick a date" }).getByRole("button");
   await dates.nth(1).click();
   for (const hour of ["07", "08", "09", "10", "11"]) {
     await poster.getByRole("button", { name: `${hour}:00–${String(Number(hour) + 1).padStart(2, "0")}:00` }).click();
   }
+  await expect(poster.getByText("5/10 selected")).toBeVisible();
+  await expect(poster.getByRole("button", { name: "12:00–13:00" })).toBeEnabled();
+  for (const hour of ["12", "13", "14", "15", "16"]) {
+    await poster.getByRole("button", { name: `${hour}:00–${Number(hour) + 1}:00` }).click();
+  }
+  await expect(poster.getByText("10/10 selected")).toBeVisible();
   await expect(poster.getByText("You've reached the limit. Remove a time to pick a different one.")).toBeVisible();
-  await expect(poster.getByRole("button", { name: "12:00–13:00" })).toBeDisabled();
+  await expect(poster.getByRole("button", { name: "17:00–18:00" })).toBeDisabled();
 });
 
 test("photos: wrong type, too big and more than 5 are refused", async ({ browser, request }) => {

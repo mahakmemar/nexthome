@@ -17,7 +17,7 @@ import { currentTime } from "@/lib/now";
 
 export const APP_TIME_ZONE = "America/Vancouver";
 
-export const MAX_TIME_SLOTS = 5;
+export const MAX_TIME_SLOTS = 10;
 
 /** A poster can offer dates from today up to this many days (today included). */
 export const BOOKING_WINDOW_DAYS = 14;

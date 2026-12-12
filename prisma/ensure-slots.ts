@@ -1,4 +1,4 @@
-// Gives every ad in the database between 3 and 5 dated time slots.
+// Fills missing availability with 3 to 5 dated slots and preserves up to 10 existing slots.
 //
 //   npm run slots:ensure                      the normal database (dev.db), from today
 //   npm run slots:ensure:simulate             simulate.db, from the simulate clock (5 Dec 2026)
@@ -9,12 +9,13 @@
 //   - drops "asap", "anytime" and old undated slots (every ad now needs a real time)
 //   - adds new future slots until it has 3, 4 or 5 (picked from the ad's id, so it is stable)
 //   - if the ad is booked and the booked slot isn't a dated one, books the earliest slot
-// Safe to run again: an ad that already has 3 to 5 dated slots is left alone.
+// Safe to run again: an ad that already has 3 to 10 future dated slots is left alone.
 
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { futureSlots, seedFrom, slotCountFor, slotEndsAt } from "./slot-fill";
+import { MAX_TIME_SLOTS } from "../src/lib/slots";
 
 const url = process.env.DATABASE_URL ?? "file:./dev.db";
 const db = new PrismaClient({ adapter: new PrismaBetterSqlite3({ url }) });
@@ -46,9 +47,9 @@ async function main() {
     });
     if (bookedSlot && !keep.includes(bookedSlot)) keep.push(bookedSlot);
 
-    const wanted = Math.min(5, Math.max(keep.length, slotCountFor(seedFrom(ad.id))));
-    // More than 5? Keep the booked slot and the earliest others.
-    const trimmed = [...keep].sort().slice(0, 5);
+    const wanted = Math.min(MAX_TIME_SLOTS, Math.max(keep.length, slotCountFor(seedFrom(ad.id))));
+    // Above the limit? Keep the booked slot and the earliest others.
+    const trimmed = [...keep].sort().slice(0, MAX_TIME_SLOTS);
     if (bookedSlot && !trimmed.includes(bookedSlot)) trimmed[trimmed.length - 1] = bookedSlot;
     const slots = [...trimmed];
     if (slots.length < wanted) slots.push(...futureSlots(wanted - slots.length, seedFrom(ad.id), now, slots));
