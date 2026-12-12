@@ -1,0 +1,32 @@
+import type { Metadata } from "next";
+import { uploadNameFromUrl } from "./photos";
+
+type ShareListing = { id: string; title: string; description: string; photos: string; isPaused: boolean };
+
+/** Only public listing fields belong in crawler-visible metadata. */
+export function listingShareMetadata(ad: ShareListing | null, origin: string): Metadata {
+  if (!ad || ad.isPaused) return { title: "Listing unavailable | SwapCommunity", robots: { index: false, follow: false } };
+  const url = new URL(`/ads/${encodeURIComponent(ad.id)}`, origin).href;
+  const description = ad.description.replace(/\s+/g, " ").trim().slice(0, 220);
+  let first: unknown;
+  try { const photos: unknown = JSON.parse(ad.photos); if (Array.isArray(photos)) first = photos[0]; } catch { /* Legacy listings may have no valid photos. */ }
+  const images: { url: string; alt: string; width?: number; height?: number; type?: string }[] = [];
+  if (typeof first === "string") {
+    const name = uploadNameFromUrl(first);
+    if (name) {
+      // A cover change gets a new URL, so Facebook can cache the right photo.
+      images.push({ url: new URL(`/share-images/${name.replace(/\.webp$/, ".jpg")}`, origin).href, width: 1200, height: 630, type: "image/jpeg", alt: ad.title });
+    } else {
+      try {
+        const photo = new URL(first);
+        // Keep the existing seeded public photos working without proxying remote URLs.
+        if (photo.protocol === "https:" && photo.hostname === "picsum.photos" && !photo.username && !photo.password) images.push({ url: photo.href, alt: ad.title });
+      } catch { /* Never publish invalid image URLs. */ }
+    }
+  }
+  return {
+    title: `${ad.title} | SwapCommunity`, description, alternates: { canonical: url },
+    openGraph: { type: "website", siteName: "SwapCommunity", locale: "en_CA", url, title: ad.title, description, images },
+    twitter: { card: images.length ? "summary_large_image" : "summary", title: ad.title, description, images: images.map(image => image.url) },
+  };
+}

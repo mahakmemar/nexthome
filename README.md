@@ -30,6 +30,19 @@ Hourly SQLite backups run independently of app deployments and upload to the
 private `theswapcommunity-sqlite-backups` Google Cloud Storage bucket. See
 [backup operations and restore instructions](ops/backup/README.md).
 
+### Facebook listing previews
+
+Copied listing URLs include Open Graph metadata with the listing title,
+description and first photo. Uploaded WebP cover photos have a public JPEG
+preview at `/share-images/<photo-id>.jpg`, fitted inside 1200 × 630 pixels so
+the whole photo remains visible. Changing the cover changes its preview URL.
+Paused and missing ads do not expose listing details in share metadata.
+
+Facebook caches previews. For a link shared before this feature or before a
+cover change, use Meta's [Sharing Debugger](https://developers.facebook.com/tools/debug/)
+and choose **Scrape Again** to refresh its cached preview. A preview does not
+automatically replace the image in a post already published on Facebook.
+
 ### Google Analytics in Admin
 
 The administrator-only `/admin` page includes GA4 active users, new users,

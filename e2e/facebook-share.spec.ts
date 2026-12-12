@@ -1,5 +1,37 @@
 import { expect, test } from "@playwright/test";
 import { loadScenario, pageAs } from "./sim";
+import sharp from "sharp";
+
+test("Facebook's crawler gets the first listing photo as a public JPEG preview @desktop", async ({ browser, request }) => {
+  const { ads } = await loadScenario(request, "booked-ads");
+  const ad = await (await request.get(`/api/ads/${ads.open}`)).json();
+  const first = JSON.parse(ad.photos)[0] as string;
+  const expectedImage = `http://localhost:3000/share-images/${first.split("/").at(-1)!.replace(/\.webp$/, ".jpg")}`;
+  const headers = { "user-agent": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)" };
+  const response = await request.get(`/ads/${ads.open}?slot=private-query`, { headers });
+  expect(response.status()).toBe(200);
+  const head = (await response.text()).split("</head>")[0];
+  expect(head).toContain(`<meta property="og:title" content="${ad.title}"`);
+  expect(head).toContain(`<meta property="og:url" content="http://localhost:3000/ads/${ads.open}"`);
+  expect(head).toContain(`<meta property="og:image" content="${expectedImage}"`);
+  expect(head).toContain('<meta property="og:image:width" content="1200"');
+  expect(head).toContain('<meta property="og:image:height" content="630"');
+  expect(head).not.toContain("private-query");
+  const image = await request.get(expectedImage, { headers });
+  expect(image.status()).toBe(200);
+  expect(image.headers()["content-type"]).toBe("image/jpeg");
+  const size = await sharp(await image.body()).metadata();
+  expect([size.width, size.height]).toEqual([1200, 630]);
+
+  const seller = await pageAs(browser, "poster");
+  const pause = await seller.request.patch(`/api/ads/${ads.open}`, { headers: { origin: "http://localhost:3000" }, data: { action: "pause", expectedVersion: ad.contentVersion } });
+  expect(pause.status()).toBe(200);
+  const hidden = await request.get(`/ads/${ads.open}`, { headers });
+  expect(hidden.status()).toBe(404);
+  const hiddenHead = (await hidden.text()).split("</head>")[0];
+  expect(hiddenHead).not.toContain(expectedImage);
+  expect(hiddenHead).not.toContain(ad.title);
+});
 
 test("Share on Facebook opens a copy-link modal for the seller's available ad @desktop", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");

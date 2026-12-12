@@ -30,8 +30,16 @@ import { AdWaitlist } from "@/components/AdWaitlist";
 import { PickupLocation } from "@/components/PickupLocation";
 import { adForViewer } from "@/lib/pickup-privacy";
 import { FacebookShare } from "@/components/FacebookShare";
+import { listingShareMetadata } from "@/lib/listing-share";
+import { appUrl } from "@/lib/oauth";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const ad = await db.ad.findUnique({ where: { id }, select: { id: true, title: true, description: true, photos: true, isPaused: true } });
+  return listingShareMetadata(ad, appUrl());
+}
 
 export default async function AdDetailPage({
   params,
