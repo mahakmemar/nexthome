@@ -1,15 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type TouchEvent } from "react";
 import { ArrowsPointingOutIcon, ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/24/outline";
 
 export function PhotoCarousel({ photos, alt }: { photos: string[]; alt: string }) {
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
-  const [zoomed, setZoomed] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const viewport = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ x: number; y: number; id: number } | null>(null);
+  const suppressClick = useRef(false);
   const headingId = useId();
 
   useEffect(() => {
@@ -19,22 +19,47 @@ export function PhotoCarousel({ photos, alt }: { photos: string[]; alt: string }
     return () => { document.body.style.overflow = previous; };
   }, [open]);
 
-  useEffect(() => {
-    const pane = viewport.current;
-    if (!open || !pane) return;
-    pane.scrollTo({ left: zoomed ? (pane.scrollWidth - pane.clientWidth) / 2 : 0, top: zoomed ? (pane.scrollHeight - pane.clientHeight) / 2 : 0 });
-  }, [open, zoomed, active]);
-
   function showPhoto() {
-    setZoomed(false);
     setOpen(true);
     dialog.current?.showModal();
   }
 
   function movePhoto(direction: number) {
     setActive(index => (index + direction + photos.length) % photos.length);
-    setZoomed(false);
   }
+
+  function cancelSwipe() {
+    touchStart.current = null;
+  }
+
+  const swipeHandlers = {
+    onTouchStart(event: TouchEvent<HTMLElement>) {
+      suppressClick.current = false;
+      cancelSwipe();
+      if (photos.length < 2 || event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      touchStart.current = { x: touch.clientX, y: touch.clientY, id: touch.identifier };
+    },
+    onTouchMove(event: TouchEvent<HTMLElement>) {
+      const start = touchStart.current;
+      if (!start) return;
+      // Once a gesture becomes a scroll or pinch, leave it to the browser.
+      if (event.touches.length !== 1 || Math.abs(event.touches[0].clientY - start.y) > 40) cancelSwipe();
+    },
+    onTouchEnd(event: TouchEvent<HTMLElement>) {
+      const start = touchStart.current;
+      cancelSwipe();
+      if (!start || event.touches.length > 0) return;
+      const touch = Array.from(event.changedTouches).find(touch => touch.identifier === start.id);
+      if (!touch) return;
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      suppressClick.current = true;
+      movePhoto(dx < 0 ? 1 : -1);
+    },
+    onTouchCancel: cancelSwipe,
+  };
 
   if (photos.length === 0) {
     return <div className="h-72 w-full bg-neutral-200 desktop:h-[28rem]" />;
@@ -43,9 +68,14 @@ export function PhotoCarousel({ photos, alt }: { photos: string[]; alt: string }
   return (
     <div>
       <button data-observe="PhotoCarousel" data-observe-target="PhotoCarousel.open.2"
-        type="button" onClick={showPhoto} aria-haspopup="dialog" aria-label={`View full photo ${active + 1} of ${photos.length}`}
+        {...swipeHandlers}
+        type="button" onClick={event => {
+          if (suppressClick.current && event.detail > 0) { suppressClick.current = false; return; }
+          showPhoto();
+        }} aria-haspopup="dialog" aria-label={`View full photo ${active + 1} of ${photos.length}`}
+        style={{ touchAction: "pan-y pinch-zoom" }}
         className="relative block h-72 w-full cursor-zoom-in overflow-hidden bg-neutral-900 desktop:h-[28rem] desktop:rounded-[var(--radius-card)]">
-        <Image src={photos[active]} alt={alt} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" priority />
+        <Image src={photos[active]} alt={alt} fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" priority draggable={false} />
         <span className="absolute bottom-3 right-3 flex items-center gap-2 rounded-full bg-black/70 px-3 py-2 text-xs font-semibold text-white">
           <ArrowsPointingOutIcon aria-hidden="true" className="h-4 w-4" />View full photo
         </span>
@@ -66,7 +96,7 @@ export function PhotoCarousel({ photos, alt }: { photos: string[]; alt: string }
           ))}
         </div>
       )}
-      <dialog ref={dialog} aria-labelledby={headingId} onClose={() => { setOpen(false); setZoomed(false); }}
+      <dialog ref={dialog} aria-labelledby={headingId} onClose={() => setOpen(false)}
         onKeyDown={event => {
           if (photos.length > 1 && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
             event.preventDefault();
@@ -78,20 +108,16 @@ export function PhotoCarousel({ photos, alt }: { photos: string[]; alt: string }
           <header className="flex items-center gap-3 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
             <h2 id={headingId} className="sr-only">Photo viewer</h2>
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">{alt}</p>
-            <button data-observe="PhotoCarousel" data-observe-target="PhotoCarousel.zoom.3"
-              type="button" onClick={() => setZoomed(value => !value)} aria-pressed={zoomed}
-              className="min-h-11 shrink-0 rounded-[var(--radius-btn)] border border-white/40 px-3 py-2 text-sm font-semibold">
-              {zoomed ? "Fit image" : "Zoom in"}
-            </button>
             <button data-observe="PhotoCarousel" data-observe-target="PhotoCarousel.close.4"
               type="button" onClick={() => dialog.current?.close()} aria-label="Close photo viewer"
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15">
               <XMarkIcon aria-hidden="true" className="h-6 w-6" />
             </button>
           </header>
-          <div ref={viewport} className="min-h-0 overflow-auto overscroll-contain" data-testid="photo-viewport">
-            {open && <div className="relative" style={{ width: zoomed ? "200%" : "100%", height: zoomed ? "200%" : "100%" }}>
-              <Image src={photos[active]} alt={alt} fill unoptimized className="object-contain" />
+          <div {...swipeHandlers} style={{ touchAction: "pan-y pinch-zoom" }}
+            className="min-h-0 overflow-auto overscroll-contain" data-testid="photo-viewport">
+            {open && <div className="relative h-full w-full">
+              <Image src={photos[active]} alt={alt} fill unoptimized className="object-contain" draggable={false} />
             </div>}
           </div>
           <footer className="flex min-h-16 items-center justify-center gap-5 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
