@@ -53,9 +53,9 @@ minutes, including concurrent request deduplication. Google failures show an
 inline error while the community dashboard remains available. Simulate mode
 never requests Google Analytics.
 
-Website page-view tracking is prepared for measurement ID `G-BCTXGYZPM4`.
-Set `GA4_MEASUREMENT_ID=G-BCTXGYZPM4` after configuring the stream as described
-below. Tracking stays disabled when that variable is empty or unset.
+Production website page-view tracking defaults to measurement ID `G-BCTXGYZPM4`.
+Override it with `GA4_MEASUREMENT_ID`, or set that variable to an explicit empty
+string to disable tracking.
 It runs only in production on `theswapcommunity.com` or `www.theswapcommunity.com`;
 development, simulate mode, localhost, preview hosts, Do Not Track and Global
 Privacy Control are excluded. Only home, browse, public listing and privacy

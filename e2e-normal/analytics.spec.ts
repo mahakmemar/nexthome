@@ -5,10 +5,10 @@ test.afterEach(async ({ context }) => { await context.unrouteAll({ behavior: "wa
 
 // Use the production origin but serve the local test build. Stub the Google
 // script so these checks never send traffic to the real Analytics property.
-async function productionSite(context: BrowserContext) {
+async function productionSite(context: BrowserContext, baseURL = "http://localhost:3000") {
   await context.route("https://theswapcommunity.com/**", async route => {
     const source = new URL(route.request().url());
-    const response = await route.fetch({ url: `http://localhost:3000${source.pathname}${source.search}` });
+    const response = await route.fetch({ url: `${baseURL}${source.pathname}${source.search}` });
     await route.fulfill({ response });
   });
   await context.route("https://www.googletagmanager.com/**", route => route.fulfill({ contentType: "application/javascript", body: "/* Google tag stub: no events sent. */" }));
@@ -17,8 +17,8 @@ async function commands(page: Page) {
   return page.evaluate(() => ((window as Window & { dataLayer?: ArrayLike<unknown>[] }).dataLayer ?? []).map(command => Array.from(command)));
 }
 
-test("Google Analytics queues one safe page view per public route and excludes private pages", async ({ page, context }) => {
-  await productionSite(context);
+test("Google Analytics queues one safe page view per public route and excludes private pages", async ({ page, context, baseURL }) => {
+  await productionSite(context, baseURL);
   await page.goto("https://theswapcommunity.com/?q=private@example.test#secret");
   await expect.poll(async () => (await commands(page)).filter(command => command[0] === "event").length).toBe(1);
   let queued = await commands(page);
@@ -44,11 +44,11 @@ test("Google Analytics queues one safe page view per public route and excludes p
   await expect(page.locator('script[src*="googletagmanager.com/gtag/js"]')).toHaveCount(0);
 });
 
-test("local development origins and browser privacy signals do not load the Google tag", async ({ page, context }) => {
+test("local development origins and browser privacy signals do not load the Google tag", async ({ page, context, baseURL }) => {
   await page.goto("/");
   expect(await commands(page)).toHaveLength(0);
   await expect(page.locator('script[src*="googletagmanager.com/gtag/js"]')).toHaveCount(0);
-  await productionSite(context);
+  await productionSite(context, baseURL);
   await context.addInitScript(() => Object.defineProperty(navigator, "doNotTrack", { value: "1", configurable: true }));
   await page.goto("https://theswapcommunity.com/");
   expect(await commands(page)).toHaveLength(0);

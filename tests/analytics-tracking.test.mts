@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { analyticsHost, analyticsPage, analyticsReferrer, trackingMeasurementId } from "../src/lib/analytics-tracking";
 
 test("the supplied measurement ID is enabled only in production outside simulate mode", () => {
-  assert.equal(trackingMeasurementId({ NODE_ENV: "production" }), null);
+  assert.equal(trackingMeasurementId({ NODE_ENV: "production" }), "G-BCTXGYZPM4");
   assert.equal(trackingMeasurementId({ NODE_ENV: "production", GA4_MEASUREMENT_ID: "G-BCTXGYZPM4" }), "G-BCTXGYZPM4");
   assert.equal(trackingMeasurementId({ NODE_ENV: "development" }), null);
   assert.equal(trackingMeasurementId({ NODE_ENV: "test" }), null);

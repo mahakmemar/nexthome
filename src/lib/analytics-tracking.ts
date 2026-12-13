@@ -3,8 +3,8 @@ export const DEFAULT_GA4_MEASUREMENT_ID = "G-BCTXGYZPM4";
 
 export function trackingMeasurementId(env: { NODE_ENV?: string; SIMULATE?: string; GA4_MEASUREMENT_ID?: string }) {
   if (env.NODE_ENV !== "production" || env.SIMULATE === "1") return null;
-  // Explicit activation follows the web stream's Enhanced Measurement setup.
-  const id = env.GA4_MEASUREMENT_ID?.trim() ?? "";
+  // The production stream is active by default; an explicit empty override disables it.
+  const id = env.GA4_MEASUREMENT_ID?.trim() ?? DEFAULT_GA4_MEASUREMENT_ID;
   return /^G-[A-Z0-9]+$/.test(id) ? id : null;
 }
 
