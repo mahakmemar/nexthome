@@ -31,8 +31,16 @@ export function GoogleAnalyticsTracking({ measurementId }: { measurementId: stri
     };
     const location = `${window.location.origin}${page.path}`;
     const referrer = previousPath.current ? `${window.location.origin}${previousPath.current}` : analyticsReferrer(document.referrer);
-    // Set safe defaults for all events, including user engagement.
-    browser.gtag("set", { page_location: location, page_title: page.title, page_referrer: referrer });
+    // Migrated Google tags can initialize before the config command. Apply
+    // these defaults globally too, so they cannot send an automatic page view.
+    browser.gtag("set", {
+      send_page_view: false,
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false,
+      page_location: location,
+      page_title: page.title,
+      page_referrer: referrer,
+    });
     if (!initialized.current) {
       browser.gtag("js", new Date());
       browser.gtag("config", measurementId, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });

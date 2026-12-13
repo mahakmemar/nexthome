@@ -30,6 +30,15 @@ Hourly SQLite backups run independently of app deployments and upload to the
 private `theswapcommunity-sqlite-backups` Google Cloud Storage bucket. See
 [backup operations and restore instructions](ops/backup/README.md).
 
+### Unpublished ads
+
+Posting goes from pickup times directly to Price, then Publish. **Save for later**
+keeps the seller on Publish and saves the current draft in this browser, including
+after the tab is closed. **My ads → Saved for later → Resume draft** reopens it.
+There is one saved draft per browser; it is not synced across devices. Publishing
+or choosing **Discard ad** removes the saved draft. Ordinary in-progress changes
+are also kept in the current tab for reloads and sign-in.
+
 ### Facebook listing previews
 
 Copied listing URLs include Open Graph metadata with the listing title,
@@ -68,6 +77,15 @@ this web stream in Google Analytics → Admin → Data streams → web stream.**
 app sends page views itself on public route changes. Google's automatic history,
 form and search events must be disabled to avoid duplicate views or collecting
 private URL and form information. See Google's [manual page-view guide](https://developers.google.com/analytics/devguides/collection/ga4/views).
+
+If Google has upgraded the tag to a Tag Manager container, also open **Configure
+tag settings → Settings → Manage automatic event detection**. Disable automatic
+history, scroll, outbound click, form, video and download events, then **Submit →
+Publish** the setting change. Turning off the stream's Enhanced Measurement alone
+does not disable those container settings. Turn off **Allow user-provided data
+capabilities** too. The app sets page-view and advertising defaults before loading
+the tag because migrated containers can initialize before the in-page `config`
+command. See Google's [initialization compatibility guide](https://support.google.com/analytics/answer/18411054).
 
 To connect a property:
 

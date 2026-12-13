@@ -22,6 +22,7 @@ test("Google Analytics queues one safe page view per public route and excludes p
   await page.goto("https://theswapcommunity.com/?q=private@example.test#secret");
   await expect.poll(async () => (await commands(page)).filter(command => command[0] === "event").length).toBe(1);
   let queued = await commands(page);
+  expect(queued.find(command => command[0] === "set")?.[1]).toMatchObject({ send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
   expect(queued.find(command => command[0] === "config")).toEqual(["config", "G-BCTXGYZPM4", { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false }]);
   expect(queued.find(command => command[0] === "event")).toEqual(["event", "page_view", { send_to: "G-BCTXGYZPM4", page_location: "https://theswapcommunity.com/", page_title: "SwapCommunity", page_referrer: "" }]);
   expect(JSON.stringify(queued)).not.toContain("private@example.test");
