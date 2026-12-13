@@ -52,12 +52,12 @@ export function PublishStep({
       <Row label="Category" value={categoryLabel(data.category ?? "")} />
       <Row label="Public area" value={data.publicArea || "Approximate map area only"} />
       <Row label="Private pick-up address" value={data.address} />
-      <p className="px-4 py-3 text-sm text-neutral-600">The exact address, floor and access details are visible only to you and the currently booked buyer.</p>
+      <p className="px-4 py-3 text-sm text-neutral-600">Your exact pickup details are visible only to you and the currently booked buyer.</p>
       <Row label="Photos" value={`${data.photos.length} photo${data.photos.length === 1 ? "" : "s"}`} />
-      <Row label="Placement" value={data.placement} />
-      <Row label="Floor" value={data.floor || "-"} />
-      <Row label="Fits in the elevator" value={data.fitsInElevator ? "Yes" : "No"} />
-      <Row label="Can help carry" value={data.canHelpCarry ? "Yes" : "No"} />
+      {data.placement && <Row label="Placement" value={data.placement} />}
+      {data.floor && <Row label="Floor" value={data.floor} />}
+      {data.fitsInElevator && <Row label="Fits in the elevator" value="Yes" />}
+      {data.canHelpCarry && <Row label="Can help carry" value="Yes" />}
       <Row label="When can the pick-up happen?" value={timeSlotLabel} />
 
       <div className="border-t border-brand-border" />

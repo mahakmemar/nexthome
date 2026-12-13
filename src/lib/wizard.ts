@@ -30,7 +30,7 @@ export const INITIAL_WIZARD_DATA: WizardData = {
   publicArea: "",
   latitude: null,
   longitude: null,
-  placement: "In the home",
+  placement: "",
   floor: "",
   doorCode: "",
   fitsInElevator: false,
@@ -51,10 +51,17 @@ export const STEPS = [
   "details",
   "category",
   "time-slots",
-  "location-details",
-  "prohibited",
   "price",
   "publish",
 ] as const;
 
 export type Step = (typeof STEPS)[number];
+
+/** Resume old numeric drafts without landing on a different step after removal. */
+export function restoreWizardStep(draft: { step?: unknown; stepIndex?: unknown }) {
+  const legacySteps = ["photos", "address", "details", "category", "time-slots", "location-details", "prohibited", "price", "publish"];
+  const saved = typeof draft.step === "string" ? draft.step
+    : typeof draft.stepIndex === "number" && Number.isInteger(draft.stepIndex) ? legacySteps[draft.stepIndex] : undefined;
+  const step = saved === "location-details" || saved === "prohibited" ? "price" : saved;
+  return Math.max(0, STEPS.findIndex(candidate => candidate === step));
+}

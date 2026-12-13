@@ -4,14 +4,12 @@ import { sortSlots, slotLabel } from "@/lib/slots";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { StepHeader } from "@/components/wizard/StepHeader";
-import { INITIAL_WIZARD_DATA, STEPS, WizardData } from "@/lib/wizard";
+import { INITIAL_WIZARD_DATA, STEPS, WizardData, restoreWizardStep } from "@/lib/wizard";
 import { CategoryStep } from "@/components/wizard/CategoryStep";
 import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
 import { AddressStep } from "@/components/wizard/AddressStep";
-import { LocationDetailsStep } from "@/components/wizard/LocationDetailsStep";
 import { DetailsStep } from "@/components/wizard/DetailsStep";
 import { PhotosStep } from "@/components/wizard/PhotosStep";
-import { ProhibitedStep } from "@/components/wizard/ProhibitedStep";
 import { PriceStep } from "@/components/wizard/PriceStep";
 import { PublishStep } from "@/components/wizard/PublishStep";
 import { SELECTABLE_CATEGORIES } from "@/lib/types";
@@ -21,10 +19,8 @@ const TITLES: Record<(typeof STEPS)[number], string> = {
   category: "What are you posting?",
   "time-slots": "Select time slot(s) for pick-up",
   address: "Address",
-  "location-details": "Floor and door code",
   details: "Name & description",
   photos: "Add photos",
-  prohibited: "",
   price: "My price",
   publish: "Publish ad",
 };
@@ -55,13 +51,12 @@ export default function PostWizardPage() {
     try {
       const saved = window.sessionStorage.getItem(DRAFT_KEY);
       if (saved) {
-        const draft = JSON.parse(saved) as { data?: Partial<WizardData>; stepIndex?: number };
+        const draft = JSON.parse(saved) as { data?: Partial<WizardData>; step?: unknown; stepIndex?: unknown };
         // sessionStorage only exists in the browser, so this can't be read while rendering.
         /* eslint-disable react-hooks/set-state-in-effect */
         if (draft.data) setData({ ...INITIAL_WIZARD_DATA, category: ONLY_CATEGORY, ...draft.data });
-        if (typeof draft.stepIndex === "number" && draft.stepIndex >= 0 && draft.stepIndex < STEPS.length) {
-          setStepIndex(draft.stepIndex);
-        }
+        const restored = restoreWizardStep(draft);
+        setStepIndex(skipsStep(restored) ? restored + 1 : restored);
         /* eslint-enable react-hooks/set-state-in-effect */
       }
     } catch {
@@ -74,7 +69,7 @@ export default function PostWizardPage() {
   useEffect(() => {
     if (!draftChecked) return;
     try {
-      window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ data, stepIndex }));
+      window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ data, step: STEPS[stepIndex] }));
     } catch {
       // Storage full or blocked: the form still works, it just can't be kept.
     }
@@ -202,18 +197,6 @@ export default function PostWizardPage() {
         />
       )}
 
-      {step === "location-details" && (
-        <LocationDetailsStep
-          floor={data.floor}
-          doorCode={data.doorCode}
-          fitsInElevator={data.fitsInElevator}
-          canHelpCarry={data.canHelpCarry}
-          placement={data.placement}
-          onChange={update}
-          onContinue={goNext}
-        />
-      )}
-
       {step === "details" && (
         <DetailsStep
           photos={data.photos}
@@ -232,8 +215,6 @@ export default function PostWizardPage() {
           onContinue={goNext}
         />
       )}
-
-      {step === "prohibited" && <ProhibitedStep onContinue={goNext} />}
 
       {step === "price" && (
         <PriceStep price={data.price} priceMode={data.priceMode} onChange={(price) => update({ price })} onModeChange={(priceMode) => update({ priceMode })} onContinue={goNext} />

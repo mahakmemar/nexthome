@@ -30,6 +30,7 @@ test("the seller can choose to pay for pick-up, keep the draft and publish the c
   await seller.reload();
   await expect(seller.getByRole("radio", { name: "I pay for pick-up", exact: true })).toBeChecked();
   await expect(amount).toHaveValue("25.5");
+  expect(await seller.evaluate(() => JSON.parse(sessionStorage.getItem("swapcommunity-post-draft")!).step)).toBe("price");
   await seller.getByRole("button", { name: "CONTINUE", exact: true }).click();
   await expect(seller.getByText("I pay for pick-up", { exact: true })).toBeVisible();
   await expect(seller.getByText("CAD 25.50", { exact: true })).toBeVisible();

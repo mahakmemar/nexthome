@@ -5,8 +5,7 @@ import sharp from "sharp";
 
 const cont = (page: Page) => page.getByRole("button", { name: "CONTINUE" }).click();
 
-// The order of the steps: photo, address, name and description, kind of item, pick-up times,
-// where the item is, the terms, price, publish.
+// The order of the steps: photo, address, name and description, pick-up times, price, publish.
 
 export async function addPhoto(page: Page) {
   await page.goto("/post");
@@ -46,15 +45,12 @@ async function fillWizard(page: Page, title: string) {
   await expect(page.getByText("Your times")).toBeVisible();
   await cont(page);
 
-  await page.getByRole("button", { name: "Outside" }).click();
-  await cont(page);
-
-  await page.getByRole("button", { name: "OK, I UNDERSTAND" }).click();
+  await expect(page.getByRole("heading", { name: "My price", exact: true })).toBeVisible();
   await page.getByLabel("Amount (CAD)", { exact: true }).fill("40");
   await cont(page);
 }
 
-test("posting an ad through all 10 steps puts it on Home and in My ads @desktop", async ({ browser, request }, testInfo) => {
+test("posting an ad through the streamlined flow puts it on Home and in My ads @desktop", async ({ browser, request }, testInfo) => {
   await loadScenario(request, "empty");
   const viewport = testInfo.project.use.viewport ?? null;
   const poster = await pageAs(browser, "poster", viewport);
@@ -211,9 +207,12 @@ test("the price starts at 0 CAD", async ({ browser, request }) => {
   await goToTimes(poster);
   await poster.getByRole("button", { name: "10:00–11:00" }).click();
   await cont(poster);
-  await poster.getByRole("button", { name: "Outside" }).click();
+  await expect(poster.getByRole("heading", { name: "My price", exact: true })).toBeVisible();
+  await expect(poster.getByRole("heading", { name: "Floor and door code" })).toHaveCount(0);
+  await expect(poster.getByRole("heading", { name: "Things not allowed by our terms" })).toHaveCount(0);
+  await poster.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(poster.getByText("1/10 selected")).toBeVisible();
   await cont(poster);
-  await poster.getByRole("button", { name: "OK, I UNDERSTAND" }).click();
   await expect(poster.getByLabel("Amount (CAD)", { exact: true })).toHaveValue("0");
 });
 

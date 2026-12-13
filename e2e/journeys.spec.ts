@@ -39,9 +39,7 @@ test("seller: can't publish without an account, picks at most 10 times, signs up
   await expect(seller.getByRole("button", { name: "21:00–22:00" })).toBeDisabled();
   await cont(seller);
 
-  await seller.getByRole("button", { name: "Outside" }).click();
-  await cont(seller);
-  await seller.getByRole("button", { name: "OK, I UNDERSTAND" }).click();
+  await expect(seller.getByRole("heading", { name: "My price", exact: true })).toBeVisible();
   await expect(seller.getByLabel("Amount (CAD)", { exact: true })).toHaveValue("0"); // free unless they change it
   await cont(seller);
 
