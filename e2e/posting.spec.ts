@@ -96,6 +96,11 @@ test("save for later stays on Publish, survives closing the tab, and can be resu
   expect(saveBox!.y).toBeGreaterThan(publishBox!.y);
   expect(saveBox!.width).toBeLessThan(publishBox!.width);
   expect(saveBox!.height).toBeLessThan(publishBox!.height);
+  const bottomNavigation = visitor.locator('nav[aria-label="Main"]').last();
+  if (await bottomNavigation.isVisible()) {
+    const navBox = await bottomNavigation.boundingBox();
+    expect(discardBox!.y + discardBox!.height).toBeLessThanOrEqual(navBox!.y);
+  }
   await save.click();
   await expect(visitor).toHaveURL(`${BASE_URL}/post`);
   await expect(visitor.getByRole("status")).toContainText("This ad is saved for later. You can find it in My ads.");
