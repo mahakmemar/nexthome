@@ -13,12 +13,18 @@ export function PublishStep({
   data,
   submitting,
   onPublish,
+  onSaveLater,
+  onDiscard,
+  savedForLater = false,
   needsAuth = false,
   error = null,
 }: {
   data: WizardData;
   submitting: boolean;
   onPublish: () => void;
+  onSaveLater: () => void;
+  onDiscard: () => void;
+  savedForLater?: boolean;
   /** Publishing was refused because nobody is logged in. */
   needsAuth?: boolean;
   /** Why the last attempt failed, if it did. */
@@ -39,7 +45,7 @@ export function PublishStep({
         : `${data.timeSlots.length} options: ${sortSlots(data.timeSlots).map((s) => slotLabel(s)).join(", ")}`;
 
   return (
-    <div className="pb-28">
+    <div className="pb-60 desktop:pb-0">
       {data.photos[0] && (
         <div className="relative h-64 w-full overflow-hidden bg-brand-tint">
           <Image src={data.photos[0]} alt={data.title || "Ad preview"} fill sizes="(min-width: 768px) 672px, 100vw" className="object-cover" />
@@ -99,6 +105,11 @@ export function PublishStep({
       )}
 
       <FixedBottomBar>
+        {savedForLater && (
+          <p role="status" className="mb-3 rounded-[var(--radius-card)] border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900 shadow-sm">
+            This ad is saved for later. You can find it in My ads.
+          </p>
+        )}
         <button data-observe="PublishStep" data-observe-target="PublishStep.onPublish.5"
           onClick={onPublish}
           disabled={!confirmed || submitting}
@@ -106,6 +117,24 @@ export function PublishStep({
         >
           {submitting ? "PUBLISHING..." : "PUBLISH AD"}
         </button>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <button data-observe="PublishStep" data-observe-target="PublishStep.saveLater.6"
+            type="button"
+            onClick={onSaveLater}
+            disabled={submitting}
+            className="rounded-[var(--radius-btn)] border border-brand-border bg-white px-3 py-2.5 text-sm font-semibold text-brand-navy disabled:opacity-40"
+          >
+            Save for later
+          </button>
+          <button data-observe="PublishStep" data-observe-target="PublishStep.discard.7"
+            type="button"
+            onClick={onDiscard}
+            disabled={submitting}
+            className="rounded-[var(--radius-btn)] border border-brand-border bg-white px-3 py-2.5 text-sm font-semibold text-red-700 disabled:opacity-40"
+          >
+            Discard ad
+          </button>
+        </div>
       </FixedBottomBar>
     </div>
   );

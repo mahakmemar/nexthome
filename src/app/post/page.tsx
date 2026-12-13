@@ -4,7 +4,7 @@ import { sortSlots, slotLabel } from "@/lib/slots";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { StepHeader } from "@/components/wizard/StepHeader";
-import { INITIAL_WIZARD_DATA, STEPS, WizardData, restoreWizardStep } from "@/lib/wizard";
+import { INITIAL_WIZARD_DATA, POST_DRAFT_KEY, SAVED_POST_DRAFT_KEY, STEPS, WizardData, restoreWizardStep } from "@/lib/wizard";
 import { CategoryStep } from "@/components/wizard/CategoryStep";
 import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
 import { AddressStep } from "@/components/wizard/AddressStep";
@@ -29,7 +29,7 @@ const TITLES: Record<(typeof STEPS)[number], string> = {
 // is nothing to ask: the category is already set.
 const ONLY_CATEGORY = SELECTABLE_CATEGORIES.length === 1 ? SELECTABLE_CATEGORIES[0].key : null;
 // An ad filled in while logged out is kept here for the trip to log in or sign up.
-const DRAFT_KEY = "swapcommunity-post-draft";
+const DRAFT_KEY = POST_DRAFT_KEY;
 
 const FIRST_STEP_INDEX = 0;
 // With only one category there is nothing to ask, so that step is skipped in both directions.
@@ -43,13 +43,14 @@ export default function PostWizardPage() {
   const [needsAuth, setNeedsAuth] = useState(false);
   // Why the last publish attempt failed, shown above the button.
   const [publishError, setPublishError] = useState<string | null>(null);
+  const [savedForLater, setSavedForLater] = useState(false);
 
   // The ad is kept in this browser tab as it is filled in, so nothing is lost on the way to log
   // in or sign up (or on a reload). Coming back to this page puts it back exactly where it was.
   const [draftChecked, setDraftChecked] = useState(false);
   useEffect(() => {
     try {
-      const saved = window.sessionStorage.getItem(DRAFT_KEY);
+      const saved = window.sessionStorage.getItem(DRAFT_KEY) || window.localStorage.getItem(SAVED_POST_DRAFT_KEY);
       if (saved) {
         const draft = JSON.parse(saved) as { data?: Partial<WizardData>; step?: unknown; stepIndex?: unknown };
         // sessionStorage only exists in the browser, so this can't be read while rendering.
@@ -79,6 +80,7 @@ export default function PostWizardPage() {
   useEffect(() => { observeWizardStep(step); }, [step]);
 
   function update(patch: Partial<WizardData>) {
+    setSavedForLater(false);
     setPublishError(null); // an old failure no longer applies once something is changed
     setData((prev) => ({ ...prev, ...patch }));
   }
@@ -101,6 +103,27 @@ export default function PostWizardPage() {
       const prev = Math.max(i - 1, FIRST_STEP_INDEX);
       return skipsStep(prev) ? prev - 1 : prev;
     });
+  }
+
+  function saveLater() {
+    try {
+      const draft = JSON.stringify({ data, step: STEPS[stepIndex] });
+      window.localStorage.setItem(SAVED_POST_DRAFT_KEY, draft);
+      setPublishError(null);
+      setSavedForLater(true);
+    } catch {
+      setPublishError("We couldn't save your draft on this browser. Your ad is still here. Please try again.");
+    }
+  }
+
+  function discard() {
+    try {
+      window.localStorage.removeItem(SAVED_POST_DRAFT_KEY);
+      window.sessionStorage.removeItem(DRAFT_KEY);
+      router.push("/");
+    } catch {
+      setPublishError("We couldn't clear your draft on this browser. Please try again.");
+    }
   }
 
   async function publish() {
@@ -145,7 +168,9 @@ export default function PostWizardPage() {
         return;
       }
       const ad = await res.json();
-      window.sessionStorage.removeItem(DRAFT_KEY); // published: nothing left to keep
+      // Storage failures must not turn a successful publish into a retry.
+      try { window.sessionStorage.removeItem(DRAFT_KEY); } catch { /* unavailable storage */ }
+      try { window.localStorage.removeItem(SAVED_POST_DRAFT_KEY); } catch { /* unavailable storage */ }
       router.push(`/ads/${ad.id}`);
     } catch (e) {
       console.error(e);
@@ -221,7 +246,7 @@ export default function PostWizardPage() {
       )}
 
       {step === "publish" && (
-        <PublishStep data={data} submitting={submitting} onPublish={publish} needsAuth={needsAuth} error={publishError} />
+        <PublishStep data={data} submitting={submitting} onPublish={publish} onSaveLater={saveLater} onDiscard={discard} savedForLater={savedForLater} needsAuth={needsAuth} error={publishError} />
       )}
     </div>
   );

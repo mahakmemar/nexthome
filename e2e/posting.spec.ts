@@ -57,6 +57,8 @@ test("posting an ad through the streamlined flow puts it on Home and in My ads @
 
   await fillWizard(poster, "Oak dresser");
   await expect(poster.getByText("800 Robson Street").first()).toBeVisible();
+  await poster.getByRole("button", { name: "Save for later", exact: true }).click();
+  await expect(poster.getByRole("status")).toContainText("This ad is saved for later. You can find it in My ads.");
   // Publishing needs the poster to confirm what is being picked up.
   const publish = poster.getByRole("button", { name: "PUBLISH AD" });
   await expect(publish).toBeDisabled();
@@ -64,6 +66,7 @@ test("posting an ad through the streamlined flow puts it on Home and in My ads @
   await publish.click();
 
   await poster.waitForURL(/\/ads\//);
+  expect(await poster.evaluate(() => localStorage.getItem("swapcommunity-saved-post-draft"))).toBeNull();
   await expect(poster.getByRole("heading", { name: "Oak dresser" })).toBeVisible();
   await expect(poster.getByText("CAD 40")).toBeVisible();
 
@@ -76,6 +79,69 @@ test("posting an ad through the streamlined flow puts it on Home and in My ads @
   const buyer = await pageAs(browser, "buyer", viewport);
   await buyer.goto("/my-ads");
   await expect(buyer.getByText("You haven't posted any ads yet.")).toBeVisible();
+});
+
+test("save for later stays on Publish, survives closing the tab, and can be resumed or discarded from My ads @desktop", async ({ browser, request }, testInfo) => {
+  await loadScenario(request, "empty");
+  const visitor = await newPage(browser, testInfo.project.use.viewport ?? null);
+  await fillWizard(visitor, "Saved dresser");
+  const publish = visitor.getByRole("button", { name: "PUBLISH AD", exact: true });
+  const save = visitor.getByRole("button", { name: "Save for later", exact: true });
+  const discard = visitor.getByRole("button", { name: "Discard ad", exact: true });
+  await expect(publish).toBeDisabled();
+  await expect(save).toBeEnabled();
+  await expect(discard).toBeEnabled();
+  const [publishBox, saveBox, discardBox] = await Promise.all([publish.boundingBox(), save.boundingBox(), discard.boundingBox()]);
+  expect(Math.abs(saveBox!.y - discardBox!.y)).toBeLessThan(2);
+  expect(saveBox!.y).toBeGreaterThan(publishBox!.y);
+  expect(saveBox!.width).toBeLessThan(publishBox!.width);
+  expect(saveBox!.height).toBeLessThan(publishBox!.height);
+  await save.click();
+  await expect(visitor).toHaveURL(`${BASE_URL}/post`);
+  await expect(visitor.getByRole("status")).toContainText("This ad is saved for later. You can find it in My ads.");
+  expect((await (await request.get("/api/ads")).json())).toHaveLength(0);
+  await visitor.getByRole("link", { name: "My ads", exact: true }).first().click();
+  await expect(visitor.getByRole("region", { name: "Saved for later", exact: true })).toContainText("Saved dresser");
+  await visitor.getByRole("link", { name: "Resume draft", exact: true }).click();
+
+  const context = visitor.context();
+  await visitor.close();
+  const returning = await context.newPage();
+  await returning.goto(`${BASE_URL}/my-ads`);
+  const section = returning.getByRole("region", { name: "Saved for later", exact: true });
+  await expect(section).toContainText("Saved dresser");
+  await section.getByRole("link", { name: "Resume draft", exact: true }).click();
+  await expect(returning.getByRole("heading", { name: "Publish ad", exact: true })).toBeVisible();
+  await expect(returning.getByText("CAD 40", { exact: true })).toBeVisible();
+  await expect(returning.getByText("800 Robson Street, Vancouver", { exact: true })).toBeVisible();
+  await expect(returning.getByText("2 options:", { exact: false })).toBeVisible();
+  await returning.getByRole("button", { name: "Discard ad", exact: true }).click();
+  await expect(returning).toHaveURL(`${BASE_URL}/`);
+  expect(await returning.evaluate(() => localStorage.getItem("swapcommunity-saved-post-draft"))).toBeNull();
+  expect(await returning.evaluate(() => sessionStorage.getItem("swapcommunity-post-draft"))).toBeNull();
+  await returning.goto(`${BASE_URL}/my-ads`);
+  await expect(returning.getByRole("region", { name: "Saved for later", exact: true })).toHaveCount(0);
+  await returning.goto(`${BASE_URL}/post`);
+  await expect(returning.getByRole("heading", { name: "Add photos", exact: true })).toBeVisible();
+});
+
+test("a browser storage failure does not claim the draft was saved or take the seller away", async ({ browser, request }) => {
+  await loadScenario(request, "empty");
+  const visitor = await newPage(browser);
+  await fillWizard(visitor, "Storage test dresser");
+  await visitor.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "swapcommunity-saved-post-draft") throw new DOMException("Storage full", "QuotaExceededError");
+      return original.call(this, key, value);
+    };
+  });
+  await visitor.getByRole("button", { name: "Save for later", exact: true }).click();
+  await expect(visitor).toHaveURL(`${BASE_URL}/post`);
+  await expect(visitor.getByTestId("publish-error")).toContainText("We couldn't save your draft on this browser. Your ad is still here.");
+  await expect(visitor.getByRole("status")).toHaveCount(0);
+  expect(await visitor.evaluate(() => localStorage.getItem("swapcommunity-saved-post-draft"))).toBeNull();
+  expect(await visitor.evaluate(() => JSON.parse(sessionStorage.getItem("swapcommunity-post-draft")!).data.title)).toBe("Storage test dresser");
 });
 
 test("time slot rules: past hours, no flexible options, the 10-slot limit and the 14-day window @desktop", async ({ browser, request }) => {

@@ -7,6 +7,7 @@ export const controls = [
   "PhotoCarousel", "LocationSearch", "AddressAutocomplete", "HorizontalScroller", "ThemeSwitcher", "ClaimSection",
   "PwaProvider", "AppSettingsButton", "AdCard", "BottomNav", "TopNav", "OAuthButtons", "PostWizardPage",
   "StepHeader", "Continue", "TimeSlotsStep", "PhotosStep", "PublishStep", "CategoryStep", "SubCategoryStep",
+  "SavedAdDraft",
   "DetailsStep", "LocationDetailsStep", "PriceStep", "PasswordField", "SimPanel", "SellerTimesSection", "MarketplaceShare", "FacebookShare", "AdminDashboard", "SellerAdActions", "AdEditor", "AdWaitlist", "AvailabilityAlerts",
 ] as const;
 export const steps = ["category", "time-slots", "address", "location-details", "details", "photos", "prohibited", "price", "publish"] as const;

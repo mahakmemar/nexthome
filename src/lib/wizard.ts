@@ -57,6 +57,9 @@ export const STEPS = [
 
 export type Step = (typeof STEPS)[number];
 
+export const POST_DRAFT_KEY = "swapcommunity-post-draft";
+export const SAVED_POST_DRAFT_KEY = "swapcommunity-saved-post-draft";
+
 /** Resume old numeric drafts without landing on a different step after removal. */
 export function restoreWizardStep(draft: { step?: unknown; stepIndex?: unknown }) {
   const legacySteps = ["photos", "address", "details", "category", "time-slots", "location-details", "prohibited", "price", "publish"];

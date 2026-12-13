@@ -6,6 +6,7 @@ import { AdCard } from "@/components/AdCard";
 import { FacebookShare } from "@/components/FacebookShare";
 import { SellerAdActions } from "@/components/SellerAdActions";
 import { adForViewer } from "@/lib/pickup-privacy";
+import { SavedAdDraft } from "@/components/SavedAdDraft";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,7 @@ export default async function MyAdsPage() {
   return (
     <div className="px-4 py-5 desktop:px-8 desktop:py-8">
       <h1 className="mb-4 text-2xl font-bold text-neutral-900">My ads</h1>
+      <SavedAdDraft />
       {!viewer && (
         <div className="mb-6">
           <Link data-observe="navigation" data-observe-target="navigation.navigate.10" href="/login?next=/my-ads"
