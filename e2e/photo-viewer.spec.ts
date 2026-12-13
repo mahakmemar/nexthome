@@ -172,3 +172,71 @@ test("full-screen swipes navigate while short, vertical and cancelled gestures k
   await dialog.getByRole("button", { name: "Close photo viewer", exact: true }).tap();
   await expect(page.getByRole("button", { name: "Show photo 2", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
+
+test("photos follow the finger, reveal preloaded neighbors and slide back after a short drag", async ({ page, browser, request }) => {
+  await loadScenario(request, "empty");
+  const poster = await pageAs(browser, "poster");
+  const { id } = await publishPhotos(poster, 3);
+  await page.goto(`/ads/${id}`);
+  const requests: string[] = [];
+  page.on("request", request => requests.push(request.url()));
+
+  for (const fullScreen of [false, true]) {
+    const surface = fullScreen ? page.getByTestId("photo-viewport") : page.getByRole("button", { name: /View full photo/ });
+    if (fullScreen) await page.getByRole("button", { name: /View full photo/ }).tap();
+    await surface.scrollIntoViewIfNeeded();
+    const track = page.getByTestId(fullScreen ? "full-photo-track" : "preview-photo-track");
+    // Full-size neighbors must be downloaded before the person starts swiping.
+    await expect.poll(() => track.locator("img").evaluateAll(images => images.every(image => {
+      const img = image as HTMLImageElement;
+      return img.complete && img.naturalWidth > 0;
+    }))).toBe(true);
+    const neighborUrl = await track.locator("img").last().evaluate((image: HTMLImageElement) => image.currentSrc);
+    const image = surface.getByRole("img", { name: "Tall stroller photo", exact: true });
+    const initial = (await image.boundingBox())!;
+    const bounds = (await surface.boundingBox())!;
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height / 2;
+    const session = touchSessions.get(page) ?? await page.context().newCDPSession(page);
+    touchSessions.set(page, session);
+    const beginDrag = async (distance: number) => {
+      await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 0 }] });
+      for (let step = 1; step <= 4; step++) {
+        await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x - distance * step / 4, y, id: 0 }] });
+      }
+    };
+
+    await beginDrag(20);
+    await expect.poll(async () => (await image.boundingBox())!.x).toBeCloseTo(initial.x - 20, 0);
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect.poll(async () => (await image.boundingBox())!.x).toBeCloseTo(initial.x, 0);
+
+    const beforeSwipe = requests.length;
+    await beginDrag(100);
+    await expect.poll(async () => (await image.boundingBox())!.x).toBeCloseTo(initial.x - 100, 0);
+    const neighbor = (await track.locator("img").last().boundingBox())!;
+    expect(neighbor.x).toBeLessThan(bounds.x + bounds.width);
+    // The selected photo changes only when the release animation finishes.
+    await expect(page.getByRole("button", { name: "Show photo 1", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect(page.getByRole("button", { name: "Show photo 2", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(async () => (await image.boundingBox())!.x).toBeCloseTo(initial.x, 0);
+    expect(await image.evaluate((img: HTMLImageElement) => img.currentSrc)).toBe(neighborUrl);
+    expect(requests.slice(beforeSwipe)).not.toContain(neighborUrl);
+
+    if (fullScreen) await page.getByRole("button", { name: "Close photo viewer", exact: true }).click();
+    await page.getByRole("button", { name: "Show photo 1", exact: true }).click();
+  }
+});
+
+test("reduced motion still switches photos without a slide animation", async ({ page, browser, request }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await loadScenario(request, "empty");
+  const poster = await pageAs(browser, "poster");
+  const { id } = await publishPhotos(poster, 3);
+  await page.goto(`/ads/${id}`);
+  await page.getByRole("button", { name: /View full photo/ }).tap();
+  await page.getByRole("button", { name: "Next photo", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Photo 2 of 3");
+  await expect(page.getByTestId("full-photo-track")).toHaveCSS("transition-duration", "0s");
+});

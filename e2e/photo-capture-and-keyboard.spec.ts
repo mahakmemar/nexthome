@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { keyboardInset } from "../src/lib/keyboard-inset";
+import { INITIAL_WIZARD_DATA, POST_DRAFT_KEY } from "../src/lib/wizard";
 import { loadScenario, pageAs } from "./sim";
 import { pngPhoto } from "./images";
 
@@ -60,10 +61,10 @@ test("keyboardInset ignores small changes and measures what the keyboard covers"
   expect(keyboardInset(800, 480, 40)).toBe(280); // the page scrolled inside the visible area
 });
 
-test("the Continue button rides above the keyboard and drops back when it closes", async ({ browser }) => {
+test("Continue follows the form while typing without covering the address field or help text", async ({ browser }) => {
   const poster = await pageAs(browser, "poster", { width: 412, height: 800 });
   // A pretend visual viewport: tests can shrink it the way a phone's keyboard does.
-  await poster.addInitScript(() => {
+  await poster.addInitScript(({ key, data }) => {
     class FakeViewport extends EventTarget {
       height = window.innerHeight;
       offsetTop = 0;
@@ -71,28 +72,53 @@ test("the Continue button rides above the keyboard and drops back when it closes
     const vv = new FakeViewport();
     Object.defineProperty(window, "visualViewport", { value: vv, configurable: true });
     (window as unknown as { __vv: FakeViewport }).__vv = vv;
-  });
+    window.sessionStorage.setItem(key, JSON.stringify({ step: "address", data }));
+  }, { key: POST_DRAFT_KEY, data: { ...INITIAL_WIZARD_DATA, publicArea: "Burnaby" } });
   await poster.goto("/post");
-  await poster.locator('input[type="file"]').first().setInputFiles({ name: "a.png", mimeType: "image/png", buffer: await pngPhoto() });
   const bar = poster.getByTestId("fixed-bar");
+  const button = poster.getByRole("button", { name: "CONTINUE", exact: true });
+  const area = poster.getByLabel("Public area (neighborhood or city)");
+  const help = poster.getByText("This area is public.", { exact: false });
   await expect(bar).toBeVisible();
+  await expect(bar).toHaveCSS("position", "fixed");
+  await expect(bar).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(button).toBeDisabled();
+  await expect(button).toHaveCSS("opacity", "1");
   const bottomEdge = async () => (await bar.boundingBox().then((b) => (b ? b.y + b.height : 0)))!;
   const resting = await bottomEdge();
   expect(resting).toBeLessThanOrEqual(800 - 56 + 1); // above the bottom tabs
 
+  await area.focus();
   const keyboard = 320;
   await poster.evaluate((h) => {
     const vv = (window as unknown as { __vv: EventTarget & { height: number } }).__vv;
     vv.height = window.innerHeight - h;
     vv.dispatchEvent(new Event("resize"));
   }, keyboard);
-  await expect.poll(bottomEdge).toBeLessThanOrEqual(800 - keyboard + 1); // nothing is below the keyboard line
-  await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeVisible();
+  await expect(bar).toHaveCSS("position", "static");
+  const [areaBounds, helpBounds, buttonBounds] = await Promise.all([area.boundingBox(), help.boundingBox(), button.boundingBox()]);
+  expect(buttonBounds!.y).toBeGreaterThanOrEqual(helpBounds!.y + helpBounds!.height);
+  expect(buttonBounds!.y).toBeGreaterThanOrEqual(areaBounds!.y + areaBounds!.height);
+  expect(buttonBounds!.width).toBeCloseTo(areaBounds!.width, 0);
+  // A phone may pan its visual viewport to keep the focused field in view.
+  await poster.evaluate(() => {
+    const vv = (window as unknown as { __vv: EventTarget & { offsetTop: number } }).__vv;
+    vv.offsetTop = 320;
+    vv.dispatchEvent(new Event("scroll"));
+  });
+  await expect(bar).toHaveCSS("position", "static");
+  // A public area alone does not replace the required private pickup address.
+  await poster.getByRole("combobox").fill("800 Robson Street, Vancouver");
+  await expect(button).toBeEnabled();
+  await button.click();
+  await expect(poster.getByRole("heading", { name: "Name & description", exact: true })).toBeVisible();
 
   await poster.evaluate(() => {
-    const vv = (window as unknown as { __vv: EventTarget & { height: number } }).__vv;
+    const vv = (window as unknown as { __vv: EventTarget & { height: number; offsetTop: number } }).__vv;
     vv.height = window.innerHeight;
+    vv.offsetTop = 0;
     vv.dispatchEvent(new Event("resize"));
   });
+  await expect(bar).toHaveCSS("position", "fixed");
   await expect.poll(bottomEdge).toBeCloseTo(resting, 0);
 });

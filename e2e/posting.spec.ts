@@ -299,16 +299,15 @@ test("a name and description are suggested from the photo, and typing is never o
   await expect(title).toHaveValue("Simulated item");
   await expect(description).toHaveValue(/suggested description/i);
 
-  // Edited text stays. "Suggest again" is the person's own request, so it replaces it.
-  await title.fill("My own name");
-  await poster.getByRole("button", { name: "Suggest again" }).click();
-  await expect(title).toHaveValue("Simulated item");
+  await expect(poster.getByRole("button", { name: /^Suggest( again)?$/ })).toHaveCount(0);
 
   // Coming back to this step keeps what is there instead of suggesting again.
   await title.fill("Kept name");
+  await description.fill("My own description");
   await cont(poster);
   await poster.getByRole("button", { name: "Back" }).click();
   await expect(poster.getByPlaceholder(/E\.g\. cardboards/)).toHaveValue("Kept name");
+  await expect(poster.getByPlaceholder(/Add important information/)).toHaveValue("My own description");
 });
 
 test("a half-finished ad survives a reload and a trip to log in", async ({ browser, request }) => {

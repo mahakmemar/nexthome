@@ -30,7 +30,7 @@ export function DetailsStep({
     typed.current = { title, description };
   });
 
-  async function suggest(overwrite: boolean) {
+  async function suggest() {
     setStatus("working");
     try {
       const res = await fetch("/api/ads/describe", {
@@ -41,8 +41,8 @@ export function DetailsStep({
       if (!res.ok) throw new Error("no suggestion");
       const suggestion = await res.json();
       const patch: Partial<WizardData> = {};
-      if (overwrite || !typed.current.title.trim()) patch.title = String(suggestion.title).slice(0, 25);
-      if (overwrite || !typed.current.description.trim()) patch.description = String(suggestion.description).slice(0, 1000);
+      if (!typed.current.title.trim()) patch.title = String(suggestion.title).slice(0, 25);
+      if (!typed.current.description.trim()) patch.description = String(suggestion.description).slice(0, 1000);
       onChange(patch);
       setStatus("done");
     } catch {
@@ -55,29 +55,20 @@ export function DetailsStep({
   useEffect(() => {
     if (asked.current || photos.length === 0 || title || description) return;
     asked.current = true;
-    void suggest(false);
+    void suggest();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <div className="px-4 py-6">
-      {photos.length > 0 && (
+      {photos.length > 0 && status !== "idle" && (
         <div aria-live="polite" data-testid="suggestion-status" className="mb-5 flex items-center gap-2 rounded-[var(--radius-btn)] bg-brand-tint px-3 py-2 text-sm text-foreground">
           <SparklesIcon className="h-4 w-4 flex-none text-brand-navy" />
           <span className="flex-1">
             {status === "working" && "Writing a suggestion from your photo..."}
             {status === "done" && "Suggested from your photo. Change anything you like."}
             {status === "failed" && "We couldn't write a suggestion this time. You can write it yourself."}
-            {status === "idle" && "We can suggest a name and description from your photo."}
           </span>
-          <button data-observe="DetailsStep" data-observe-target="DetailsStep.click.1"
-            type="button"
-            onClick={() => void suggest(true)}
-            disabled={status === "working"}
-            className="flex-none font-semibold text-brand-blue underline underline-offset-2 disabled:opacity-50"
-          >
-            {status === "idle" ? "Suggest" : "Suggest again"}
-          </button>
         </div>
       )}
 
