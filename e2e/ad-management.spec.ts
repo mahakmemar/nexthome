@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { loadScenario, newPage, pageAs, setClock } from "./sim";
+import { choosePickupTime, showPickupTime, loadScenario, newPage, pageAs, setClock } from "./sim";
 import { pngPhoto } from "./images";
 import { randomUUID } from "node:crypto";
 
@@ -134,6 +134,7 @@ test("pause hides the ad from browsing and direct buyer links, and resume restor
   await seller.getByRole("button", { name: "Resume ad", exact: true }).click();
   await expect(seller.getByRole("button", { name: "Pause ad", exact: true })).toBeVisible();
   await buyer.goto(`/ads/${ads.open}`);
+  await showPickupTime(buyer, "14:00–15:00");
   await expect(buyer.getByRole("radio", { name: "14:00–15:00", exact: true })).toBeVisible();
   const resumed = await (await seller.request.get(`/api/ads/${ads.open}`)).json();
   expect(resumed.isPaused).toBe(false);
@@ -251,7 +252,7 @@ test("stale edits and stale buyer pages cannot overwrite or book changed terms @
   const seller = await pageAs(browser, "poster");
   const buyer = await pageAs(browser, "buyer");
   await buyer.goto(`/ads/${ads.open}`);
-  await buyer.getByRole("radio", { name: "14:00–15:00", exact: true }).click();
+  await choosePickupTime(buyer, "14:00–15:00");
   const data = await editData(seller, ads.open);
   expect((await seller.request.patch(`/api/ads/${ads.open}`, { data: { ...data, price: 25 } })).status()).toBe(200);
   expect((await seller.request.patch(`/api/ads/${ads.open}`, { data: { ...data, title: "Stale title" } })).status()).toBe(409);
@@ -259,7 +260,7 @@ test("stale edits and stale buyer pages cannot overwrite or book changed terms @
   await expect(buyer.getByRole("alert").filter({ hasText: "price changed" })).toBeVisible();
   expect((await (await seller.request.get(`/api/ads/${ads.open}`)).json()).status).toBe("ACTIVE");
   await buyer.reload();
-  await buyer.getByRole("radio", { name: "14:00–15:00", exact: true }).click();
+  await choosePickupTime(buyer, "14:00–15:00");
   await buyer.getByRole("button", { name: "PICK UP", exact: true }).click();
   await expect(buyer.getByText("You have booked Today 14:00–15:00 to pick up this item.")).toBeVisible();
 });

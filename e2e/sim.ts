@@ -100,3 +100,15 @@ export async function logIn(page: Page, email: string, password: string) {
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in", exact: true }).click();
 }
+
+/** Open the offered day before interacting with a pickup time. */
+export async function showPickupTime(page: Page, label: string) {
+  const option = page.getByRole("radio", { name: label, exact: true, includeHidden: true });
+  await option.waitFor({ state: "attached" });
+  const day = option.locator("xpath=ancestor::details[@data-pickup-day][1]");
+  if (await day.count() && await day.getAttribute("open") === null) await day.locator("summary").click();
+  return option;
+}
+export async function choosePickupTime(page: Page, label: string) {
+  await (await showPickupTime(page, label)).click();
+}

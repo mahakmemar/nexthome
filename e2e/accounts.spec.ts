@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { EMAILS, SIM_PASSWORD, continueWithEmail, loadScenario, logIn, signUp } from "./sim";
+import { choosePickupTime, EMAILS, SIM_PASSWORD, continueWithEmail, loadScenario, logIn, signUp } from "./sim";
 
 import { createRequire } from "node:module";
 
@@ -90,7 +90,7 @@ test("log in, a wrong password, and log out", async ({ page }) => {
 test("picking up while logged out comes back to the same ad and time after logging in", async ({ page, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
   await page.goto(`/ads/${ads.open}`);
-  await page.getByRole("radio", { name: "14:00–15:00" }).click();
+  await choosePickupTime(page, "14:00–15:00");
   await page.getByRole("button", { name: "PICK UP" }).click();
   await expect(page.getByText("Log in or sign up to pick this up")).toBeVisible();
 

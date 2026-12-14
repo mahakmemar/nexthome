@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loadScenario, pageAs, setRules } from "./sim";
+import { choosePickupTime, loadScenario, pageAs, setRules } from "./sim";
 
 test("a buyer at the booking limit can't book another ad until the limit allows it", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "buyer-at-limit");
@@ -11,7 +11,7 @@ test("a buyer at the booking limit can't book another ad until the limit allows 
 
   await setRules(request, { maxActiveBookings: 6 });
   await buyer.reload();
-  await buyer.getByRole("radio", { name: "14:00–15:00" }).click();
+  await choosePickupTime(buyer, "14:00–15:00");
   await buyer.getByRole("button", { name: "PICK UP" }).click();
   await expect(buyer.getByText(/You have booked .*14:00–15:00 to pick up this item\./)).toBeVisible();
 });

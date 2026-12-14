@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { loadScenario, newPage, setClock, signUp } from "./sim";
+import { choosePickupTime, loadScenario, newPage, setClock, signUp } from "./sim";
 
 async function latestCode(request: APIRequestContext, email: string) {
   const mails: { to: string; subject: string; text: string }[] = await (await request.get("/api/sim/outbox")).json();
@@ -13,7 +13,7 @@ test.beforeEach(async ({ request }) => { await loadScenario(request, "booked-ads
 test("a new visitor verifies email, creates no password and returns to book the selected time @desktop", async ({ page, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
   await page.goto(`/ads/${ads.open}`);
-  await page.getByRole("radio", { name: "14:00–15:00", exact: true }).click();
+  await choosePickupTime(page, "14:00–15:00");
   await page.getByRole("button", { name: "PICK UP", exact: true }).click();
   await page.getByRole("link", { name: "Log in or sign up", exact: true }).click();
   await signUp(page, "passwordless.buyer@sim.test");

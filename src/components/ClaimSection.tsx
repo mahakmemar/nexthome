@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PickUpButton } from "@/components/PickUpButton";
+import { PickupDay } from "@/components/PickupDay";
 import { groupSlotsByDay } from "@/lib/slots";
 
 /**
@@ -79,10 +80,7 @@ export function ClaimSection({
 
           <div role="radiogroup" aria-labelledby="slots-heading" className="space-y-3">
             {days.map((day) => (
-              <div key={day.key}>
-                <p className="mb-1.5 text-sm font-semibold text-neutral-600">
-                  {day.title}
-                </p>
+              <PickupDay key={day.key} title={day.title} initiallyOpen={day.items.some(item => item.slot === initialSlot) || timeSlots.length === 1}>
                 <div className="grid grid-cols-2 gap-2">
                   {day.items.map((item) => (
                     <SlotOption
@@ -94,7 +92,7 @@ export function ClaimSection({
                     />
                   ))}
                 </div>
-              </div>
+              </PickupDay>
             ))}
           </div>
 

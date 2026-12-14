@@ -1,13 +1,22 @@
 import { expect, test } from "@playwright/test";
-import { loadScenario, newPage, pageAs, setClock } from "./sim";
+import { choosePickupTime, loadScenario, newPage, pageAs, setClock } from "./sim";
 
-test("sellers edit times on their ad and cannot book their own item @desktop", async ({ browser, request }) => {
+test("sellers edit times on their ad and cannot book their own item @desktop", async ({ browser, request }, testInfo) => {
   const { ads } = await loadScenario(request, "booked-ads");
-  const seller = await pageAs(browser, "poster");
+  const seller = await pageAs(browser, "poster", testInfo.project.use.viewport ?? null);
   await seller.goto(`/ads/${ads.open}`);
   await expect(seller.getByRole("heading", { name: "Pick-up times", exact: true })).toBeVisible();
   await expect(seller.getByRole("button", { name: "PICK UP", exact: true })).toHaveCount(0);
   await expect(seller.getByRole("radio")).toHaveCount(0);
+
+  const day = seller.locator("details[data-pickup-day]").first();
+  await expect(day.locator("summary")).toHaveText("Today");
+  await expect(day).not.toHaveAttribute("open", "");
+  await expect(day.getByText("14:00–15:00", { exact: true })).toBeHidden();
+  await day.locator("summary").click();
+  await expect(day.getByText("14:00–15:00", { exact: true })).toBeVisible();
+  await day.locator("summary").press("Enter");
+  await expect(day.getByText("14:00–15:00", { exact: true })).toBeHidden();
 
   const selfBooking = await seller.request.post(`/api/ads/${ads.open}/pick-up`, { data: { slot: "2026-12-05@14-15" } });
   expect(selfBooking.status()).toBe(403);
@@ -25,7 +34,7 @@ test("sellers edit times on their ad and cannot book their own item @desktop", a
   await buyer.goto(`/ads/${ads.open}`);
   await expect(buyer.getByRole("button", { name: "Edit times", exact: true })).toHaveCount(0);
   await expect(buyer.getByRole("radio", { name: "14:00–15:00", exact: true })).toHaveCount(0);
-  await buyer.getByRole("radio", { name: "15:00–16:00", exact: true }).click();
+  await choosePickupTime(buyer, "15:00–16:00");
   await buyer.getByRole("button", { name: "PICK UP", exact: true }).click();
   await expect(buyer.getByText("You have booked Today 15:00–16:00 to pick up this item.")).toBeVisible();
   await seller.reload();

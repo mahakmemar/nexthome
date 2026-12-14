@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loadScenario, newPage, pageAs, setClock } from "./sim";
+import { choosePickupTime, showPickupTime, loadScenario, newPage, pageAs, setClock } from "./sim";
 
 // Scenario "booked-ads": the open desk offers Today 14:00-15:00 and Tomorrow 10:00-11:00.
 
@@ -10,7 +10,12 @@ test("a buyer picks a time and books; the poster sees who is coming @desktop", a
   await buyer.goto(`/ads/${ads.open}`);
   await expect(buyer.getByRole("button", { name: "PICK UP" })).toBeDisabled();
   await expect(buyer.getByText("Select a time slot to enable PICK UP.")).toBeVisible();
-  await buyer.getByRole("radio", { name: "14:00–15:00" }).click();
+  const day = buyer.locator("details[data-pickup-day]").first();
+  await expect(day.locator("summary")).toHaveText("Today");
+  await expect(buyer.locator("details[data-pickup-day][open]")).toHaveCount(0);
+  await expect(buyer.getByRole("radio", { name: "14:00–15:00", includeHidden: true })).toBeHidden();
+  await choosePickupTime(buyer, "14:00–15:00");
+  await expect(day).toHaveAttribute("open", "");
   await buyer.getByRole("button", { name: "PICK UP" }).click();
   await expect(buyer.getByText("You have booked Today 14:00–15:00 to pick up this item.")).toBeVisible();
 
@@ -23,7 +28,7 @@ test("picking up while logged out asks you to log in or sign up", async ({ brows
   const { ads } = await loadScenario(request, "booked-ads");
   const visitor = await newPage(browser);
   await visitor.goto(`/ads/${ads.open}`);
-  await visitor.getByRole("radio", { name: "14:00–15:00" }).click();
+  await choosePickupTime(visitor, "14:00–15:00");
   await visitor.getByRole("button", { name: "PICK UP" }).click();
   const prompt = visitor.getByRole("alert").filter({ hasText: "Log in or sign up to pick this up" });
   await expect(prompt.getByRole("link", { name: "Log in or sign up" })).toBeVisible();
@@ -35,7 +40,8 @@ test("times that have passed can't be booked", async ({ browser, request }) => {
 
   await setClock(request, "2026-12-05T15:00"); // today's 14:00-15:00 is over
   await buyer.goto(`/ads/${ads.open}`);
-  await expect(buyer.getByRole("radio", { name: "14:00–15:00" })).toHaveCount(0);
+  await expect(buyer.getByRole("radio", { name: "14:00–15:00", includeHidden: true })).toHaveCount(0);
+  await showPickupTime(buyer, "10:00–11:00");
   await expect(buyer.getByRole("radio", { name: "10:00–11:00" })).toBeVisible();
 
   await setClock(request, "2026-12-07T17:00"); // every offered time is over (the last is Mon 16:00-17:00)
@@ -51,10 +57,12 @@ test("two buyers booking the same ad at once: exactly one gets it", async ({ bro
   const ben = await pageAs(browser, "buyer2");
   await Promise.all([bea.goto(url), ben.goto(url)]);
 
+  const responses = [bea, ben].map(page => page.waitForResponse(response => response.url().endsWith(`/api/ads/${ads.open}/pick-up`) && response.request().method() === "POST"));
   await Promise.all([
     bea.getByRole("button", { name: "PICK UP" }).click(),
     ben.getByRole("button", { name: "PICK UP" }).click(),
   ]);
+  expect((await Promise.all(responses)).map(response => response.status()).sort()).toEqual([200, 409]);
   await Promise.all([bea.reload(), ben.reload()]);
 
   const won = await Promise.all([bea, ben].map((p) => p.getByText("You have booked Today 14:00–15:00").count()));
@@ -67,7 +75,7 @@ test("cancelling a booking asks first, then puts the ad back up", async ({ brows
   const { ads } = await loadScenario(request, "booked-ads");
   const buyer = await pageAs(browser, "buyer");
   await buyer.goto(`/ads/${ads.open}`);
-  await buyer.getByRole("radio", { name: "14:00–15:00" }).click();
+  await choosePickupTime(buyer, "14:00–15:00");
   await buyer.getByRole("button", { name: "PICK UP" }).click();
 
   await buyer.getByRole("button", { name: "Cancel my spot" }).click();
@@ -76,6 +84,7 @@ test("cancelling a booking asks first, then puts the ad back up", async ({ brows
 
   await buyer.getByRole("button", { name: "Cancel my spot" }).click();
   await buyer.getByRole("button", { name: "Yes, cancel" }).click();
+  await showPickupTime(buyer, "14:00–15:00");
   await expect(buyer.getByRole("radio", { name: "14:00–15:00" })).toBeVisible();
   await expect(buyer.getByRole("button", { name: "PICK UP" })).toBeVisible();
 });
@@ -84,8 +93,8 @@ test("a buyer holds one time per item: the other times are unavailable until the
   const { ads } = await loadScenario(request, "booked-ads");
   const buyer = await pageAs(browser, "buyer");
   await buyer.goto(`/ads/${ads.open}`);
-  await expect(buyer.getByRole("radio")).toHaveCount(3);
-  await buyer.getByRole("radio", { name: "14:00–15:00" }).click();
+  await expect(buyer.getByRole("radio", { includeHidden: true })).toHaveCount(3);
+  await choosePickupTime(buyer, "14:00–15:00");
   await buyer.getByRole("button", { name: "PICK UP" }).click();
 
   // The booked time is theirs, and the other two are shown as unavailable, not pickable.
@@ -102,6 +111,6 @@ test("a buyer holds one time per item: the other times are unavailable until the
   // Cancelling gives the other times back.
   await buyer.getByRole("button", { name: "Cancel my spot" }).click();
   await buyer.getByRole("button", { name: "Yes, cancel" }).click();
-  await expect(buyer.getByRole("radio")).toHaveCount(3);
+  await expect(buyer.getByRole("radio", { includeHidden: true })).toHaveCount(3);
   await expect(buyer.getByTestId("unavailable-slot")).toHaveCount(0);
 });

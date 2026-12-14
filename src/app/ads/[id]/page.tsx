@@ -1,5 +1,6 @@
 import { publicUserSelect } from "@/lib/user";
 import Link from "next/link";
+import { PickupDay } from "@/components/PickupDay";
 import { notFound } from "next/navigation";
 import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 import { db } from "@/lib/db";
@@ -201,8 +202,7 @@ export default async function AdDetailPage({
             </p>
             <div className="space-y-3">
               {groupSlotsByDay(parseSlots(ad.timeSlots)).map((day) => (
-                <div key={day.key}>
-                  <p className="mb-1.5 text-sm font-semibold text-neutral-600">{day.title}</p>
+                <PickupDay key={day.key} title={day.title} initiallyOpen={day.items.some(item => item.slot === ad.claimedSlot)}>
                   <div className="grid grid-cols-2 gap-2">
                     {day.items.map((item) =>
                       item.slot === ad.claimedSlot ? (
@@ -227,7 +227,7 @@ export default async function AdDetailPage({
                       ),
                     )}
                   </div>
-                </div>
+                </PickupDay>
               ))}
             </div>
           </section>

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loadScenario, pageAs, setClock, setRules } from "./sim";
+import { choosePickupTime, loadScenario, pageAs, setClock, setRules } from "./sim";
 
 // Scenario "booked-ads" starts frozen at Sat 5 Dec 2026 09:00:
 //   dated    - Bea booked today 10:00-11:00      -> released at 11:00 if she never says she's on the way
@@ -116,7 +116,7 @@ test("a released ad can be booked by someone else, and a late correction leaves 
 
   // Only Monday 10:00 is still ahead, so that is what Bea can book.
   await buyer.goto(`/ads/${ads.tomorrow}`);
-  await buyer.getByRole("radio", { name: "10:00–11:00" }).click();
+  await choosePickupTime(buyer, "10:00–11:00");
   await buyer.getByRole("button", { name: "PICK UP" }).click();
   await expect(buyer.getByText(/You have booked .*10:00–11:00 to pick up this item\./)).toBeVisible();
 

@@ -217,6 +217,10 @@ completed booking, messages, ratings and analytics are not moved or reset. Each
 form uses a new UUID as the new ad ID so duplicate submissions/retries produce one
 listing. No production records are altered by test scenarios.
 
+Pickup days on ad details are folded into date headings with an arrow. Sellers
+and visitors can expand each day independently. Returning from sign-in opens
+the day containing the selected time; an already booked time stays visible.
+
 ### Admin dashboard
 
 The pickup funnel shows 7/30/90-day cohorts of ad visits, Pick up clicks, sign-in

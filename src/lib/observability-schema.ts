@@ -4,7 +4,7 @@ export const browserKinds = ["ui.click", "ui.submit", "ui.change", "ui.invalid",
 export const controls = [
   "unknown", "navigation", "AuthForm", "CameraCapture", "LoginForm", "SignupForm", "ForgotPasswordForm", "ResetPasswordForm", "ChangePasswordForm",
   "PickUpButton", "OnTheWayButton", "CancelSpotButton", "MessagesSection", "LogoutButton", "RateBuyerForm", "DismissibleNotice",
-  "PhotoCarousel", "LocationSearch", "AddressAutocomplete", "HorizontalScroller", "ThemeSwitcher", "ClaimSection",
+  "PhotoCarousel", "LocationSearch", "AddressAutocomplete", "HorizontalScroller", "ThemeSwitcher", "ClaimSection", "PickupDay",
   "PwaProvider", "AppSettingsButton", "AdCard", "BottomNav", "TopNav", "OAuthButtons", "PostWizardPage",
   "StepHeader", "Continue", "TimeSlotsStep", "PhotosStep", "PublishStep", "CategoryStep", "SubCategoryStep",
   "SavedAdDraft",

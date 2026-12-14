@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { loadScenario, newPage, pageAs, postAd, signUp } from "./sim";
+import { choosePickupTime, loadScenario, newPage, pageAs, postAd, signUp } from "./sim";
 import { pngPhoto } from "./images";
 
 // The two main journeys, start to finish, the way a person would use the app.
@@ -90,7 +90,7 @@ test("buyer: browses all ads without an account, and is asked to log in or sign 
   await expect(buyer.getByRole("heading", { name: "Journey bookshelf" })).toBeVisible();
 
   // Chooses a time and tries to pick it up: asked to log in or sign up.
-  await buyer.getByRole("radio", { name: "16:00–17:00" }).click();
+  await choosePickupTime(buyer, "16:00–17:00");
   await buyer.getByRole("button", { name: "PICK UP" }).click();
   const prompt = buyer.getByRole("alert").filter({ hasText: "Log in or sign up to pick this up" });
   await expect(prompt.getByRole("link", { name: "Log in or sign up" })).toBeVisible();

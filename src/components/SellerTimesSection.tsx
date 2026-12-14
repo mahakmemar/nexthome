@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
+import { PickupDay } from "@/components/PickupDay";
 import { groupSlotsByDay, isSlotInPast } from "@/lib/slots";
 
 export function SellerTimesSection({ adId, timeSlots, contentVersion }: { adId: string; timeSlots: string[]; contentVersion: number }) {
@@ -74,12 +75,11 @@ export function SellerTimesSection({ adId, timeSlots, contentVersion }: { adId: 
           {timeSlots.length === 0 && <p className="mb-3 text-sm text-neutral-600">Your pick-up times have passed. Add new times so someone can book this item.</p>}
           <div className="space-y-3">
             {groupSlotsByDay(timeSlots).map(day => (
-              <div key={day.key}>
-                <p className="mb-1.5 text-sm font-semibold text-neutral-600">{day.title}</p>
+              <PickupDay key={day.key} title={day.title}>
                 <ul className="grid grid-cols-2 gap-2">
                   {day.items.map(item => <li key={item.slot} className="rounded-[var(--radius-btn)] border border-brand-border py-3 text-center text-sm font-semibold">{item.label}</li>)}
                 </ul>
-              </div>
+              </PickupDay>
             ))}
           </div>
           {saved && <p role="status" className="mt-3 text-sm text-brand-green">Pick-up times saved.</p>}

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { loadScenario, newPage, pageAs, setClock, signUp } from "./sim";
+import { choosePickupTime, loadScenario, newPage, pageAs, setClock, signUp } from "./sim";
 
 function metric(page: Page, label: string) {
   return page.locator("#pickup-funnel dl > div").filter({ has: page.getByText(label, { exact: true }) }).locator("dd");
@@ -8,7 +8,7 @@ async function openPickup(page: Page, id: string) {
   const viewed = page.waitForResponse(r => r.url().endsWith(`/api/ads/${id}/view`));
   await page.goto(`/ads/${id}`);
   expect((await viewed).headers()["x-swap-pickup-journey"]).toBeTruthy();
-  await page.getByRole("radio", { name: "14:00–15:00" }).click();
+  await choosePickupTime(page, "14:00–15:00");
   await page.getByRole("button", { name: "PICK UP", exact: true }).click();
   await page.getByRole("link", { name: "Log in or sign up", exact: true }).click();
   await expect(page).toHaveURL(/\/login\?next=/);

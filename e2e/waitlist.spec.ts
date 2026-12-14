@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { loadScenario, pageAs, setClock, SIM_PASSWORD, continueWithEmail } from "./sim";
+import { choosePickupTime, loadScenario, pageAs, setClock, SIM_PASSWORD, continueWithEmail } from "./sim";
 
 const origin = { origin: "http://localhost:3000" };
 async function join(page: Page, id: string) {
@@ -38,7 +38,7 @@ test("cancellation alerts waiters and the alert opens a bookable ad @desktop", a
   await expect(notices).toContainText("Available again: Free bookshelf (dated slot)");
   expect(await alerts(buyer)).toEqual([]);
   await notices.getByRole("link", { name: "View ad and book", exact: true }).click();
-  await waiter.getByRole("radio", { name: "14:00–15:00", exact: true }).click();
+  await choosePickupTime(waiter, "14:00–15:00");
   await waiter.getByRole("button", { name: "PICK UP", exact: true }).click();
   await expect(waiter.getByText("You have booked Today 14:00–15:00 to pick up this item.")).toBeVisible();
   expect(await alerts(waiter)).toEqual([]);
