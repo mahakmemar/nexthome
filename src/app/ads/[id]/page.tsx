@@ -190,9 +190,9 @@ export default async function AdDetailPage({
             )}
           </div>
         )}
+        {ad.status === "CLAIMED" && viewer && ad.claimedById === viewer.id && viewer.email && !viewer.passwordHash && <PostPickupPasswordPrompt />}
         {canWait && <AdWaitlist adId={ad.id} signedIn={!!viewer} initialJoined={!!waitlistEntry && !waitlistEntry.availableAt} />}
         {ad.status === "CLAIMED" && viewer && ad.claimedById === viewer.id && (
-        {ad.status === "CLAIMED" && viewer && ad.claimedById === viewer.id && viewer.email && !viewer.passwordHash && <PostPickupPasswordPrompt />}
           // One time per item: the booked time is yours, and every other time is unavailable
           // until you cancel.
           <section aria-labelledby="item-times" className="mt-4">
