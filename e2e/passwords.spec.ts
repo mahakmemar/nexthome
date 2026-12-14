@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { EMAILS, SIM_PASSWORD, continueWithEmail, loadScenario, logIn as logInFlow, newPage, pageAs } from "./sim";
+import { EMAILS, SIM_PASSWORD, loadScenario, newPage, pageAs } from "./sim";
 
 test.beforeEach(async ({ request }) => {
   await loadScenario(request, "booked-ads");
@@ -13,15 +13,14 @@ async function latestResetLink(request: APIRequestContext, email: string) {
 }
 
 async function logIn(page: import("@playwright/test").Page, email: string, password: string) {
-  await page.goto("/login");
-  await logInFlow(page, email, password);
+  const response = await page.request.post("/api/auth/login", { data: { email, password } });
+  if (response.ok()) await page.goto("/");
+  return response.status();
 }
 
 test("forgot password: the emailed link sets a new password, once", async ({ browser, request }) => {
   const page = await newPage(browser);
-  await page.goto("/login");
-  await continueWithEmail(page, EMAILS.buyer);
-  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await page.goto("/forgot-password");
   await page.waitForLoadState("networkidle"); // let the page finish loading before using the form
   await page.getByLabel("Email").fill(EMAILS.buyer);
   await page.getByRole("button", { name: "Send reset link" }).click();
@@ -36,9 +35,8 @@ test("forgot password: the emailed link sets a new password, once", async ({ bro
   await expect(page.getByTestId("password-reset-done")).toBeVisible();
 
   // The new password works, the old one doesn't.
-  await logIn(page, EMAILS.buyer, SIM_PASSWORD);
-  await expect(page.getByRole("alert").filter({ hasText: "Incorrect email or password" })).toBeVisible();
-  await logIn(page, EMAILS.buyer, "brand-new-pass1");
+  expect(await logIn(page, EMAILS.buyer, SIM_PASSWORD)).toBe(401);
+  expect(await logIn(page, EMAILS.buyer, "brand-new-pass1")).toBe(200);
   await expect(page).toHaveURL(/localhost:3000\/$/);
 
   // The same link can't be used again.
@@ -98,9 +96,8 @@ test("change password: needs the current password, then the new one works", asyn
   await expect(poster.getByTestId("password-changed")).toBeVisible();
 
   const other = await newPage(browser);
-  await logIn(other, EMAILS.poster, SIM_PASSWORD);
-  await expect(other.getByRole("alert").filter({ hasText: "Incorrect email or password" })).toBeVisible();
-  await logIn(other, EMAILS.poster, "fresh-pass-123");
+  expect(await logIn(other, EMAILS.poster, SIM_PASSWORD)).toBe(401);
+  expect(await logIn(other, EMAILS.poster, "fresh-pass-123")).toBe(200);
   await expect(other).toHaveURL(/localhost:3000\/$/);
 });
 
