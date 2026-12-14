@@ -69,6 +69,7 @@ model User {
   pushSubscriptions PushSubscription[]
   adViews AdView[]
   waitlistEntries AdWaitlist[]
+  pickupJourneys PickupJourney[]
 }
 
 // Notifications are scoped to a browser sign-in and expire with that sign-in.
@@ -171,6 +172,33 @@ model Ad {
   messages Message[]
   views    AdView[]
   waitlist AdWaitlist[]
+  pickupJourneys PickupJourney[]
+}
+
+// First-party pickup funnel. Submitted email text, passwords and codes are never
+// stored here. A user is attached only from a server-authenticated identity.
+model PickupJourney {
+  id String @id @default(cuid())
+  adId String
+  ad Ad @relation(fields: [adId], references: [id], onDelete: Cascade)
+  visitorKey String
+  journeyKey String
+  userId String?
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  startedAt DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  pickupClickedAt DateTime?
+  signInOpenedAt DateTime?
+  emailSubmittedAt DateTime?
+  oauthStartedAt DateTime?
+  oauthProvider String?
+  signedInAt DateTime?
+  signInMethod String?
+  bookedAt DateTime?
+  emailLeftAt DateTime?
+  @@unique([adId, journeyKey])
+  @@index([startedAt])
+  @@index([userId])
 }
 
 // One opt-in per account/ad. Availability is recorded atomically with a release.

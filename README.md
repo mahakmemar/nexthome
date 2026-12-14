@@ -219,6 +219,25 @@ listing. No production records are altered by test scenarios.
 
 ### Admin dashboard
 
+The pickup funnel shows 7/30/90-day cohorts of ad visits, Pick up clicks, sign-in
+opens, accepted email continuations, Google/Facebook selections, successful
+sign-ins and bookings, plus individual journeys (25 per page). Tracking starts
+with this release; old view totals are not backfilled into journeys. One journey
+is scoped to an ad and browser tab, with a new journey after 30 minutes idle.
+Owners are excluded. Social and already-signed-in visitors can bypass email.
+“Left before email” means an observed form exit or 30 minutes idle before email,
+social sign-in or successful authentication. Counts can overlap. Ad pickup areas
+are shown, without collecting visitor location. The separate funnel date range
+is preserved by dashboard navigation; the community search does not filter it.
+
+Only server-authenticated accounts supply names/emails; typed email values,
+passwords and verification codes are never stored in journey records. Anonymous
+steps use a keyed hash of the existing random HttpOnly visitor cookie. Signed,
+browser-bound tokens connect first-party events and cannot authenticate users.
+Client events cannot set account IDs or report sign-in/booking success. Auth and
+booking remain available if tracking fails. The funnel is independent of Google
+Analytics credentials and is restricted to administrators.
+
 `/admin` is restricted to accounts with the server-managed `User.isAdmin` flag.
 Authorized accounts have an **Admin dashboard** link in Account. Signed-out
 visitors must log in; other accounts receive a 404 and no dashboard data.

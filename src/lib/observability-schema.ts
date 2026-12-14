@@ -33,6 +33,7 @@ export function pageRoute(path: string): typeof pages[number] {
 }
 export function apiRoute(path: string): string | undefined {
   const clean = path.split(/[?#]/)[0];
+  if (clean === "/api/pickup-funnel") return clean;
   if (clean === "/api/ads/describe") return clean;
   if (/^\/api\/ads\/[^/]+(?:\/(?:pick-up|cancel|on-the-way|complete|rate|messages|view|relist|waitlist))?$/.test(clean)) return clean.replace(/^\/api\/ads\/[^/]+/, "/api/ads/[id]");
   if (/^\/api\/ratings\/[^/]+\/correct$/.test(clean)) return "/api/ratings/[id]/correct";

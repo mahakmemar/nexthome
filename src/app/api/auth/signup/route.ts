@@ -32,7 +32,7 @@ async function handlePOST(req: NextRequest) {
     data: { name: email.split("@")[0], email, passwordHash },
   });
 
-  await startSession(user.id);
+  await startSession(user.id, "password");
   return NextResponse.json({ id: user.id, email: user.email }, { status: 201 });
 }
 

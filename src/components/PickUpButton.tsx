@@ -1,5 +1,6 @@
 "use client";
 
+import { pickupAuthHeaders, recordPickupClientStage } from "@/lib/pickup-funnel-client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -29,6 +30,7 @@ export function PickUpButton({
   const loginHref = `/login?next=${encodeURIComponent(next)}`;
 
   async function handlePickUp() {
+    recordPickupClientStage(adId, "pickup_clicked");
     setError(null);
 
     // Check before doing anything: a signed-out visitor must log in or sign up first.
@@ -41,7 +43,7 @@ export function PickUpButton({
     try {
       const res = await fetch(`/api/ads/${adId}/pick-up`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...await pickupAuthHeaders(next) },
         body: JSON.stringify({ slot: slot ?? null, expectedVersion }),
       });
       if (res.status === 401) {

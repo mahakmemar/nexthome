@@ -7,24 +7,25 @@ import { signInWithProvider } from "@/lib/oauth-users";
 import { safeNext } from "@/lib/redirect";
 import { readPayload, startSession } from "@/lib/session";
 
-type Handshake = { provider: string; state: string; verifier?: string; next: string };
+type Handshake = { provider: string; state: string; verifier?: string; next: string; pickupJourney?: string };
 
 // Step 2: Google/Facebook sends the person back here with a one-time `code`.
 async function handleGET(req: NextRequest, { params }: { params: Promise<{ provider: string }> }) {
   const { provider } = await params;
   if (!isProvider(provider)) return new Response("Not found", { status: 404 });
 
-  const fail = (code: string) => NextResponse.redirect(new URL(`/login?error=${code}`, appUrl()));
+  let returnTo = "/";
+  const fail = (code: string) => NextResponse.redirect(new URL(`/login?${new URLSearchParams({ error: code, next: returnTo })}`, appUrl()));
 
   // The handshake cookie works once: read it, then delete it, whatever happens next.
   const store = await cookies();
   const raw = store.get("oauth_state")?.value;
   store.delete({ name: "oauth_state", path: "/api/auth" });
 
+  const handshake = raw ? readPayload<Handshake>(raw) : null;
+  if (handshake?.provider === provider) returnTo = safeNext(handshake.next);
   const query = req.nextUrl.searchParams;
   if (query.get("error")) return fail(query.get("error") === "access_denied" ? "denied" : "failed");
-
-  const handshake = raw ? readPayload<Handshake>(raw) : null;
   const code = query.get("code");
   const state = query.get("state");
   if (!handshake || handshake.provider !== provider || !code || !state) return fail("failed");
@@ -43,7 +44,7 @@ async function handleGET(req: NextRequest, { params }: { params: Promise<{ provi
   const result = await signInWithProvider(provider, profile);
   if ("error" in result) return fail(result.error);
 
-  await startSession(result.user.id);
+  await startSession(result.user.id, provider, handshake.pickupJourney);
   return NextResponse.redirect(new URL(safeNext(handshake.next), appUrl()));
 }
 

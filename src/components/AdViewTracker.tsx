@@ -1,5 +1,6 @@
 "use client";
 
+import { recordVisibleAd } from "@/lib/pickup-funnel-client";
 import { useEffect } from "react";
 
 /** Count actual visible detail pages, never server renders or link prefetches. */
@@ -9,7 +10,7 @@ export function AdViewTracker({ adId }: { adId: string }) {
     function record() {
       if (sent || document.visibilityState !== "visible") return;
       sent = true;
-      void fetch(`/api/ads/${encodeURIComponent(adId)}/view`, { method: "POST", keepalive: true }).catch(() => {});
+      recordVisibleAd(adId);
     }
     // The delay also prevents Strict Mode's discarded effect from counting a view.
     const timer = setTimeout(record, 0);

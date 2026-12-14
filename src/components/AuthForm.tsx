@@ -1,8 +1,9 @@
 "use client";
 
+import { pickupAuthHeaders, pickupAuthToken, recordPickupAuthStage } from "@/lib/pickup-funnel-client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, FormEvent } from "react";
+import { useState, useEffect, useRef, FormEvent } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { OAuthButtons } from "@/components/OAuthButtons";
 import { PasswordField } from "@/components/PasswordField";
@@ -29,6 +30,26 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
   const [errors, setErrors] = useState<{ email?: string; password?: string; repeatPassword?: string; code?: string; form?: string }>({});
   const [submitting, setSubmitting] = useState(false);
 
+  const [pickupJourneyToken, setPickupJourneyToken] = useState<string>();
+  const continuedEmail = useRef(false);
+  useEffect(() => {
+    let active = true;
+    let armed = false;
+    const timer = setTimeout(() => { armed = true; }, 0);
+    continuedEmail.current = false;
+    recordPickupAuthStage(next, "sign_in_opened");
+    void pickupAuthToken(next, true).then(token => { if (active) setPickupJourneyToken(token); });
+    const leave = () => { if (armed && !continuedEmail.current) recordPickupAuthStage(next, "email_left", true); };
+    window.addEventListener("pagehide", leave);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      window.removeEventListener("pagehide", leave);
+      // Strict Mode discards its first effect before the timer arms it.
+      leave();
+    };
+  }, [next]);
+
   const done = () => {
     router.push(next ?? "/");
     router.refresh();
@@ -46,7 +67,7 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
     try {
       const res = await fetch("/api/auth/check-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...await pickupAuthHeaders(next) },
         body: JSON.stringify(parsed.data),
       });
       const body = await res.json().catch(() => ({}));
@@ -54,6 +75,7 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
         setErrors({ email: res.status >= 500 ? "We couldn't check your email right now. Please try again in a moment." : body.error ?? "We couldn't check your email. Please try again." });
         return;
       }
+      continuedEmail.current = true;
       setEmail(parsed.data.email);
       if (body.emailCodeAvailable && (!body.exists || !body.hasPassword)) {
         const sent = await requestCode(parsed.data.email);
@@ -70,7 +92,7 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
 
   async function requestCode(address: string) {
     const response = await fetch("/api/auth/email-code", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: address }),
+      method: "POST", headers: { "Content-Type": "application/json", ...await pickupAuthHeaders(next) }, body: JSON.stringify({ email: address }),
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
@@ -96,7 +118,7 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
     setSubmitting(true);
     try {
       const response = await fetch("/api/auth/email-code/verify", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }),
+        method: "POST", headers: { "Content-Type": "application/json", ...await pickupAuthHeaders(next) }, body: JSON.stringify({ code }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({}));
@@ -120,7 +142,7 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...await pickupAuthHeaders(next) },
         body: JSON.stringify(parsed.data),
       });
       if (!res.ok) {
@@ -153,7 +175,7 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
     try {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...await pickupAuthHeaders(next) },
         body: JSON.stringify(parsed.data),
       });
       if (!res.ok) {
@@ -216,7 +238,7 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
 
       {step === "email" ? (
         <>
-          <OAuthButtons next={next} />
+          <OAuthButtons next={next} pickupJourneyToken={pickupJourneyToken} />
           <form data-observe="AuthForm" data-observe-target="AuthForm.checkEmail.1" onSubmit={checkEmail} className="space-y-5" noValidate>
             <label className="block">
               <span className="mb-1.5 block text-sm font-semibold text-foreground">Email</span>

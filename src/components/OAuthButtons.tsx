@@ -1,6 +1,9 @@
 /** "Continue with Google / Facebook" buttons and the "or" divider above the email form. */
-export function OAuthButtons({ next }: { next?: string }) {
-  const query = next ? `?next=${encodeURIComponent(next)}` : "";
+export function OAuthButtons({ next, pickupJourneyToken }: { next?: string; pickupJourneyToken?: string }) {
+  const params = new URLSearchParams();
+  if (next) params.set("next", next);
+  if (pickupJourneyToken) params.set("pickupJourney", pickupJourneyToken);
+  const query = params.size ? `?${params}` : "";
   // Plain links, not <Link>: they leave the app for Google/Facebook and must not be prefetched.
   const button =
     "flex w-full items-center gap-3 rounded-[var(--radius-btn)] border border-brand-border bg-white px-4 py-3.5 text-sm font-semibold text-foreground hover:bg-brand-tint/40";

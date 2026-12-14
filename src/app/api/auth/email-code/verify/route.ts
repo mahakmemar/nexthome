@@ -22,7 +22,7 @@ async function handlePOST(req: NextRequest) {
   const [id, browserSecret] = (store.get(EMAIL_CODE_COOKIE)?.value ?? "").split(".");
   const user = id && browserSecret ? await verifyEmailSignIn(id, body.code, browserSecret) : null;
   if (!user) return NextResponse.json({ error: "This code is invalid, expired, or already used. Check the latest email or request a new code." }, { status: 400 });
-  await startSession(user.id);
+  await startSession(user.id, "email_code");
   store.set(EMAIL_CODE_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production" && process.env.SIMULATE !== "1", sameSite: "lax", path: "/api/auth/email-code", maxAge: 0 });
   return NextResponse.json({ id: user.id, email: user.email });
 }

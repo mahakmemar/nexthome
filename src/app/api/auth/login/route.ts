@@ -23,7 +23,7 @@ async function handlePOST(req: NextRequest) {
     return NextResponse.json({ error: "Incorrect email or password" }, { status: 401 });
   }
 
-  await startSession(user.id);
+  await startSession(user.id, "password");
   return NextResponse.json({ id: user.id, email: user.email });
 }
 

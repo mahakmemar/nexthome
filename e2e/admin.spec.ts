@@ -34,7 +34,7 @@ test("only administrators can access dashboard data and the account link @deskto
   await expect(admin.getByText("Google Analytics is disabled in simulate mode.", { exact: false })).toBeVisible();
   await admin.getByRole("navigation", { name: "Google Analytics date range" }).getByRole("link", { name: "7 days", exact: true }).click();
   await expect(admin).toHaveURL(/analyticsDays=7/);
-  await expect(admin.getByRole("link", { name: "7 days", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(admin.getByRole("navigation", { name: "Google Analytics date range" }).getByRole("link", { name: "7 days", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(metric(admin, "Total users")).toHaveText("4");
   await expect(metric(admin, "Users with a recorded sign-in")).toHaveText("2");
   await expect(metric(admin, "Total ads")).toHaveText("3");

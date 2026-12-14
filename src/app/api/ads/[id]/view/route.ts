@@ -1,3 +1,4 @@
+import { beginPickupJourney } from "@/lib/pickup-funnel";
 import { createHmac, randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
@@ -21,7 +22,7 @@ async function handlePOST(request: Request, { params }: { params: Promise<{ id: 
   const store = await cookies();
   let visitor = store.get("ad_visitor")?.value;
   if (!visitor || !/^[0-9a-f-]{36}$/.test(visitor)) visitor = randomUUID();
-  if (!user) store.set("ad_visitor", visitor, {
+  store.set("ad_visitor", visitor, {
     httpOnly: true, sameSite: "lax", path: "/",
     secure: process.env.NODE_ENV === "production" && process.env.SIMULATE !== "1",
     maxAge: 60 * 60 * 24 * 365,
@@ -34,7 +35,18 @@ async function handlePOST(request: Request, { params }: { params: Promise<{ id: 
     // Guest views are unique per ad/browser, including refreshes and other tabs.
     update: { views: user ? { increment: 1 } : 1, lastSeenAt: now },
   });
-  return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+  const headers: Record<string, string> = { "Cache-Control": "no-store" };
+  try {
+    const body = Number(request.headers.get("content-length")) > 1024 ? null : await request.json().catch(() => null);
+    if (typeof body?.journeyId === "string") {
+      const journey = await beginPickupJourney({ adId: id, visitor, clientId: body.journeyId, userId: user?.id });
+      if (journey) {
+        headers["x-swap-pickup-journey"] = journey.token;
+        headers["x-swap-pickup-client"] = journey.clientId;
+      }
+    }
+  } catch { /* Analytics must not interrupt an ad visit. */ }
+  return new Response(null, { status: 204, headers });
 }
 
 export const POST = observeRoute("ad.view", "/api/ads/[id]/view", handlePOST);

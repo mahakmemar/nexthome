@@ -1,3 +1,4 @@
+import { trackPickupFromRequest } from "@/lib/pickup-funnel-request";
 import { observeRoute } from "@/lib/observe-route";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
@@ -15,9 +16,12 @@ async function handleGET(req: NextRequest, { params }: { params: Promise<{ provi
   if (!isProvider(provider)) return new Response("Not found", { status: 404 });
 
   const next = safeNext(req.nextUrl.searchParams.get("next"));
+  const candidate = req.nextUrl.searchParams.get("pickupJourney") ?? undefined;
+  const tracked = candidate ? await trackPickupFromRequest("oauth_started", { provider, token: candidate }) : false;
+  const pickupJourney = tracked ? candidate : undefined;
   const config = providerConfig(provider);
   if (!config) {
-    return NextResponse.redirect(new URL("/login?error=not_configured", appUrl()));
+    return NextResponse.redirect(new URL(`/login?${new URLSearchParams({ error: "not_configured", next })}`, appUrl()));
   }
 
   const state = newState();
@@ -25,7 +29,7 @@ async function handleGET(req: NextRequest, { params }: { params: Promise<{ provi
 
   (await cookies()).set(
     OAUTH_COOKIE,
-    signPayload({ provider, state, verifier, next }, HANDSHAKE_MINUTES * 60 * 1000),
+    signPayload({ provider, state, verifier, next, pickupJourney }, HANDSHAKE_MINUTES * 60 * 1000),
     {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

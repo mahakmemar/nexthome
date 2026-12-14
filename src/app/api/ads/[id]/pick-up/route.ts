@@ -1,3 +1,4 @@
+import { trackPickupFromRequest } from "@/lib/pickup-funnel-request";
 import { observeRoute } from "@/lib/observe-route";
 import { publicUserSelect } from "@/lib/user";
 import { NextResponse } from "next/server";
@@ -96,6 +97,7 @@ async function handlePOST(
   const updated = result.ad;
   if (updated) after(() => notifyUser(updated.posterId, { title: "New pick-up booking", body: "Someone booked one of your items. Open SwapCommunity for the details.", url: `/ads/${updated.id}`, tag: `booking-${updated.id}` }).then(() => {}));
 
+  if (updated) await trackPickupFromRequest("booked", { userId: user.id, adId: updated.id });
   return NextResponse.json(updated ? adForViewer(updated, user.id) : null, { headers: { "Cache-Control": "private, no-store" } });
 }
 

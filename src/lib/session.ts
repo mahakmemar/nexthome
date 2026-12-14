@@ -1,3 +1,5 @@
+import { trackPickupFromRequest } from "@/lib/pickup-funnel-request";
+import type { PickupSignInMethod } from "@/lib/pickup-funnel";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
@@ -49,7 +51,7 @@ export function readToken(token: string, now = Date.now()): string | null {
   }
 }
 
-export async function startSession(userId: string) {
+export async function startSession(userId: string, method?: PickupSignInMethod, pickupToken?: string) {
   // All successful password, OAuth and sign-up sessions use this entry point.
   await db.user.update({ where: { id: userId }, data: { loginCount: { increment: 1 }, lastLoginAt: currentTime() } });
   identifyUser(userId);
@@ -61,6 +63,7 @@ export async function startSession(userId: string) {
     path: "/",
     maxAge: MAX_AGE_SECONDS,
   });
+  await trackPickupFromRequest("signed_in", { userId, method, token: pickupToken });
 }
 
 export async function endSession() {

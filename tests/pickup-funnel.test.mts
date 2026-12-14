@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const directory = mkdtempSync(join(tmpdir(), "swap-pickup-funnel-"));
+Object.assign(process.env, { DATABASE_URL: `file:${directory}/funnel.db`, SESSION_SECRET: "pickup-funnel-tests-secret-at-least-32-characters", SIMULATE: "" });
+execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"], { env: process.env, stdio: "pipe" });
+const { db } = await import("../src/lib/db");
+const { beginPickupJourney, recordPickupStage, pickupVisitorKey } = await import("../src/lib/pickup-funnel");
+after(async () => { await db.$disconnect(); rmSync(directory, { recursive: true, force: true }); });
+const owner = await db.user.create({ data: { name: "Owner" } });
+const buyer = await db.user.create({ data: { name: "Buyer", email: "buyer@example.test" } });
+const other = await db.user.create({ data: { name: "Other" } });
+const ad = await db.ad.create({ data: { title: "Desk", description: "Desk", category: "GIVE_AWAY", size: "M", photos: "[]", address: "Private address", publicArea: "Vancouver", timeSlots: "[]", price: 0, serviceFee: 0, total: 0, posterId: owner.id } });
+const base = new Date("2026-12-13T20:00:00Z");
+const at = (n: number) => new Date(base.getTime() + n * 1000);
+
+test("journeys are idempotent, browser-bound, and acquire only trusted account identity", async () => {
+  const input = { adId: ad.id, visitor: "browser-one", clientId: "1".repeat(32) };
+  const journey = await beginPickupJourney(input, base);
+  assert(journey);
+  assert.equal(await db.pickupJourney.count(), 1);
+  await beginPickupJourney(input, at(1));
+  assert.equal(await db.pickupJourney.count(), 1);
+  const record = (stage: Parameters<typeof recordPickupStage>[0]["stage"], n: number, extra = {}) => recordPickupStage({ token: journey.token, visitor: input.visitor, stage, ...extra }, at(n));
+  assert.equal(await record("signed_in", 2, { userId: buyer.id }), false);
+  assert.equal(await recordPickupStage({ token: journey.token, visitor: "wrong-browser", stage: "pickup_clicked" }), false);
+  assert.equal(await recordPickupStage({ token: journey.token + "x", visitor: input.visitor, stage: "pickup_clicked" }), false);
+  assert(await record("pickup_clicked", 3));
+  assert(await record("pickup_clicked", 4));
+  assert(await record("sign_in_opened", 5));
+  assert(await record("email_left", 6));
+  assert(await record("email_submitted", 7));
+  let row = await db.pickupJourney.findFirstOrThrow();
+  assert.equal(row.userId, null);
+  assert.equal(row.emailLeftAt, null);
+  assert.equal(row.pickupClickedAt?.getTime(), at(3).getTime());
+  assert.equal(row.visitorKey, pickupVisitorKey(input.visitor));
+  assert(!JSON.stringify(row).includes(buyer.email!));
+  assert.equal(await record("email_left", 8), false);
+  assert(await record("signed_in", 9, { userId: buyer.id, method: "email_code" }));
+  assert.equal(await record("booked", 10, { userId: buyer.id, adId: "different-ad" }), false);
+  assert(await record("booked", 11, { userId: buyer.id, adId: ad.id }));
+  assert.equal(await record("signed_in", 12, { userId: other.id }), false);
+  row = await db.pickupJourney.findFirstOrThrow();
+  assert.equal(row.userId, buyer.id);
+  assert.equal(row.signInMethod, "email_code");
+  assert.equal(row.bookedAt?.getTime(), at(11).getTime());
+  const switched = await beginPickupJourney({ ...input, userId: other.id }, at(13));
+  assert(switched);
+  assert.notEqual(switched.clientId, input.clientId);
+  const fresh = await db.pickupJourney.findFirstOrThrow({ where: { userId: other.id } });
+  assert.equal(fresh.pickupClickedAt, null);
+  assert.equal(fresh.signedInAt, null);
+});
+
+test("owners are excluded, including signing in after an anonymous visit", async () => {
+  const input = { adId: ad.id, visitor: "owner-browser", clientId: "2".repeat(32) };
+  assert.equal(await beginPickupJourney({ ...input, userId: owner.id }), null);
+  const journey = await beginPickupJourney(input);
+  assert(journey);
+  assert(await recordPickupStage({ token: journey.token, visitor: input.visitor, stage: "pickup_clicked" }));
+  assert.equal(await recordPickupStage({ token: journey.token, visitor: input.visitor, stage: "signed_in", userId: owner.id }), false);
+  assert.equal(await db.pickupJourney.count({ where: { visitorKey: pickupVisitorKey(input.visitor) } }), 0);
+});
+
+test("direct bookings do not invent sign-in or email steps; social selection clears email exit", async () => {
+  const input = { adId: ad.id, visitor: "direct-browser", clientId: "3".repeat(32), userId: buyer.id };
+  const journey = await beginPickupJourney(input);
+  assert(journey);
+  assert(await recordPickupStage({ token: journey.token, visitor: input.visitor, userId: buyer.id, stage: "booked", adId: ad.id }));
+  const row = await db.pickupJourney.findFirstOrThrow({ where: { visitorKey: pickupVisitorKey(input.visitor) } });
+  assert(row.pickupClickedAt && row.bookedAt);
+  assert.equal(row.signedInAt, null);
+  assert.equal(row.emailSubmittedAt, null);
+  assert.equal(await recordPickupStage({ token: journey.token, visitor: input.visitor, userId: buyer.id, stage: "email_left" }), false);
+  const social = await beginPickupJourney({ adId: ad.id, visitor: "social-browser", clientId: "4".repeat(32) });
+  assert(social);
+  const send = (stage: Parameters<typeof recordPickupStage>[0]["stage"]) => recordPickupStage({ token: social.token, visitor: "social-browser", stage, provider: "google" });
+  await send("pickup_clicked"); await send("sign_in_opened"); await send("email_left"); await send("oauth_started");
+  const socialRow = await db.pickupJourney.findFirstOrThrow({ where: { visitorKey: pickupVisitorKey("social-browser") } });
+  assert.equal(socialRow.oauthProvider, "google");
+  assert.equal(socialRow.emailLeftAt, null);
+  assert.equal(socialRow.emailSubmittedAt, null);
+});

@@ -1,3 +1,4 @@
+import { PickupFunnelDashboard, pickupFunnelDays } from "@/components/PickupFunnelDashboard";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -22,7 +23,7 @@ function date(value: Date | null) {
 }
 
 export default async function AdminPage({ searchParams }: {
-  searchParams: Promise<{ q?: string; poster?: string; browser?: string; usersPage?: string; adsPage?: string; browsersPage?: string; analyticsDays?: string }>;
+  searchParams: Promise<{ q?: string; poster?: string; browser?: string; usersPage?: string; adsPage?: string; browsersPage?: string; analyticsDays?: string; funnelDays?: string; journeysPage?: string }>;
 }) {
   const admin = await getSessionUser();
   if (!admin) redirect("/login?next=/admin");
@@ -87,7 +88,7 @@ export default async function AdminPage({ searchParams }: {
     { label: "Unique guest browsers viewing ads", value: guestCount },
   ];
   function href(changes: Record<string, string>, anchor: string) {
-    const query = new URLSearchParams({ ...(q ? { q } : {}), ...(poster ? { poster } : {}), ...(browser ? { browser } : {}), usersPage: String(usersPage), adsPage: String(adsPage), browsersPage: String(browsersPage), analyticsDays: String(days), ...changes });
+    const query = new URLSearchParams({ ...(q ? { q } : {}), ...(poster ? { poster } : {}), ...(browser ? { browser } : {}), usersPage: String(usersPage), adsPage: String(adsPage), browsersPage: String(browsersPage), analyticsDays: String(days), funnelDays: String(pickupFunnelDays(params.funnelDays)), journeysPage: params.journeysPage ?? "1", ...changes });
     return `/admin?${query}#${anchor}`;
   }
   function pager(kind: "usersPage" | "adsPage" | "browsersPage", page: number, count: number, anchor: string) {
@@ -111,6 +112,7 @@ export default async function AdminPage({ searchParams }: {
       </div>
       <Suspense key={days} fallback={<p role="status" className="py-4 text-sm text-neutral-500">Loading Google Analytics…</p>}><GoogleAnalyticsDashboard days={days} /></Suspense>
     </section>
+    <PickupFunnelDashboard days={pickupFunnelDays(params.funnelDays)} rawPage={params.journeysPage} params={params} />
     <h2 className="text-xl font-bold">Community activity</h2>
     <dl className="grid grid-cols-2 gap-3 desktop:grid-cols-4">
       {metrics.map(metric => <div key={metric.label} className="rounded-[var(--radius-card)] border border-brand-border bg-white p-4">
@@ -124,6 +126,7 @@ export default async function AdminPage({ searchParams }: {
     </div>
     <form data-observe="AdminDashboard" data-observe-target="AdminDashboard.search.2" action="/admin" className="flex flex-wrap items-end gap-3">
       <input data-observe="AdminDashboard" data-observe-target="AdminDashboard.filter.5" type="hidden" name="analyticsDays" value={days} />
+      <input data-observe="AdminDashboard" data-observe-target="AdminDashboard.filter.5" type="hidden" name="funnelDays" value={pickupFunnelDays(params.funnelDays)} />
       <div className="min-w-0 flex-1"><label htmlFor="admin-search" className="mb-1 block text-sm font-semibold">Search users or ads</label>
         <input data-observe="AdminDashboard" data-observe-target="AdminDashboard.query.3" id="admin-search" name="q" defaultValue={q} placeholder="Name, email or ad title" className="w-full rounded-[var(--radius-btn)] border border-brand-border bg-white px-3 py-3 text-sm" /></div>
       {poster && <input data-observe="AdminDashboard" data-observe-target="AdminDashboard.filter.5" type="hidden" name="poster" value={poster} />}
