@@ -22,11 +22,12 @@ if [[ -n "$previous" ]]; then
   docker compose -p nexthome cp app:/app/data/pre-deploy.db "$deploy_dir/backups/$revision.db"
   chmod 600 "$deploy_dir/backups/$revision.db"
 fi
-if ! docker compose -p nexthome up -d --wait --wait-timeout 180; then
+if ! docker compose -p nexthome up -d --wait --wait-timeout 420; then
+  docker compose -p nexthome logs --tail 80 app || true
   if [[ -n "$previous" && "$previous" != "$release" ]]; then
     cd "$previous"
     export DEPLOY_REVISION="$(basename "$previous")"
-    docker compose -p nexthome up -d --no-build --wait --wait-timeout 180
+    docker compose -p nexthome up -d --no-build --wait --wait-timeout 420
   fi
   exit 1
 fi
