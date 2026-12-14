@@ -41,7 +41,7 @@ async function handlePOST(req: NextRequest) {
   const area = z.string().trim().max(120, "Keep the public area under 120 characters").nullish().safeParse(body.publicArea);
   if (!area.success) return NextResponse.json({ error: "Enter a neighborhood or city for the public area" }, { status: 400 });
 
-  // 1 to 10 valid dated time slots (every ad needs a time), checked server-side
+  // At least one valid dated time slot, with the shared limit checked server-side.
   // so the limit can't be bypassed by calling the API directly.
   const slots = validateOfferedSlots(body.timeSlots);
   if (!slots.ok) {

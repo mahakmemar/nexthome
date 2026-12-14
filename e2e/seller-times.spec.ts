@@ -64,7 +64,11 @@ test("time edits require the seller, valid slots and an unbooked item", async ({
   expect((await visitor.request.patch(path, { data })).status()).toBe(401);
   expect((await buyer.request.patch(path, { data })).status()).toBe(403);
   expect((await seller.request.patch("/api/ads/missing-item", { data })).status()).toBe(404);
-  for (const timeSlots of [[], ["asap"], ["2026-12-04@14-15"], ["2026-12-20@14-15"], Array.from({ length: 11 }, (_, i) => `2026-12-06@${10 + i}-${11 + i}`)]) {
+  const tooManySlots = Array.from({ length: 31 }, (_, i) => {
+    const hour = 7 + i % 15;
+    return `2026-12-0${6 + Math.floor(i / 15)}@${String(hour).padStart(2, "0")}-${String(hour + 1).padStart(2, "0")}`;
+  });
+  for (const timeSlots of [[], ["asap"], ["2026-12-04@14-15"], ["2026-12-20@14-15"], tooManySlots]) {
     expect((await seller.request.patch(path, { data: { timeSlots } })).status()).toBe(400);
   }
   const before = (await (await seller.request.get(path)).json()).timeSlots;

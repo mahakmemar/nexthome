@@ -149,7 +149,7 @@ test("a browser storage failure does not claim the draft was saved or take the s
   expect(await visitor.evaluate(() => JSON.parse(sessionStorage.getItem("swapcommunity-post-draft")!).data.title)).toBe("Storage test dresser");
 });
 
-test("time slot rules: past hours, no flexible options, the 10-slot limit and the 14-day window @desktop", async ({ browser, request }) => {
+test("time slot rules: past hours, no flexible options, the 30-slot limit and the 14-day window @desktop", async ({ browser, request }) => {
   await loadScenario(request, "empty");
   await setClock(request, "2026-12-05T20:30");
   const poster = await pageAs(browser, "poster");
@@ -170,20 +170,34 @@ test("time slot rules: past hours, no flexible options, the 10-slot limit and th
   await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeEnabled();
   await poster.getByRole("button", { name: "21:00–22:00", exact: true }).click(); // pick it again to remove it
 
-  // Up to ten dated slots, with further choices disabled only at ten.
+  // Up to thirty dated slots, with further choices disabled only at thirty.
   const dates = poster.getByRole("group", { name: "Pick a date" }).getByRole("button");
   await dates.nth(1).click();
   for (const hour of ["07", "08", "09", "10", "11"]) {
     await poster.getByRole("button", { name: `${hour}:00–${String(Number(hour) + 1).padStart(2, "0")}:00` }).click();
   }
-  await expect(poster.getByText("5/10 selected")).toBeVisible();
+  await expect(poster.getByText("5/30 selected")).toBeVisible();
   await expect(poster.getByRole("button", { name: "12:00–13:00" })).toBeEnabled();
   for (const hour of ["12", "13", "14", "15", "16"]) {
     await poster.getByRole("button", { name: `${hour}:00–${Number(hour) + 1}:00` }).click();
   }
-  await expect(poster.getByText("10/10 selected")).toBeVisible();
+  await expect(poster.getByText("10/30 selected")).toBeVisible();
+  await expect(poster.getByRole("button", { name: "17:00–18:00" })).toBeEnabled();
+  for (let hour = 17; hour <= 21; hour++) {
+    await poster.getByRole("button", { name: `${hour}:00–${hour + 1}:00`, exact: true }).click();
+  }
+  await dates.nth(2).click();
+  for (let hour = 7; hour <= 21; hour++) {
+    await poster.getByRole("button", { name: `${String(hour).padStart(2, "0")}:00–${String(hour + 1).padStart(2, "0")}:00`, exact: true }).click();
+  }
+  await expect(poster.getByText("30/30 selected")).toBeVisible();
   await expect(poster.getByText("You've reached the limit. Remove a time to pick a different one.")).toBeVisible();
-  await expect(poster.getByRole("button", { name: "17:00–18:00" })).toBeDisabled();
+  await dates.nth(3).click();
+  await expect(poster.getByRole("button", { name: "17:00–18:00", exact: true })).toBeDisabled();
+  await poster.getByRole("group", { name: "Selected pick-up times", exact: true }).getByRole("button").first().click();
+  await expect(poster.getByText("29/30 selected")).toBeVisible();
+  await poster.getByRole("button", { name: "17:00–18:00", exact: true }).click();
+  await expect(poster.getByText("30/30 selected")).toBeVisible();
 });
 
 test("photos: wrong type, too big and more than 5 are refused", async ({ browser, request }) => {
@@ -282,7 +296,7 @@ test("the price starts at 0 CAD", async ({ browser, request }) => {
   await expect(poster.getByRole("heading", { name: "Floor and door code" })).toHaveCount(0);
   await expect(poster.getByRole("heading", { name: "Things not allowed by our terms" })).toHaveCount(0);
   await poster.getByRole("button", { name: "Back", exact: true }).click();
-  await expect(poster.getByText("1/10 selected")).toBeVisible();
+  await expect(poster.getByText("1/30 selected")).toBeVisible();
   await cont(poster);
   await expect(poster.getByLabel("Amount (CAD)", { exact: true })).toHaveValue("0");
 });

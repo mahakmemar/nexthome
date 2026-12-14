@@ -7,7 +7,7 @@ import { pngPhoto } from "./images";
 
 const cont = (page: Page) => page.getByRole("button", { name: "CONTINUE" }).click();
 
-test("seller: can't publish without an account, picks at most 10 times, signs up and publishes @desktop", async ({ browser, request }) => {
+test("seller: can't publish without an account, picks at most 30 times, signs up and publishes @desktop", async ({ browser, request }) => {
   await loadScenario(request, "empty");
   const seller = await newPage(browser); // nobody is logged in
 
@@ -29,14 +29,19 @@ test("seller: can't publish without an account, picks at most 10 times, signs up
   await seller.getByRole("button", { name: "M", exact: true }).click();
   await cont(seller);
 
-  // At most ten times for pick-up.
-  for (const hour of ["10", "11", "12", "13", "14", "15", "16", "17", "18", "19"]) {
-    await seller.getByRole("button", { name: `${hour}:00–${Number(hour) + 1}:00` }).click();
+  // Thirty times across two dates, with a further date blocked at the limit.
+  const dates = seller.getByRole("group", { name: "Pick a date" }).getByRole("button");
+  for (const day of [1, 2]) {
+    await dates.nth(day).click();
+    for (let hour = 7; hour <= 21; hour++) {
+      await seller.getByRole("button", { name: `${String(hour).padStart(2, "0")}:00–${String(hour + 1).padStart(2, "0")}:00`, exact: true }).click();
+    }
   }
-  await expect(seller.getByText("10/10 selected")).toBeVisible();
+  await expect(seller.getByText("30/30 selected")).toBeVisible();
   await expect(seller.getByText("You've reached the limit. Remove a time to pick a different one.")).toBeVisible();
-  await expect(seller.getByRole("button", { name: "20:00–21:00" })).toBeDisabled();
-  await expect(seller.getByRole("button", { name: "21:00–22:00" })).toBeDisabled();
+  await dates.nth(3).click();
+  await expect(seller.getByRole("button", { name: "20:00–21:00", exact: true })).toBeDisabled();
+  await expect(seller.getByRole("button", { name: "21:00–22:00", exact: true })).toBeDisabled();
   await cont(seller);
 
   await expect(seller.getByRole("heading", { name: "My price", exact: true })).toBeVisible();
@@ -55,7 +60,7 @@ test("seller: can't publish without an account, picks at most 10 times, signs up
   await prompt.getByRole("link", { name: "Log in or sign up" }).click();
   await seller.waitForLoadState("networkidle");
   await signUp(seller, "seller.journey@sim.test");
-  await expect(seller.getByText("10 options: ")).toBeVisible();
+  await expect(seller.getByText("30 options: ")).toBeVisible();
   await seller.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
   await seller.getByRole("button", { name: "PUBLISH AD" }).click();
   await expect(seller.getByRole("heading", { name: "Journey sofa" })).toBeVisible();
