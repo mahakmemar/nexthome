@@ -9,9 +9,9 @@ import { PasswordField } from "@/components/PasswordField";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { forgotPasswordSchema, loginSchema, signupSchema } from "@/lib/validation";
 
-// One screen for logging in and signing up. First the email; then, depending on whether an
-// account exists for it, either the password (log in) or a new password twice (sign up).
-type Step = "email" | "login" | "signup" | "no-password";
+// New visitors verify their email without choosing a password. Existing password
+// accounts can still log in as usual; legacy signup remains available if mail is unconfigured.
+type Step = "email" | "login" | "signup" | "no-password" | "verify-email";
 
 const field =
   "w-full rounded-[var(--radius-btn)] border border-brand-border bg-white px-4 py-3.5 text-base outline-none focus:border-brand-navy focus:ring-4 focus:ring-brand-tint";
@@ -25,7 +25,8 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
-  const [errors, setErrors] = useState<{ email?: string; password?: string; repeatPassword?: string; form?: string }>({});
+  const [code, setCode] = useState("");
+  const [errors, setErrors] = useState<{ email?: string; password?: string; repeatPassword?: string; code?: string; form?: string }>({});
   const [submitting, setSubmitting] = useState(false);
 
   const done = () => {
@@ -54,12 +55,57 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
         return;
       }
       setEmail(parsed.data.email);
+      if (body.emailCodeAvailable && (!body.exists || !body.hasPassword)) {
+        const sent = await requestCode(parsed.data.email);
+        if (sent) setStep("verify-email");
+        return;
+      }
       setStep(!body.exists ? "signup" : body.hasPassword ? "login" : "no-password");
     } catch {
       setErrors({ email: "We couldn't connect to check your email. Check your internet connection and try again." });
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function requestCode(address: string) {
+    const response = await fetch("/api/auth/email-code", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: address }),
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      setErrors({ form: body.error ?? "We couldn't send your sign-in code. Please try again." });
+      return false;
+    }
+    setCode("");
+    setErrors({});
+    return true;
+  }
+
+  async function resendCode() {
+    setSubmitting(true);
+    try { await requestCode(email); }
+    catch { setErrors({ form: "We couldn't send your sign-in code. Check your connection and try again." }); }
+    finally { setSubmitting(false); }
+  }
+
+  async function verifyCode(e: FormEvent) {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(code)) { setErrors({ code: "Enter the six-digit code from your email." }); return; }
+    setErrors({});
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/auth/email-code/verify", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        setErrors({ code: body.error ?? "We couldn't verify that code. Please try again." });
+        return;
+      }
+      done();
+    } catch { setErrors({ form: "We couldn't verify your code. Check your connection and try again." }); }
+    finally { setSubmitting(false); }
   }
 
   async function logIn(e: FormEvent) {
@@ -138,13 +184,16 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
     setStep("email");
     setPassword("");
     setRepeatPassword("");
+    setCode("");
     setErrors({});
   }
 
-  const title = step === "email" ? "Log in or sign up" : step === "signup" ? "Create your account" : "Welcome back";
+  const title = step === "email" ? "Log in or sign up" : step === "verify-email" ? "Check your email" : step === "signup" ? "Create your account" : "Welcome back";
   const subtitle =
     step === "email"
       ? "Enter your email to continue."
+      : step === "verify-email"
+        ? "Enter your sign-in code. No password needed."
       : step === "signup"
         ? "There's no account for this email yet. Choose a password to sign up."
         : step === "login"
@@ -163,6 +212,7 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
           {authErrorMessage(urlError)}
         </p>
       )}
+      {errors.form && <p role="alert" className="mb-5 text-sm text-red-600">{errors.form}</p>}
 
       {step === "email" ? (
         <>
@@ -187,7 +237,7 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
           </form>
         </>
       ) : (
-        <form data-observe="AuthForm" data-observe-target="AuthForm.submit.4" onSubmit={step === "login" ? logIn : signUp} className="space-y-5" noValidate>
+        <form data-observe="AuthForm" data-observe-target="AuthForm.submit.4" onSubmit={step === "verify-email" ? verifyCode : step === "login" ? logIn : signUp} className="space-y-5" noValidate>
           <div className="flex items-center justify-between rounded-[var(--radius-btn)] bg-brand-tint/60 px-4 py-3 text-sm">
             <span data-testid="auth-email" className="truncate font-semibold text-foreground">
               {email}
@@ -197,11 +247,29 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
             </button>
           </div>
 
-          {step === "no-password" ? (
+          {step === "verify-email" ? (
+            <>
+              <p className="text-sm text-neutral-700">We sent a six-digit code to your email. It expires in 10 minutes. Verifying it creates your account automatically if you&apos;re new.</p>
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-semibold text-foreground">Verification code</span>
+                <input data-observe="AuthForm" data-observe-target="AuthForm.code.9"
+                  type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                  value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ""))}
+                  aria-describedby={errors.code ? "email-code-error" : undefined}
+                  aria-invalid={errors.code ? true : undefined} className={field} />
+              </label>
+              {errors.code && <p id="email-code-error" role="alert" className="text-sm text-red-600">{errors.code}</p>}
+              <button data-observe="AuthForm" data-observe-target="AuthForm.verifyCode.10" type="submit" disabled={submitting} className={primary}>
+                {submitting ? "Verifying..." : "Verify and continue"}
+              </button>
+              <button data-observe="AuthForm" data-observe-target="AuthForm.resendCode.11" type="button" onClick={() => void resendCode()} disabled={submitting}
+                className="w-full py-2 text-sm font-semibold text-brand-blue underline disabled:opacity-50">Send a new code</button>
+              <p className="text-xs text-neutral-500">You can request another code after one minute.</p>
+            </>
+          ) : step === "no-password" ? (
             <div className="space-y-4 text-sm text-neutral-700">
               <p>
-                This email is registered with Google or Facebook, so it has no password yet. Use that button on the previous
-                screen, or set a password by email.
+                This account has no password. Use your linked Google or Facebook sign-in, or set a password by email.
               </p>
               <Link data-observe="AuthForm" data-observe-target="AuthForm.navigate.6"
                 href="/forgot-password"
@@ -228,11 +296,6 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
                   <Link data-observe="AuthForm" data-observe-target="AuthForm.navigate.7" href="/forgot-password" className="font-semibold text-brand-blue underline underline-offset-2">
                     Forgot password?
                   </Link>
-                </p>
-              )}
-              {errors.form && (
-                <p role="alert" className="text-sm text-red-600">
-                  {errors.form}
                 </p>
               )}
               <button data-observe="AuthForm" data-observe-target="AuthForm.click.8" type="submit" disabled={submitting} className={primary}>

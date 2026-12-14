@@ -16,6 +16,9 @@ const env = {
   // The analytics checks intercept the production origin and stub the Google
   // tag. No test events are sent to the real stream.
   GA4_MEASUREMENT_ID: "G-BCTXGYZPM4",
+  // Normal-mode checks must never send real authentication emails.
+  RESEND_API_KEY: "",
+  EMAIL_FROM: "",
 };
 const child = spawn("npx prisma db push && npx next build && npx next start -p 3000", { shell: true, stdio: "inherit", env });
 child.on("exit", (code) => process.exit(code ?? 1));

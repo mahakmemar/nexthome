@@ -74,8 +74,7 @@ export async function postAd(page: Page, ad: { title: string; timeSlots: string[
   return (await res.json()).id as string;
 }
 
-// Log in and sign up are one screen: the email first, then a password (an account exists) or a
-// new password twice (it doesn't). These helpers drive it from /login or wherever it was opened.
+// New accounts verify an emailed code. Existing password accounts keep their login flow.
 
 /** Types the email on the log in / sign up screen and presses Continue. */
 export async function continueWithEmail(page: Page, email: string) {
@@ -84,11 +83,15 @@ export async function continueWithEmail(page: Page, email: string) {
 }
 
 /** Creates a new account from the log in / sign up screen. */
-export async function signUp(page: Page, email: string, password = "longenough1") {
+export async function signUp(page: Page, email: string) {
   await continueWithEmail(page, email);
-  await page.getByPlaceholder("At least 8 characters").fill(password);
-  await page.getByLabel("Repeat password").fill(password);
-  await page.getByRole("button", { name: "Sign up", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Check your email", exact: true })).toBeVisible();
+  const mails: { to: string; subject: string; text: string }[] = await (await page.request.get("/api/sim/outbox")).json();
+  const mail = [...mails].reverse().find(mail => mail.to === email.toLowerCase() && mail.subject === "Your SwapCommunity sign-in code");
+  const code = mail?.text.match(/code is (\d{6})\./)?.[1];
+  expect(code).toBeTruthy();
+  await page.getByLabel("Verification code", { exact: true }).fill(code!);
+  await page.getByRole("button", { name: "Verify and continue", exact: true }).click();
 }
 
 /** Logs in to an existing account from the log in / sign up screen. */

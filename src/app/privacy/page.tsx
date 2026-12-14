@@ -7,12 +7,13 @@ export default function PrivacyPage() {
     <main className="mx-auto max-w-2xl space-y-5 px-6 py-8 text-sm leading-relaxed">
       <Link data-observe="navigation" data-observe-target="navigation.navigate.1" href="/" className="underline">Back to SwapCommunity</Link>
       <h1 className="text-3xl font-bold">Privacy</h1>
-      <p>Last updated: December 12, 2026.</p>
+      <p>Last updated: December 13, 2026.</p>
       <p>SwapCommunity helps people give away and pick up items in their community.</p>
       <h2 className="text-xl font-semibold">Accounts and social sign-in</h2>
       <p>When you sign in with Google, we receive your name, email address, and a Google account identifier. We use them to create your account and recognize you when you return. We do not request access to your Gmail, contacts, or Google Drive. Google access tokens are used during sign-in and are not saved in our database.</p>
       <p>When you choose Facebook sign-in, we request only your public profile. We store your name and Facebook app account identifier to create your account and recognize you on later visits. We do not request your Facebook email, friends, posts, or permission to publish anything. Facebook access tokens are used during sign-in and are not saved in our database.</p>
       <p>If you use email and password, we store your email address and a password hash. We use an HttpOnly session cookie to keep you signed in. Your account name can appear with listings and pick-ups; your sign-in email and password hash are not included in public listing responses.</p>
+      <p>When email code sign-in is available, we send a six-digit code through Resend to confirm your email address. Successful verification creates a passwordless account if you are new. Codes expire after 10 minutes, work once, and are tied to the browser where you requested them using a temporary HttpOnly cookie. We store a keyed hash of the code rather than the code itself. You can optionally set a password later.</p>
       <h2 className="text-xl font-semibold">Listings and location</h2>
       <p>Listing descriptions, photos, public neighborhood or city labels, time slots and reputation information may be visible to other visitors. Public maps and distance labels use an approximate area. The exact address, precise coordinates, floor, item placement and door code are shared only with the seller and the buyer with the current booking. Access ends when that booking is cancelled, released or completed. Keep exact addresses and access instructions out of public descriptions and photos. Location searches may be sent to the geocoding services used by the app to find addresses.</p>
       <h2 className="text-xl font-semibold">Optional notifications and device location</h2>

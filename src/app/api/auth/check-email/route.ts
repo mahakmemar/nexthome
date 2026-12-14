@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { forgotPasswordSchema } from "@/lib/validation";
 import { clientKey, tooMany } from "@/lib/rate-limit";
+import { emailDeliveryAvailable } from "@/lib/mailer";
 
 // Log in and sign up are one screen: after the email, the app asks for a password (account
 // exists) or offers to create the account (it doesn't). That means this answer does say whether an
@@ -15,7 +16,7 @@ async function handlePOST(req: NextRequest) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Enter a valid email address" }, { status: 400 });
   }
   const user = await db.user.findUnique({ where: { email: parsed.data.email } });
-  return NextResponse.json({ exists: Boolean(user), hasPassword: Boolean(user?.passwordHash) });
+  return NextResponse.json({ exists: Boolean(user), hasPassword: Boolean(user?.passwordHash), emailCodeAvailable: emailDeliveryAvailable() });
 }
 import { observeRoute } from "@/lib/observe-route";
 

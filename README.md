@@ -30,6 +30,28 @@ Hourly SQLite backups run independently of app deployments and upload to the
 private `theswapcommunity-sqlite-backups` Google Cloud Storage bucket. See
 [backup operations and restore instructions](ops/backup/README.md).
 
+### Passwordless email sign-up
+
+When `RESEND_API_KEY` and a verified `EMAIL_FROM` sender are configured, a new
+visitor enters their email and a six-digit emailed code. Verification creates an
+account without a password and returns to the same ad with the chosen pickup
+time preserved. Returning passwordless accounts use another code. Existing
+password and social sign-in remain available; setting a password is optional.
+Without email delivery configuration, the existing signup flow remains available.
+
+Apply the `20261213000000_email_sign_in` migration before starting the new app.
+Production deploys apply it automatically; it adds a challenge table and preserves
+existing users, passwords and listings. Codes last 10 minutes, are browser-bound,
+single use and limited to five guesses. Only keyed code hashes and hashed browser
+secrets are stored. Requests have a database-backed one-minute email cooldown and
+additional IP/email rate limits. Resending invalidates the previous challenge.
+Expired challenge rows older than a day are pruned when another code is requested.
+Delivery failure never creates an account or reports a successful send.
+
+Use **simulate mode** to review the flow without sending mail. Codes are captured
+in its private outbox at `/api/sim/outbox`, which is unavailable in normal mode.
+The test suite uses disposable databases and mocked or captured mail.
+
 ### Unpublished ads
 
 Posting goes from pickup times directly to Price, then Publish. **Save for later**

@@ -100,6 +100,21 @@ model PasswordReset {
   @@index([userId])
 }
 
+// A short-lived, browser-bound email sign-in challenge. Accounts are created only
+// after verification; neither the code nor the browser secret is stored here.
+model EmailSignIn {
+  email       String   @id
+  id          String   @unique
+  codeHash    String
+  browserHash String
+  attempts    Int      @default(0)
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+  usedAt      DateTime?
+
+  @@index([expiresAt])
+}
+
 // A Google or Facebook identity linked to a user. The provider's own account id
 // (not the email) is what identifies the person on later sign-ins.
 model OAuthAccount {

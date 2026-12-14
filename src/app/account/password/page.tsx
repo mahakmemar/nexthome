@@ -20,7 +20,7 @@ export default async function ChangePasswordPage() {
         <h1 className="text-2xl font-bold text-foreground">{user.passwordHash ? "Change password" : "Set a password"}</h1>
         {!user.passwordHash && (
           <p className="mt-1 text-sm text-neutral-600">
-            You signed in with Google or Facebook. Set a password to also log in with your email.
+            Your account uses passwordless sign-in. You can optionally set a password to use it as another way to log in.
           </p>
         )}
       </div>

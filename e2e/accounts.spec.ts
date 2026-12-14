@@ -9,11 +9,10 @@ test.beforeEach(async ({ request }) => {
   await loadScenario(request, "booked-ads");
 });
 
-// Log in and sign up are one screen. It asks for the email, then either the password (there is
-// an account for it) or a new password twice (there isn't).
+// New visitors verify an email code without choosing a password.
 
 test("a new email signs up and is logged in @desktop", async ({ page }) => {
-  const db = new Database("simulate.db");
+  const db = new Database(process.env.DATABASE_URL?.replace(/^file:/, "") ?? "simulate.db");
   try {
     db.prepare('INSERT INTO "User" (id, name, isSelf, createdAt) VALUES (?, ?, ?, ?)')
       .run("legacy-demo-user", "You", 1, Date.now());
@@ -45,29 +44,31 @@ test("an email that already has an account asks for the password instead @deskto
   // "Change" goes back to the email, and a new email starts from scratch.
   await page.getByRole("button", { name: "Change" }).click();
   await continueWithEmail(page, "someone.new@sim.test");
-  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
-  await expect(page.getByLabel("Repeat password")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await expect(page.getByLabel("Repeat password")).toHaveCount(0);
+  await expect(page.getByLabel("Verification code")).toBeVisible();
 });
 
-test("the email and the new password are checked", async ({ page }) => {
+test("the email and verification code are checked without requesting a password", async ({ page, request }) => {
   await page.goto("/login");
   await continueWithEmail(page, "not-an-email");
   await expect(page.getByText("Enter a valid email address")).toBeVisible();
 
   await continueWithEmail(page, "someone@sim.test");
-  const password = page.getByPlaceholder("At least 8 characters");
-  const repeat = page.getByLabel("Repeat password");
-  const submit = page.getByRole("button", { name: "Sign up", exact: true });
-
-  await password.fill("short");
-  await repeat.fill("short");
+  await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
+  const code = page.getByLabel("Verification code", { exact: true });
+  const submit = page.getByRole("button", { name: "Verify and continue", exact: true });
+  await code.fill("123");
   await submit.click();
-  await expect(page.getByText("Password must be at least 8 characters")).toBeVisible();
-
-  await password.fill("longenough1");
-  await repeat.fill("different1");
+  await expect(page.getByText("Enter the six-digit code from your email.")).toBeVisible();
+  const mails: { to: string; text: string }[] = await (await request.get("/api/sim/outbox")).json();
+  const actual = [...mails].reverse().find(mail => mail.to === "someone@sim.test")!.text.match(/code is (\d{6})\./)![1];
+  await code.fill(String((Number(actual) + 1) % 1_000_000).padStart(6, "0"));
   await submit.click();
-  await expect(page.getByText("Passwords do not match")).toBeVisible();
+  await expect(page.getByText(/This code is invalid, expired, or already used/)).toBeVisible();
+  await code.fill(actual);
+  await submit.click();
+  await expect(page).toHaveURL("http://localhost:3000/");
 });
 
 test("log in, a wrong password, and log out", async ({ page }) => {

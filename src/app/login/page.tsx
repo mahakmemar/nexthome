@@ -1,7 +1,7 @@
 import { AuthForm } from "@/components/AuthForm";
 import { safeNext } from "@/lib/redirect";
 
-// Log in and sign up are the same screen: it asks for the email, then either the password or a new one.
+// Email verification creates new accounts without a password when mail is configured.
 export default async function LoginPage({
   searchParams,
 }: {

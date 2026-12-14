@@ -19,13 +19,17 @@ export function readOutbox(): (Mail & { sentAt: string })[] {
   }
 }
 
+export function emailDeliveryAvailable() {
+  return isSimulate() || Boolean(process.env.RESEND_API_KEY?.trim() && process.env.EMAIL_FROM?.trim());
+}
+
 export async function sendMail(mail: Mail) {
   return observeOperation("email.send", {}, async span => {
     if (isSimulate()) {
       fs.mkdirSync(path.dirname(OUTBOX), { recursive: true });
       fs.writeFileSync(OUTBOX, JSON.stringify([...readOutbox(), { ...mail, sentAt: new Date().toISOString() }], null, 2));
       span.setAttribute("app.outcome", "simulated");
-      return;
+      return true;
     }
     const key = process.env.RESEND_API_KEY?.trim();
     if (!key) {
@@ -34,14 +38,16 @@ export async function sendMail(mail: Mail) {
       if (process.env.NODE_ENV !== "production") {
         console.log(`\n[email not configured] To: ${mail.to}\nSubject: ${mail.subject}\n\n${mail.text}\n`);
       }
-      return;
+      return false;
     }
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      signal: AbortSignal.timeout(10_000),
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: process.env.EMAIL_FROM, to: mail.to, subject: mail.subject, text: mail.text }),
     });
     span.setAttributes({ "http.response.status_code": res.status, "app.outcome": res.ok ? "success" : "error" });
-    if (!res.ok) console.error("Sending email failed:", res.status, await res.text().catch(() => ""));
+    if (!res.ok) console.error("Sending email failed:", res.status);
+    return res.ok;
   });
 }

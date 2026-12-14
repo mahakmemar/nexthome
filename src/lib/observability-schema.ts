@@ -38,7 +38,7 @@ export function apiRoute(path: string): string | undefined {
   if (/^\/api\/ratings\/[^/]+\/correct$/.test(clean)) return "/api/ratings/[id]/correct";
   if (/^\/api\/ratings\/[^/]+\/dismiss$/.test(clean)) return "/api/ratings/[id]/dismiss";
   if (/^\/api\/auth\/(google|facebook)\/(start|callback)$/.test(clean)) return clean.replace(/\/(google|facebook)\//, "/[provider]/");
-  if (/^\/api\/(ads|uploads|notifications|availability-alerts|health|geocode(?:\/reverse)?|auth\/(?:check-email|login|logout|signup|forgot-password|reset-password|change-password)|jobs\/release-missed|sim\/(?:clock|state|rules|jobs|outbox|scenario|login-as))$/.test(clean)) return clean;
+  if (/^\/api\/(ads|uploads|notifications|availability-alerts|health|geocode(?:\/reverse)?|auth\/(?:check-email|email-code(?:\/verify)?|login|logout|signup|forgot-password|reset-password|change-password)|jobs\/release-missed|sim\/(?:clock|state|rules|jobs|outbox|scenario|login-as))$/.test(clean)) return clean;
 }
 const member = (values: readonly string[], value: unknown) => typeof value === "string" && values.includes(value);
 /** Validate and reconstruct instead of forwarding arbitrary browser attributes. */
