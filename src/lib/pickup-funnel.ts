@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { currentTime } from "@/lib/now";
 
 export type PickupStage = "pickup_clicked" | "sign_in_opened" | "email_left" | "email_submitted" | "oauth_started" | "signed_in" | "booked";
-export type PickupSignInMethod = "password" | "email_code" | "email_signup" | "google" | "facebook";
+export type PickupSignInMethod = "password" | "email_code" | "email_link" | "email_signup" | "google" | "facebook";
 export const PICKUP_IDLE_MS = 30 * 60_000;
 
 function hmac(value: string) {

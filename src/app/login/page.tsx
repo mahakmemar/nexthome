@@ -1,7 +1,7 @@
 import { AuthForm } from "@/components/AuthForm";
 import { safeNext } from "@/lib/redirect";
 
-// Email verification creates new accounts without a password when mail is configured.
+// Returning email users sign in with a one-time verification link.
 export default async function LoginPage({
   searchParams,
 }: {

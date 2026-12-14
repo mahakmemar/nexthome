@@ -1,5 +1,5 @@
 import { publicUserSelect } from "@/lib/user";
-import { PostPickupPasswordPrompt } from "@/components/PostPickupPasswordPrompt";
+import { PickupSignInNote } from "@/components/PickupSignInNote";
 import Link from "next/link";
 import { PickupDay } from "@/components/PickupDay";
 import { notFound } from "next/navigation";
@@ -190,7 +190,7 @@ export default async function AdDetailPage({
             )}
           </div>
         )}
-        {ad.status === "CLAIMED" && viewer && ad.claimedById === viewer.id && viewer.email && !viewer.passwordHash && <PostPickupPasswordPrompt />}
+        {ad.status === "CLAIMED" && viewer && ad.claimedById === viewer.id && viewer.email && !viewer.passwordHash && <PickupSignInNote />}
         {canWait && <AdWaitlist adId={ad.id} signedIn={!!viewer} initialJoined={!!waitlistEntry && !waitlistEntry.availableAt} />}
         {ad.status === "CLAIMED" && viewer && ad.claimedById === viewer.id && (
           // One time per item: the booked time is yours, and every other time is unavailable

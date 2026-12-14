@@ -19,7 +19,7 @@ async function offer(request: APIRequestContext) {
   return { adId: (await created.json()).id as string, slot, publisherEmail: email };
 }
 
-test("new pickup email works without mail configuration, confirms the chosen time, then optionally sets a password", async ({ page, request }) => {
+test("new pickup email works without mail configuration, confirms the chosen time, then explains passwordless return visits", async ({ page, request }) => {
   const { adId } = await offer(request);
   const email = `new-pickup-${randomUUID()}@example.invalid`;
   expect((await (await page.request.post("/api/auth/check-email", { data: { email } })).json()).emailCodeAvailable).toBe(false);
@@ -40,18 +40,16 @@ test("new pickup email works without mail configuration, confirms the chosen tim
   expect((await (await page.request.get(`/api/ads/${adId}`)).json()).status).toBe("ACTIVE");
   await page.getByRole("button", { name: "PICK UP", exact: true }).click();
   await expect(page.getByText(/You have booked .*14:00–15:00 to pick up this item\./)).toBeVisible();
-  const prompt = page.getByRole("region", { name: "Set a password for next time?", exact: true });
-  await expect(prompt).toBeVisible();
-  await prompt.getByRole("button", { name: "Set a password", exact: true }).click();
-  await prompt.getByLabel("New password", { exact: true }).fill("my-new-pickup-password");
-  await prompt.getByLabel("Repeat new password", { exact: true }).fill("my-new-pickup-password");
-  await prompt.getByRole("button", { name: "Set password", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Your password is saved. Your pickup stays confirmed." })).toBeVisible();
+  await expect(page.getByRole("region", { name: "No password needed", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Set a password", exact: true })).toHaveCount(0);
   expect((await (await page.request.get(`/api/ads/${adId}`)).json()).status).toBe("CLAIMED");
   await page.request.post("/api/auth/logout");
-  expect((await page.request.post("/api/auth/login", { data: { email, password: "my-new-pickup-password" } })).status()).toBe(200);
-  await page.reload();
-  await expect(page.getByText(/You have booked .*14:00–15:00 to pick up this item\./)).toBeVisible();
+  await page.goto(`/login?next=${encodeURIComponent(`/ads/${adId}`)}`);
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "We can't send sign-in emails right now" })).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
+
 });
 
 test("email-only pickup signup cannot sign into an existing account or grant administrator access", async ({ page, request, baseURL }) => {

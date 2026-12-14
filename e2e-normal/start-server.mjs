@@ -9,6 +9,7 @@ if (busy) {
 }
 const env = {
   ...process.env,
+  APP_URL: "http://localhost:3000",
   DATABASE_URL: "file:./e2e-normal.db",
   CRON_SECRET: "e2e-cron-secret",
   SIMULATE: "",

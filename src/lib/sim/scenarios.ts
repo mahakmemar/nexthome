@@ -102,6 +102,7 @@ function adData(posterId: string, over: AdOverrides = {}) {
 
 async function wipe() {
   await db.emailSignIn.deleteMany();
+  await db.emailSignInLink.deleteMany();
   await db.message.deleteMany();
   await db.rating.deleteMany();
   await db.ad.deleteMany();

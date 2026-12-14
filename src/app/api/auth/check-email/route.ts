@@ -5,9 +5,8 @@ import { forgotPasswordSchema } from "@/lib/validation";
 import { clientKey, tooMany } from "@/lib/rate-limit";
 import { emailDeliveryAvailable } from "@/lib/mailer";
 
-// Log in and sign up are one screen: after the email, the app asks for a password (account
-// exists) or offers to create the account (it doesn't). That means this answer does say whether an
-// email is registered, so it is rate limited.
+// New pickup visitors can create an account immediately; existing emails must verify a link.
+// This response reveals whether an email is registered, so it is rate limited.
 async function handlePOST(req: NextRequest) {
   if (tooMany(`check-email:${clientKey(req)}`, 30, 60_000)) {
     return NextResponse.json({ error: "Too many tries. Wait a minute and try again." }, { status: 429 });

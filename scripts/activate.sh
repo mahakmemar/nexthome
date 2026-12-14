@@ -12,7 +12,10 @@ ln -sfn "$deploy_dir/.env.production" "$release/.env.production"
 export DEPLOY_REVISION="$revision"
 cd "$release"
 docker compose -p nexthome config --quiet
-docker compose -p nexthome build app
+# A revision's image can also be prepared before activation. Reuse it on retries.
+if ! docker image inspect "nexthome:$revision" >/dev/null 2>&1; then
+  docker compose -p nexthome build app
+fi
 previous="$(readlink "$deploy_dir/current" || true)"
 # Back up the persistent database before applying this release's migrations.
 if [[ -n "$previous" ]]; then

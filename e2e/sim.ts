@@ -74,7 +74,7 @@ export async function postAd(page: Page, ad: { title: string; timeSlots: string[
   return (await res.json()).id as string;
 }
 
-// New pickup accounts continue immediately; other new accounts verify an emailed code.
+// New pickup accounts continue immediately; other new accounts verify an emailed link.
 
 /** Types the email on the log in / sign up screen and presses Continue. */
 export async function continueWithEmail(page: Page, email: string) {
@@ -93,19 +93,26 @@ export async function signUp(page: Page, email: string) {
     return;
   }
   await expect(page.getByRole("heading", { name: "Check your email", exact: true })).toBeVisible();
-  const mails: { to: string; subject: string; text: string }[] = await (await page.request.get("/api/sim/outbox")).json();
-  const mail = [...mails].reverse().find(mail => mail.to === email.toLowerCase() && mail.subject === "Your SwapCommunity sign-in code");
-  const code = mail?.text.match(/code is (\d{6})\./)?.[1];
-  expect(code).toBeTruthy();
-  await page.getByLabel("Verification code", { exact: true }).fill(code!);
-  await page.getByRole("button", { name: "Verify and continue", exact: true }).click();
+  await page.goto(await latestSignInLink(page.request, email));
+  await page.waitForURL(url => url.pathname !== "/email-sign-in");
 }
 
-/** Logs in to an existing account from the log in / sign up screen. */
-export async function logIn(page: Page, email: string, password: string) {
+export async function latestSignInLink(request: APIRequestContext, email: string) {
+  const mails: { to: string; subject: string; text: string }[] = await (await request.get("/api/sim/outbox")).json();
+  const mail = [...mails].reverse().find(mail => mail.to === email.toLowerCase() && mail.subject === "Your SwapCommunity sign-in link");
+  const link = mail?.text.match(/https?:\/\/[^\s]+\/email-sign-in#token=[a-zA-Z0-9_-]+/)?.[0];
+  expect(link).toBeTruthy();
+  return link!;
+}
+
+/** Existing fixture passwords remain for API tests; the email UI always uses a link. */
+export async function logIn(page: Page, email: string, password?: string) {
+  void password;
   await continueWithEmail(page, email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Check your email", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
+  await page.goto(await latestSignInLink(page.request, email));
+  await page.waitForURL(url => url.pathname !== "/email-sign-in");
 }
 
 /** Open the offered day before interacting with a pickup time. */

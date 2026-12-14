@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { choosePickupTime, loadScenario, pageAs, setClock, SIM_PASSWORD, continueWithEmail } from "./sim";
+import { choosePickupTime, loadScenario, pageAs, setClock, logIn } from "./sim";
 
 const origin = { origin: "http://localhost:3000" };
 async function join(page: Page, id: string) {
@@ -15,9 +15,7 @@ test("a guest is prompted to sign in before joining the waitlist @desktop", asyn
   const prompt = page.getByRole("alert").filter({ hasText: "Log in or sign up to receive availability alerts" });
   await expect(prompt).toBeVisible();
   await prompt.getByRole("link", { name: "Log in or sign up", exact: true }).click();
-  await continueWithEmail(page, "buyer2@sim.test");
-  await page.getByLabel("Password", { exact: true }).fill(SIM_PASSWORD);
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await logIn(page, "buyer2@sim.test");
   await expect(page).toHaveURL(new RegExp(`/ads/${ads.dated}$`));
   await page.getByRole("button", { name: "Notify me if available", exact: true }).click();
   await expect(page.getByRole("button", { name: "Stop availability alerts", exact: true })).toBeVisible();

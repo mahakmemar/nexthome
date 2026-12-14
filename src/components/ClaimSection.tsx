@@ -80,8 +80,8 @@ export function ClaimSection({
           <p className="mb-3 text-sm text-neutral-500">Choose one to pick this up.</p>
 
           <div role="radiogroup" aria-labelledby="slots-heading" className="space-y-3">
-            {days.map((day) => (
-              <PickupDay key={day.key} title={day.title} initiallyOpen={day.items.some(item => item.slot === initialSlot) || timeSlots.length === 1}>
+            {days.map((day, index) => (
+              <PickupDay key={day.key} title={day.title} initiallyOpen={index === 0 || day.items.some(item => item.slot === initialSlot)}>
                 <div className="grid grid-cols-2 gap-2">
                   {day.items.map((item) => (
                     <SlotOption

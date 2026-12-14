@@ -12,8 +12,8 @@ test("a buyer picks a time and books; the poster sees who is coming @desktop", a
   await expect(buyer.getByText("Select a time slot to enable PICK UP.")).toBeVisible();
   const day = buyer.locator("details[data-pickup-day]").first();
   await expect(day.locator("summary")).toHaveText("Today");
-  await expect(buyer.locator("details[data-pickup-day][open]")).toHaveCount(0);
-  await expect(buyer.getByRole("radio", { name: "14:00–15:00", includeHidden: true })).toBeHidden();
+  await expect(buyer.locator("details[data-pickup-day][open]")).toHaveCount(1);
+  await expect(buyer.getByRole("radio", { name: "14:00–15:00", exact: true })).toBeVisible();
   await choosePickupTime(buyer, "14:00–15:00");
   await expect(day).toHaveAttribute("open", "");
   await buyer.getByRole("button", { name: "PICK UP" }).click();

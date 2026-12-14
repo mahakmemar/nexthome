@@ -10,7 +10,7 @@ async function latestCode(request: APIRequestContext, email: string) {
 
 test.beforeEach(async ({ request }) => { await loadScenario(request, "booked-ads"); });
 
-test("a new pickup visitor signs up with email, confirms the selected time, and can defer a password @desktop", async ({ page, request }) => {
+test("a new pickup visitor signs up with email, confirms the selected time, and needs no password @desktop", async ({ page, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
   await page.goto(`/ads/${ads.open}`);
   await choosePickupTime(page, "14:00–15:00");
@@ -25,13 +25,10 @@ test("a new pickup visitor signs up with email, confirms the selected time, and 
   await expect(page.getByRole("radio", { name: "14:00–15:00", exact: true })).toBeChecked();
   await page.getByRole("button", { name: "PICK UP", exact: true }).click();
   await expect(page.getByText("You have booked Today 14:00–15:00 to pick up this item.", { exact: true })).toBeVisible();
-  const passwordPrompt = page.getByRole("region", { name: "Set a password for next time?", exact: true });
-  await expect(passwordPrompt).toBeVisible();
-  await passwordPrompt.getByRole("button", { name: "Not now", exact: true }).click();
-  await expect(passwordPrompt).toHaveCount(0);
-  await expect(page.getByText("You have booked Today 14:00–15:00 to pick up this item.", { exact: true })).toBeVisible();
-  await page.goto("/account");
-  await expect(page.getByRole("link", { name: "Set a password", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "No password needed", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Set a password", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Next time, enter your email and we'll send you a verification link to sign in.", { exact: true })).toBeVisible();
+
 });
 
 test("a code requires its requesting browser, works once and preserves the same returning account", async ({ browser, request }) => {

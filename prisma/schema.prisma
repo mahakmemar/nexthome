@@ -116,6 +116,20 @@ model EmailSignIn {
   @@index([expiresAt])
 }
 
+// One-time email links. Tokens and requesting-browser secrets are stored only as hashes.
+model EmailSignInLink {
+  email       String   @id
+  tokenHash   String   @unique
+  browserHash String
+  next        String
+  pickupToken String?
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+  usedAt      DateTime?
+
+  @@index([expiresAt])
+}
+
 // A Google or Facebook identity linked to a user. The provider's own account id
 // (not the email) is what identifies the person on later sign-ins.
 model OAuthAccount {
