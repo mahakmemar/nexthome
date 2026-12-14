@@ -21,7 +21,7 @@ import { APP_TIME_ZONE, bookedSentence, bookingPhase, bookingStatusSentence, can
 import { OnTheWayButton } from "@/components/OnTheWayButton";
 import { getSessionUser } from "@/lib/session";
 import { countActiveBookings } from "@/lib/bookings";
-import { SIZES, categoryLabel } from "@/lib/types";
+import { SIZES } from "@/lib/types";
 import { timeAgo } from "@/lib/time";
 import { adPriceLabel } from "@/lib/money";
 import { AdViewTracker } from "@/components/AdViewTracker";
@@ -117,34 +117,9 @@ export default async function AdDetailPage({
           <span className="text-sm text-neutral-500">{timeAgo(ad.createdAt)}</span>
         </div>
 
-        {isPoster && !ad.isPaused && <FacebookShare title={ad.title} adUrl={new URL(`/ads/${ad.id}`, process.env.APP_URL || "http://localhost:3000").href} />}
-
         {ad.price < 0 && <p className="mt-2 text-sm text-neutral-600">The seller pays this amount to the person who picks up the item.</p>}
 
         <p className="mt-4 whitespace-pre-line text-neutral-700">{ad.description}</p>
-        {isPoster && <SellerAdActions ad={ad} />}
-
-        <p className="mt-4 text-sm font-medium text-neutral-500">
-          {categoryLabel(ad.category)}
-          {ad.subCategory ? ` · ${ad.subCategory}` : ""}
-        </p>
-
-        <div className="mt-4 grid grid-cols-4 gap-2">
-          {SIZES.map((size) => (
-            <div
-              key={size.key}
-              className={`rounded-[var(--radius-btn)] border p-3 text-center text-sm font-semibold ${
-                size.key === ad.size
-                  ? "border-brand-navy bg-brand-navy text-white"
-                  : "border-brand-border text-neutral-600"
-              }`}
-            >
-              {size.label}
-            </div>
-          ))}
-        </div>
-
-        <PickupLocation ad={adForViewer(ad, viewer?.id ?? null)} isPoster={isPoster} />
 
         {ad.status === "ACTIVE" && isPoster && (
           <SellerTimesSection adId={ad.id} timeSlots={upcoming} contentVersion={ad.contentVersion} />
@@ -293,6 +268,24 @@ export default async function AdDetailPage({
             )}
           </div>
         )}
+        {isPoster && <SellerAdActions ad={ad} />}
+        {isPoster && !ad.isPaused && <FacebookShare title={ad.title} adUrl={new URL(`/ads/${ad.id}`, process.env.APP_URL || "http://localhost:3000").href} />}
+
+        <div role="group" aria-label="Item size" className="mt-4 grid grid-cols-4 gap-2">
+          {SIZES.map((size) => (
+            <div
+              key={size.key}
+              className={`rounded-[var(--radius-btn)] border p-3 text-center text-sm font-semibold ${
+                size.key === ad.size
+                  ? "border-brand-navy bg-brand-navy text-white"
+                  : "border-brand-border text-neutral-600"
+              }`}
+            >
+              {size.label}
+            </div>
+          ))}
+        </div>
+        <PickupLocation ad={adForViewer(ad, viewer?.id ?? null)} isPoster={isPoster} />
       </div>
     </div>
   );

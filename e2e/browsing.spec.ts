@@ -65,7 +65,7 @@ test("the Ads page shows available and booked items with an explanation @desktop
   await expect(page.getByText("Free", { exact: true })).toBeVisible();
   await expect(page.getByText("800 Robson St, Vancouver, BC")).toHaveCount(0);
   await expect(page.getByText("The exact address and access instructions are shared after you book a pick-up time.")).toBeVisible();
-  await expect(page.getByText("GIVE AWAY · FURNITURE", { exact: false }).or(page.getByText(/Give away · Furniture/i))).toBeVisible();
+  await expect(page.getByText(/Give away · Furniture/i)).toHaveCount(0);
   await expect(page.getByRole("img").first()).toBeVisible();
 });
 
