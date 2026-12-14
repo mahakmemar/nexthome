@@ -73,6 +73,7 @@ export function ClaimSection({
       )}
       {hasSlots && (
         <section className="mt-6" aria-labelledby="slots-heading">
+          {signedIn && initialSlot && timeSlots.includes(initialSlot) && <p role="status" className="mb-3 rounded-[var(--radius-btn)] bg-brand-tint p-3 text-sm font-semibold">Review your selected pickup time, then tap Pick up to confirm.</p>}
           <h2 id="slots-heading" className="text-base font-bold text-neutral-900">
             Pick a time slot
           </h2>

@@ -37,6 +37,8 @@ export const targets = [
   "PriceStep.mode.3",
   "SellerTimesSection.edit.1",
   "PickupDay.toggle.1",
+  "PostPickupPasswordPrompt.set.1",
+  "PostPickupPasswordPrompt.dismiss.2",
   "SellerTimesSection.save.2",
   "SellerTimesSection.cancel.3",
   "AdCard.navigate.1",

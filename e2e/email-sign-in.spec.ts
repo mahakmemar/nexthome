@@ -10,16 +10,25 @@ async function latestCode(request: APIRequestContext, email: string) {
 
 test.beforeEach(async ({ request }) => { await loadScenario(request, "booked-ads"); });
 
-test("a new visitor verifies email, creates no password and returns to book the selected time @desktop", async ({ page, request }) => {
+test("a new pickup visitor signs up with email, confirms the selected time, and can defer a password @desktop", async ({ page, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
   await page.goto(`/ads/${ads.open}`);
   await choosePickupTime(page, "14:00–15:00");
   await page.getByRole("button", { name: "PICK UP", exact: true }).click();
   await page.getByRole("link", { name: "Log in or sign up", exact: true }).click();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
+  const before = (await (await request.get("/api/sim/outbox")).json()).filter((mail: { to: string }) => mail.to === "passwordless.buyer@sim.test").length;
   await signUp(page, "passwordless.buyer@sim.test");
+  await expect(page.getByLabel("Verification code", { exact: true })).toHaveCount(0);
+  expect((await (await request.get("/api/sim/outbox")).json()).filter((mail: { to: string }) => mail.to === "passwordless.buyer@sim.test")).toHaveLength(before);
   await expect(page).toHaveURL(new RegExp(`/ads/${ads.open}`));
   await expect(page.getByRole("radio", { name: "14:00–15:00", exact: true })).toBeChecked();
   await page.getByRole("button", { name: "PICK UP", exact: true }).click();
+  await expect(page.getByText("You have booked Today 14:00–15:00 to pick up this item.", { exact: true })).toBeVisible();
+  const passwordPrompt = page.getByRole("region", { name: "Set a password for next time?", exact: true });
+  await expect(passwordPrompt).toBeVisible();
+  await passwordPrompt.getByRole("button", { name: "Not now", exact: true }).click();
+  await expect(passwordPrompt).toHaveCount(0);
   await expect(page.getByText("You have booked Today 14:00–15:00 to pick up this item.", { exact: true })).toBeVisible();
   await page.goto("/account");
   await expect(page.getByRole("link", { name: "Set a password", exact: true })).toBeVisible();

@@ -74,7 +74,7 @@ export async function postAd(page: Page, ad: { title: string; timeSlots: string[
   return (await res.json()).id as string;
 }
 
-// New accounts verify an emailed code. Existing password accounts keep their login flow.
+// New pickup accounts continue immediately; other new accounts verify an emailed code.
 
 /** Types the email on the log in / sign up screen and presses Continue. */
 export async function continueWithEmail(page: Page, email: string) {
@@ -84,7 +84,14 @@ export async function continueWithEmail(page: Page, email: string) {
 
 /** Creates a new account from the log in / sign up screen. */
 export async function signUp(page: Page, email: string) {
+  await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
+  const next = new URL(page.url()).searchParams.get("next");
+  const pickup = next && /^\/ads\/[^/?]+\?/.test(next) && new URL(next, BASE_URL).searchParams.has("slot");
   await continueWithEmail(page, email);
+  if (pickup) {
+    await page.waitForURL(url => url.pathname === new URL(next, BASE_URL).pathname);
+    return;
+  }
   await expect(page.getByRole("heading", { name: "Check your email", exact: true })).toBeVisible();
   const mails: { to: string; subject: string; text: string }[] = await (await page.request.get("/api/sim/outbox")).json();
   const mail = [...mails].reverse().find(mail => mail.to === email.toLowerCase() && mail.subject === "Your SwapCommunity sign-in code");

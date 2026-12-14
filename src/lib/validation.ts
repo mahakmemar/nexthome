@@ -31,6 +31,12 @@ export const forgotPasswordSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address"),
 });
 
+export const pickupSignupSchema = forgotPasswordSchema.extend({
+  email: forgotPasswordSchema.shape.email.max(254),
+  adId: z.string().regex(/^[a-zA-Z0-9_-]{1,128}$/),
+  slot: z.string().min(1).max(64),
+});
+
 const newPassword = z.string().min(8, "Password must be at least 8 characters");
 
 export const resetPasswordSchema = z

@@ -4,7 +4,7 @@ import { useState, FormEvent } from "react";
 import { PasswordField } from "@/components/PasswordField";
 import { changePasswordSchema } from "@/lib/validation";
 
-export function ChangePasswordForm({ hasPassword }: { hasPassword: boolean }) {
+export function ChangePasswordForm({ hasPassword, onSaved }: { hasPassword: boolean; onSaved?: () => void }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
@@ -41,6 +41,9 @@ export function ChangePasswordForm({ hasPassword }: { hasPassword: boolean }) {
       setPassword("");
       setRepeatPassword("");
       setDone(true);
+      onSaved?.();
+    } catch {
+      setError("We couldn't save your password. Check your connection and try again.");
     } finally {
       setSubmitting(false);
     }

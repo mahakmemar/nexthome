@@ -8,10 +8,11 @@ import { AuthShell } from "@/components/AuthShell";
 import { OAuthButtons } from "@/components/OAuthButtons";
 import { PasswordField } from "@/components/PasswordField";
 import { authErrorMessage } from "@/lib/auth-errors";
+import { pickupSignupContext } from "@/lib/pickup-signup-context";
 import { forgotPasswordSchema, loginSchema, signupSchema } from "@/lib/validation";
 
-// New visitors verify their email without choosing a password. Existing password
-// accounts can still log in as usual; legacy signup remains available if mail is unconfigured.
+// New pickup visitors create an account with email, then confirm their selected time.
+// Other destinations keep email-code signup or the existing password fallback.
 type Step = "email" | "login" | "signup" | "no-password" | "verify-email";
 
 const field =
@@ -77,6 +78,20 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
       }
       continuedEmail.current = true;
       setEmail(parsed.data.email);
+      const pickup = pickupSignupContext(next);
+      if (!body.exists && pickup) {
+        const created = await fetch("/api/auth/signup-pickup", {
+          method: "POST", headers: { "Content-Type": "application/json", ...await pickupAuthHeaders(next) },
+          body: JSON.stringify({ email: parsed.data.email, ...pickup }),
+        });
+        if (!created.ok) {
+          const failure = await created.json().catch(() => ({}));
+          setErrors({ email: failure.error ?? "We couldn't create your account. Please try again." });
+          return;
+        }
+        done();
+        return;
+      }
       if (body.emailCodeAvailable && (!body.exists || !body.hasPassword)) {
         const sent = await requestCode(parsed.data.email);
         if (sent) setStep("verify-email");

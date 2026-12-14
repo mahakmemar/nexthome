@@ -15,7 +15,7 @@ async function openPickup(page: Page, id: string) {
   await expect.poll(() => page.getByRole("link", { name: "Continue with Google" }).getAttribute("href")).toContain("pickupJourney=");
 }
 
-test("pickup journeys show exits, social selection and verified email bookings without collecting typed email @desktop", async ({ browser, request }) => {
+test("pickup journeys show exits, social selection and email signup bookings without collecting typed email @desktop", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "admin-dashboard");
   const guest = await newPage(browser);
   await openPickup(guest, ads.open);
@@ -57,7 +57,7 @@ test("pickup journeys show exits, social selection and verified email bookings w
   const journeys = admin.getByRole("table", { name: "Individual pickup journeys" });
   const row = journeys.getByRole("row").filter({ hasText: "funnel-verified@example.test" });
   await expect(row.getByText("Booked a pickup", { exact: true })).toBeVisible();
-  await expect(row.getByText("Via email code", { exact: true })).toBeVisible();
+  await expect(row.getByText("Via email signup", { exact: true })).toBeVisible();
   await expect(journeys.locator("tbody tr")).toHaveCount(3);
   expect((await buyer.goto("/admin"))?.status()).toBe(404);
   expect(await buyer.content()).not.toContain("funnel-verified@example.test");

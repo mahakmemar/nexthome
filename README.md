@@ -32,12 +32,26 @@ private `theswapcommunity-sqlite-backups` Google Cloud Storage bucket. See
 
 ### Passwordless email sign-up
 
-When `RESEND_API_KEY` and a verified `EMAIL_FROM` sender are configured, a new
-visitor enters their email and a six-digit emailed code. Verification creates an
-account without a password and returns to the same ad with the chosen pickup
-time preserved. Returning passwordless accounts use another code. Existing
-password and social sign-in remain available; setting a password is optional.
-Without email delivery configuration, the existing signup flow remains available.
+A new visitor choosing a pickup time can enter a new email and continue directly:
+`POST /api/auth/signup-pickup` creates a passwordless account and session without
+requiring email delivery. The chosen ad and time are preserved. Signup does not
+book anything: the visitor reviews the selected time and taps Pick up to confirm.
+Only after a successful booking do we offer optional password setup, with a
+Not now choice. Setting the password keeps the booking confirmed.
+
+Email alone never signs into or changes an existing account. The signup endpoint
+only inserts a new unique email, including under concurrent requests; existing
+password, passwordless, social and administrator accounts still require their
+normal authentication. It validates the offered time and same-origin request,
+rate limits attempts, and ignores client-supplied roles and account IDs. A new
+pickup account's email has not been verified; signup is not proof of mailbox
+ownership. No mail is sent during this signup or the inline password setup.
+
+Outside pickup signup, email-code signup remains available when `RESEND_API_KEY`
+and a verified `EMAIL_FROM` sender are configured, with the existing password
+signup fallback otherwise. Returning passwordless users can use an emailed code
+when delivery is configured, or a password they set after booking. Existing
+password and social sign-in remain available.
 
 Apply the `20261213000000_email_sign_in` migration before starting the new app.
 Production deploys apply it automatically; it adds a challenge table and preserves
