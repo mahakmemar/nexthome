@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PickupDay } from "@/components/PickupDay";
 import { sellerCalendar, type SellerCalendarAd } from "@/lib/seller-calendar";
 import { currentTime } from "@/lib/now";
 import { dayLabel, hoursLabel, slotLabel } from "@/lib/slots";
@@ -12,9 +13,8 @@ export function SellerPickupCalendar({ ads }: { ads: SellerCalendarAd[] }) {
     <h2 id="seller-calendar-title" className="text-xl font-bold text-neutral-900">Seller pickup calendar</h2>
     <p className="mt-2 text-sm text-neutral-600">Bookings and available pickup times for items you posted, earliest first. All times are in Vancouver time.</p>
     {days.length === 0 && <p className="mt-4 text-sm text-neutral-600">You have no upcoming bookings or available pickup times.</p>}
-    <div className="mt-4 space-y-5">
-      {days.map(day => <div key={day.date}>
-        <h3 className="mb-2 font-bold text-brand-navy"><time dateTime={day.date}>{dayLabel(day.date, now)}</time></h3>
+    <div className="mt-4 space-y-3">
+      {days.map(day => <PickupDay key={day.date} title={<h3 className="font-bold text-brand-navy"><time dateTime={day.date}>{dayLabel(day.date, now)}</time></h3>}>
         <ul className="space-y-2">
           {day.entries.map(({ ad, slot, booked }) => <li key={`${ad.id}:${slot}`} className="rounded-[var(--radius-btn)] border border-brand-border bg-background p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -30,7 +30,7 @@ export function SellerPickupCalendar({ ads }: { ads: SellerCalendarAd[] }) {
             {booked && <p className="mt-2 text-xs text-neutral-600">The agreed details stay fixed while this booking is active.</p>}
           </li>)}
         </ul>
-      </div>)}
+      </PickupDay>)}
       {needsConfirmation.length > 0 && <div>
         <h3 className="mb-2 font-bold text-brand-navy">Bookings to review</h3>
         <ul className="space-y-2">{needsConfirmation.map(ad => <li key={ad.id} className="rounded-[var(--radius-btn)] border border-brand-border bg-background p-3">

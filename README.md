@@ -217,7 +217,8 @@ completed booking, messages, ratings and analytics are not moved or reset. Each
 form uses a new UUID as the new ad ID so duplicate submissions/retries produce one
 listing. No production records are altered by test scenarios.
 
-Pickup days on ad details are folded into date headings with an arrow. Sellers
+Pickup days on ad details and the Account seller calendar are folded into date
+headings with an arrow. Sellers
 and visitors can expand each day independently. Returning from sign-in opens
 the day containing the selected time; an already booked time stays visible.
 

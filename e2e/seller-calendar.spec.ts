@@ -2,6 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { loadScenario, newPage, pageAs, postAd, setClock } from "./sim";
 
 function calendar(page: Page) { return page.getByRole("region", { name: "Seller pickup calendar", exact: true }); }
+async function openCalendarDays(page: Page) {
+  await calendar(page).waitFor();
+  for (const day of await calendar(page).locator("details[data-pickup-day]").all()) {
+    if (await day.getAttribute("open") === null) await day.locator("summary").click();
+  }
+}
 
 test("seller calendar groups bookings and offered times and opens the editor with existing times @desktop", async ({ browser, request }, info) => {
   const { ads } = await loadScenario(request, "booked-ads");
@@ -11,12 +17,20 @@ test("seller calendar groups bookings and offered times and opens the editor wit
   const schedule = calendar(seller);
   await expect(schedule).toContainText("Vancouver time");
   await expect(schedule.getByRole("heading", { level: 3 })).toHaveText(["Today", "Tomorrow", "Mon 7 Dec"]);
-  const booked = schedule.getByRole("listitem").filter({ hasText: "Free bookshelf (dated slot)" });
+  await expect(schedule.locator("details[data-pickup-day][open]")).toHaveCount(0);
+  const today = schedule.locator("details[data-pickup-day]").first();
+  await expect(today.locator("ul")).toBeHidden();
+  await today.locator("summary").press("Enter");
+  await expect(today.locator("ul")).toBeVisible();
+  await today.locator("summary").press("Enter");
+  await expect(today.locator("ul")).toBeHidden();
+  await openCalendarDays(seller);
+  const booked = schedule.getByRole("listitem", { includeHidden: true }).filter({ hasText: "Free bookshelf (dated slot)" });
   await expect(booked).toHaveCount(1);
   await expect(booked).toContainText("10:00–11:00");
   await expect(booked).toContainText("Booked by Bea Buyer");
   await expect(booked.getByRole("link", { name: /^Edit ad/ })).toHaveCount(0);
-  const open = schedule.getByRole("listitem").filter({ hasText: "Free desk (open to book)" });
+  const open = schedule.getByRole("listitem", { includeHidden: true }).filter({ hasText: "Free desk (open to book)" });
   await expect(open).toHaveCount(3);
   await expect(open.nth(0)).toContainText("12:00–13:00");
   await expect(open.nth(1)).toContainText("14:00–15:00");
@@ -28,6 +42,7 @@ test("seller calendar groups bookings and offered times and opens the editor wit
   await seller.getByRole("button", { name: "15:00–16:00", exact: true }).click();
   await seller.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(seller).toHaveURL(/\/account#pickup-calendar$/);
+  await openCalendarDays(seller);
   await expect(open).toHaveCount(3);
   await expect(open.filter({ hasText: "12:00–13:00" })).toHaveCount(0);
   await expect(open.filter({ hasText: "15:00–16:00" })).toHaveCount(1);
@@ -35,6 +50,7 @@ test("seller calendar groups bookings and offered times and opens the editor wit
   await seller.getByLabel("Title", { exact: true }).fill("Unsaved calendar change");
   await seller.getByRole("link", { name: "Cancel", exact: true }).click();
   await expect(seller).toHaveURL(/\/account#pickup-calendar$/);
+  await openCalendarDays(seller);
   await expect(calendar(seller)).not.toContainText("Unsaved calendar change");
   await booked.getByRole("link", { name: /^View booking/ }).click();
   await expect(seller).toHaveURL(new RegExp(`/ads/${ads.dated}$`));
@@ -66,12 +82,14 @@ test("booking, cancellation and completion update the seller calendar", async ({
   const book = () => buyer.request.post(`/api/ads/${ads.open}/pick-up`, { data: { slot: "2026-12-05@14-15", expectedVersion: 0 } });
   expect((await book()).status()).toBe(200);
   await seller.goto("/account");
-  const item = calendar(seller).getByRole("listitem").filter({ hasText: "Free desk (open to book)" });
+  await openCalendarDays(seller);
+  const item = calendar(seller).getByRole("listitem", { includeHidden: true }).filter({ hasText: "Free desk (open to book)" });
   await expect(item).toHaveCount(1);
   await expect(item).toContainText("Booked by Bea Buyer");
   await expect(item.getByRole("link", { name: /^Edit ad/ })).toHaveCount(0);
   expect((await buyer.request.post(`/api/ads/${ads.open}/cancel`)).status()).toBe(200);
   await seller.reload();
+  await openCalendarDays(seller);
   await expect(item).toHaveCount(3);
   await expect(item.first().getByRole("link", { name: /^Edit ad/ })).toBeVisible();
   expect((await book()).status()).toBe(200);
@@ -90,7 +108,8 @@ test("expired times and paused ads do not appear as upcoming, and missing times 
   await setClock(request, "2026-12-05T11:00");
   await seller.goto("/account");
   const schedule = calendar(seller);
-  const future = schedule.getByRole("listitem").filter({ hasText: "Partially expired calendar item" });
+  await openCalendarDays(seller);
+  const future = schedule.getByRole("listitem", { includeHidden: true }).filter({ hasText: "Partially expired calendar item" });
   await expect(future).toHaveCount(1);
   await expect(future).toContainText("14:00–15:00");
   await expect(schedule).not.toContainText("Paused calendar item");
