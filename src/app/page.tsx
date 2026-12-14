@@ -60,6 +60,20 @@ export default async function HomePage({
     });
     shown = newest.map((ad) => ({ ad, km: null }));
   }
+  const completedBox = area ? boundingBox(area.latitude, area.longitude, NEARBY_KM) : null;
+  const completedCandidates = await db.ad.findMany({
+    where: { status: "COMPLETED", isPaused: false, ...(completedBox ? {
+      latitude: { gte: completedBox.minLat - PICKUP_AREA_GRID / 2, lte: completedBox.maxLat + PICKUP_AREA_GRID / 2 },
+      longitude: { gte: completedBox.minLon - PICKUP_AREA_GRID / 2, lte: completedBox.maxLon + PICKUP_AREA_GRID / 2 },
+    } : {}) },
+    orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+    ...(!area ? { take: 30 } : {}),
+  });
+  const completed = completedCandidates.filter(ad => {
+    if (!area) return true;
+    const point = approximatePickupPoint(ad);
+    return point && haversineDistanceKm(area.latitude, area.longitude, point.latitude, point.longitude) <= NEARBY_KM;
+  }).slice(0, 30);
   const sectionTitle = area ? `Ads near ${area.place}` : "Ads in your area";
 
   // The logged-in person's name, and the ads they have booked to pick up.
@@ -213,6 +227,15 @@ export default async function HomePage({
           </HorizontalScroller>
         </section>
       )}
+
+      <section aria-labelledby="picked-up-heading" className="px-4 py-5 desktop:px-8">
+        <h2 id="picked-up-heading" className="text-xl font-bold text-neutral-900">Already picked up</h2>
+        <p className="mb-3 mt-1 text-sm text-neutral-500">These items have found a new home and are no longer available for pickup.</p>
+        <HorizontalScroller label="Completed pickup ads">
+          {completed.map(ad => <AdCard key={ad.id} ad={adForViewer(ad, null)} className="w-44 snap-start desktop:w-full" note="Already picked up" />)}
+          {completed.length === 0 && <p className="text-sm text-neutral-500">{area ? `No completed pickups near ${area.place} yet.` : "No completed pickups yet."}</p>}
+        </HorizontalScroller>
+      </section>
 
       {SHOW_REFERRAL_SECTION && (
         <section className="mx-4 rounded-[var(--radius-card)] bg-neutral-50 px-5 py-8 text-center">

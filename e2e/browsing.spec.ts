@@ -69,7 +69,7 @@ test("the Ads page shows available and booked items with an explanation @desktop
   await expect(page.getByRole("img").first()).toBeVisible();
 });
 
-test("Home and Ads release overdue bookings and omit completed items", async ({ page, browser, request }) => {
+test("Home separates picked-up ads while Home and Ads release overdue bookings", async ({ page, browser, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
   const seller = await pageAs(browser, "poster");
   expect((await seller.request.post(`/api/ads/${ads.monday}/complete`)).status()).toBe(200);
@@ -80,9 +80,20 @@ test("Home and Ads release overdue bookings and omit completed items", async ({ 
     await expect(released).toBeVisible();
     await expect(released.getByTestId("booking-badge")).toHaveCount(0);
     await expect(released.getByText("Booked · awaiting pick-up", { exact: true })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /Free chair \(Ben, Monday 10:00\)/ })).toHaveCount(0);
+    if (path === "/") {
+      const pickedUp = page.getByRole("region", { name: "Already picked up", exact: true }).getByRole("link", { name: /Free chair \(Ben, Monday 10:00\)/ });
+      await expect(pickedUp).toBeVisible();
+      await expect(pickedUp.getByTestId("picked-up-badge")).toHaveText("Picked up");
+      await expect(page.getByRole("region", { name: "Ads in your area", exact: true }).getByRole("link", { name: /Free chair \(Ben, Monday 10:00\)/ })).toHaveCount(0);
+    } else {
+      await expect(page.getByRole("link", { name: /Free chair \(Ben, Monday 10:00\)/ })).toHaveCount(0);
+    }
   }
   expect((await (await request.get(`/api/ads/${ads.dated}`)).json()).status).toBe("ACTIVE");
+  await page.goto("/?lat=48.4284&lon=-123.3656&place=Victoria");
+  const pickedUpSection = page.getByRole("region", { name: "Already picked up", exact: true });
+  await expect(pickedUpSection.getByRole("link")).toHaveCount(0);
+  await expect(pickedUpSection).toContainText("No completed pickups near Victoria yet.");
 });
 
 test("the empty Ads page has no booked-ad notice", async ({ page, request }) => {

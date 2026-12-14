@@ -94,6 +94,8 @@ export async function AdCard({
         )}
       </div>
 
+      {ad.status === "COMPLETED" && <span data-testid="picked-up-badge" className="absolute left-2 top-2 rounded-md bg-brand-navy px-2 py-1 text-xs font-semibold text-white">Picked up</span>}
+
       {/* The label under the photo, like the tag tied to a chair on the curb. */}
       <div className="relative px-3 pb-3 pt-3.5">
         <span aria-hidden="true" className="absolute -left-2 -top-2 h-4 w-4 rounded-full border border-brand-border bg-white" />
