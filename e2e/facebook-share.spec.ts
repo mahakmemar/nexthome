@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loadScenario, pageAs } from "./sim";
+import { loadScenario, newPage, pageAs } from "./sim";
 import sharp from "sharp";
 
 test("Facebook's crawler gets the first listing photo as a public JPEG preview @desktop", async ({ browser, request }) => {
@@ -60,6 +60,15 @@ test("Share on Facebook opens a copy-link modal for the seller's available ad @d
   const buyer = await pageAs(browser, "buyer");
   await buyer.goto("/my-ads");
   await expect(buyer.getByRole("button", { name: "Share on Facebook", exact: true })).toHaveCount(0);
+  for (const id of [ads.open, ads.dated]) {
+    await seller.goto(`/ads/${id}`);
+    await expect(seller.getByRole("button", { name: "Share on Facebook", exact: true })).toBeVisible();
+    await buyer.goto(`/ads/${id}`);
+    await expect(buyer.getByRole("button", { name: "Share on Facebook", exact: true })).toHaveCount(0);
+  }
+  const guest = await newPage(browser);
+  await guest.goto(`/ads/${ads.open}`);
+  await expect(guest.getByRole("button", { name: "Share on Facebook", exact: true })).toHaveCount(0);
 });
 
 test("Copy link copies just the ad URL", async ({ browser, request }) => {

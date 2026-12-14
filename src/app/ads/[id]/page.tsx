@@ -117,7 +117,7 @@ export default async function AdDetailPage({
           <span className="text-sm text-neutral-500">{timeAgo(ad.createdAt)}</span>
         </div>
 
-        {!ad.isPaused && <FacebookShare title={ad.title} adUrl={new URL(`/ads/${ad.id}`, process.env.APP_URL || "http://localhost:3000").href} />}
+        {isPoster && !ad.isPaused && <FacebookShare title={ad.title} adUrl={new URL(`/ads/${ad.id}`, process.env.APP_URL || "http://localhost:3000").href} />}
 
         {ad.price < 0 && <p className="mt-2 text-sm text-neutral-600">The seller pays this amount to the person who picks up the item.</p>}
 
