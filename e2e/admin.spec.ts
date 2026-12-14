@@ -41,6 +41,12 @@ test("only administrators can access dashboard data and the account link @deskto
   await expect(admin.getByText("No guest browsers have viewed ads yet.", { exact: true })).toBeVisible();
   const users = admin.getByRole("table", { name: "Users, posted ads and sign-in activity" });
   await expect(users.getByRole("row").filter({ hasText: "poster@sim.test" }).getByRole("link", { name: "View 2 ads by Pat Poster" })).toBeVisible();
+  const allAds = admin.getByRole("table", { name: "Ads, their owners and audience" });
+  const bookedAd = allAds.getByRole("row").filter({ hasText: "Admin sample bookshelf" });
+  await expect(bookedAd).toContainText("Bea Buyer");
+  await expect(bookedAd).toContainText("buyer@sim.test");
+  await expect(bookedAd).toContainText("Today 10:00–11:00");
+  await expect(allAds.getByRole("row").filter({ hasText: "Admin sample desk" })).toContainText("Not booked");
   await users.getByRole("link", { name: "View 1 ads by Bea Buyer" }).click();
   await expect(admin).toHaveURL(/analyticsDays=7/);
   await expect(admin.getByRole("heading", { name: "Ads by Bea Buyer" })).toBeVisible();

@@ -1,4 +1,5 @@
 import { PickupFunnelDashboard, pickupFunnelDays } from "@/components/PickupFunnelDashboard";
+import { slotLabel } from "@/lib/slots";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -62,7 +63,8 @@ export default async function AdminPage({ searchParams }: {
       _count: { select: { postedAds: true } },
     }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (usersPage - 1) * PAGE_SIZE, take: PAGE_SIZE }),
     db.ad.findMany({ where: adWhere, select: {
-      id: true, title: true, status: true, isPaused: true, createdAt: true,
+      id: true, title: true, status: true, isPaused: true, createdAt: true, claimedSlot: true,
+      claimedBy: { select: { name: true, email: true } },
       poster: { select: { id: true, name: true, email: true } },
     }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (adsPage - 1) * PAGE_SIZE, take: PAGE_SIZE }),
     db.adView.groupBy({
@@ -155,7 +157,7 @@ export default async function AdminPage({ searchParams }: {
       <div className="overflow-hidden rounded-[var(--radius-card)] border border-brand-border bg-white">
         <div className="overflow-x-auto"><table className="w-full text-sm">
           <caption className="sr-only">Ads, their owners and audience</caption>
-          <thead className="bg-neutral-50"><tr>{["Ad", "Posted by", "Status", "Views", "Signed-in viewers", "Unique guest browsers", "Posted"].map(label => <th key={label} scope="col" className={heading}>{label}</th>)}</tr></thead>
+          <thead className="bg-neutral-50"><tr>{["Ad", "Posted by", "Status", "Views", "Signed-in viewers", "Unique guest browsers", "Posted", "Pickup user", "Pickup time"].map(label => <th key={label} scope="col" className={heading}>{label}</th>)}</tr></thead>
           <tbody>{ads.map(ad => {
             const counts = adViews.find(view => view.adId === ad.id);
             const accounts = accountViews.find(view => view.adId === ad.id)?._count ?? 0;
@@ -163,6 +165,8 @@ export default async function AdminPage({ searchParams }: {
               <th scope="row" className={`${cell} font-semibold`}><Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href={`/ads/${ad.id}`} className="text-brand-blue underline">{ad.title}</Link></th>
               <td className={cell}><span className="block font-medium">{ad.poster.name}</span><span className="break-all text-xs text-neutral-500">{ad.poster.email ?? "Social account · no email"}</span></td>
               <td className={cell}>{ad.isPaused ? "Paused" : statusLabels[ad.status]}</td><td className={cell}>{counts?._sum.views ?? 0}</td><td className={cell}>{accounts}</td><td className={cell}>{(counts?._count ?? 0) - accounts}</td><td className={cell}>{date(ad.createdAt)}</td>
+              <td className={cell}>{ad.status !== "ACTIVE" && ad.claimedBy ? <><span className="block font-semibold">{ad.claimedBy.name}</span><span className="block break-all text-xs text-neutral-500">{ad.claimedBy.email ?? "Social account · no email"}</span><span className="block text-xs text-neutral-500">{ad.status === "COMPLETED" ? "Completed pickup" : "Booked for pickup"}</span></> : ad.status === "ACTIVE" ? "Not booked" : "No pickup user recorded"}</td>
+              <td className={cell}>{ad.status !== "ACTIVE" && ad.claimedBy ? ad.claimedSlot ? slotLabel(ad.claimedSlot) : "Time not recorded" : "—"}</td>
             </tr>;
           })}</tbody>
         </table>{ads.length === 0 && <p className="p-4 text-sm text-neutral-500">No matching ads.</p>}</div>
