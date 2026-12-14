@@ -62,21 +62,29 @@ try {
   assert.equal(await page.locator("html").getAttribute("data-observability"), "1");
   await page.getByLabel("Email", { exact: true }).fill("existing-journey@example.invalid");
   await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await page.getByLabel("Password", { exact: true }).fill("private-password");
+  await page.getByRole("alert").filter({ hasText: "We can't send sign-in emails right now" }).waitFor();
+  assert.equal(await page.getByLabel("Password", { exact: true }).count(), 0);
   const rejected = page.waitForResponse(response => response.url().endsWith("/api/auth/login"));
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  // The legacy API remains authenticated; fixture calls must not depend on the removed password UI.
+  await page.evaluate(() => fetch("/api/auth/login", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "existing-journey@example.invalid", password: "private-password" }),
+  }).then(response => response.status));
   assert.equal((await rejected).status(), 401, logs);
-  await page.getByRole("alert").filter({ hasText: "Incorrect email or password" }).waitFor();
-  await page.getByRole("button", { name: "Change", exact: true }).click();
-  await page.getByLabel("Email", { exact: true }).fill("private-journey@example.invalid");
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await page.getByLabel("Password", { exact: true }).fill("private-password");
-  await page.getByLabel("Repeat password", { exact: true }).fill("private-password");
+  const privateLinkToken = "x".repeat(43);
+  await page.goto(`${base}/email-sign-in#token=${privateLinkToken}`);
+  await page.getByRole("heading", { name: "Sign-in link unavailable", exact: true }).waitFor();
+  await page.getByRole("link", { name: "Request a new link", exact: true }).click();
+  await page.getByLabel("Email", { exact: true }).waitFor();
   const created = page.waitForResponse(response => response.url().endsWith("/api/auth/signup"));
-  await page.getByRole("button", { name: "Sign up", exact: true }).click();
+  // Create the isolated trace-test identity through the existing API; no real emails are sent.
+  await page.evaluate(() => fetch("/api/auth/signup", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "private-journey@example.invalid", password: "private-password", repeatPassword: "private-password" }),
+  }).then(response => response.status));
   const signup = await created;
   assert.equal(signup.status(), 201);
-  await page.waitForURL(`${base}/`);
+  await page.goto(`${base}/`);
   const accountIdentity = await signup.headerValue("x-swap-observation");
   const userId = JSON.parse(Buffer.from(accountIdentity.split(".")[0], "base64url").toString()).userId;
   await page.goto(`${base}/post`);
@@ -127,20 +135,24 @@ try {
   const logoutSpan = all.find(span => span.name === "auth.logout" && attributes(span)["user.id"] === userId);
   assert.equal(attributes(logoutSpan)["user.id"], userId);
   assert.equal(attributes(all.find(span => span.traceId === "a".repeat(32)))["user.id"], userId, "Delayed pre-logout events must retain the signed account identity");
-  const request = all.find(span => span.name === "browser.request" && attributes(span)["http.route"] === "/api/auth/login");
+  const checkEmail = all.find(span => span.name === "auth.check_email");
+  assert(checkEmail);
+  assert(all.some(span => span.name === "auth.email_link.request" && attributes(span)["http.response.status_code"] === 503));
+  assert(all.some(span => span.name === "auth.email_link.verify" && attributes(span)["http.response.status_code"] === 400));
+  const request = all.find(span => span.name === "browser.request" && attributes(span)["http.route"] === "/api/auth/check-email");
   const interaction = all.find(span => span.spanId === request?.parentSpanId && span.traceId === request?.traceId);
-  assert(interaction && interaction.name === "ui.submit", "Login request must be a child of its UI submission");
-  assert.equal(login.traceId, request.traceId, "Browser and server must share a trace");
+  assert(interaction && interaction.name === "ui.submit", "Email check must be a child of its UI submission");
+  assert.equal(checkEmail.traceId, request.traceId, "Browser and server must share a trace");
   const poll = all.find(span => span.name === "browser.request" && span.traceId === pollTrace);
   assert(poll, "The background request's span must reach the collector");
   assert(!poll.parentSpanId, "A background request must not inherit a stale interaction");
-  assert(all.some(span => span.name.startsWith("prisma.") && span.traceId === login.traceId));
+  assert(all.some(span => span.name.startsWith("prisma.") && span.traceId === checkEmail.traceId));
   assert(all.some(span => span.name === "wizard.step" && attributes(span)["wizard.step"] === "address" && attributes(span)["user.id"] === userId));
   assert(all.some(span => span.name === "browser.error" && attributes(span)["error.type"] === "TypeError"));
   assert(all.some(span => span.name === "browser.request" && attributes(span)["app.outcome"] === "error"));
   assert(all.some(span => span.name === "web.vital"));
   const serialized = JSON.stringify(payloads);
-  for (const secret of ["existing-journey@example.invalid", "existing-password", "private-photo.png", "private-journey@example.invalid", "private-password", "private-search", "private-address", "private-error-message", "local-test-key", "forged-user", signedIdentity]) assert(!serialized.includes(secret), `${secret} leaked to telemetry`);
+  for (const secret of ["existing-journey@example.invalid", "existing-password", "private-photo.png", "private-journey@example.invalid", "private-password", "private-search", "private-address", "private-error-message", "local-test-key", "forged-user", privateLinkToken, signedIdentity]) assert(!serialized.includes(secret), `${secret} leaked to telemetry`);
   assert.equal(errors.length, 0, errors.join("\n"));
   console.log(`Experience test passed: ${all.length} spans; UI → browser request → API → database; account identity, rejected login, wizard progress, errors, vitals, logout, ingestion validation, and redaction.`);
 } catch (error) {
