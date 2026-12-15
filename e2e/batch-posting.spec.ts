@@ -5,7 +5,7 @@ import { pngPhoto } from "./images";
 
 async function photosAndAddress(page: Page, count = 2) {
   await page.goto("/post");
-  await page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "Post several items", exact: true }).click();
+  await page.getByRole("navigation", { name: "Posting mode", exact: true }).getByRole("link", { name: "Several items", exact: true }).click();
   await expect(page.getByText("One photo = one item = one ad.", { exact: false })).toBeVisible();
   const photo = await pngPhoto();
   await page.locator('input[type="file"]').first().setInputFiles(Array.from({ length: count }, (_, index) => ({ name: `item-${index}.png`, mimeType: "image/png", buffer: photo })));

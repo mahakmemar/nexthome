@@ -32,7 +32,7 @@ test("Home Screen launches keep the app layout and bottom tabs on wide screens @
   await expect.poll(async () => (await page.locator(".app-shell").boundingBox())?.width).toBe(480);
   const main = page.getByRole("navigation", { name: "Main", exact: true });
   await expect(main.getByRole("link", { name: "SwapCommunity", exact: true })).toHaveCount(0);
-  await expect(main.getByRole("link", { name: "Post an item", exact: true })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Post an ad", exact: true })).toBeVisible();
   await expect(page.getByTestId("fixed-bar")).toHaveCSS("position", "fixed");
   await expect.poll(async () => (await page.getByTestId("fixed-bar").boundingBox())?.width).toBe(480);
   await page.setViewportSize({ width: 393, height: 900 });
