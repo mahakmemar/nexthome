@@ -48,10 +48,11 @@ test("seller: can't publish without an account, picks at most 30 times, signs up
   await expect(seller.getByLabel("Amount (CAD)", { exact: true })).toHaveValue("0"); // free unless they change it
   await cont(seller);
 
-  // At the last moment: not logged in, so publishing is refused and nothing is posted.
+  // At the last step, publishing and saving stay disabled until the seller signs in.
   await seller.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
-  await seller.getByRole("button", { name: "PUBLISH AD" }).click();
-  const prompt = seller.getByRole("alert").filter({ hasText: "Log in or sign up to publish your ad." });
+  await expect(seller.getByRole("button", { name: "PUBLISH AD", exact: true })).toBeDisabled();
+  await expect(seller.getByRole("button", { name: "Save for later", exact: true })).toBeDisabled();
+  const prompt = seller.getByTestId("posting-sign-in-notice");
   await expect(prompt.getByRole("link", { name: "Log in or sign up" })).toBeVisible();
   const listed: { title: string }[] = await (await request.get("/api/ads")).json();
   expect(listed.map((ad) => ad.title)).not.toContain("Journey sofa");
