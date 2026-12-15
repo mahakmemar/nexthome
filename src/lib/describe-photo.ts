@@ -15,11 +15,12 @@ export const TITLE_MAX = 25;
 export const DESCRIPTION_MAX = 1000;
 
 const Suggestion = z.object({
+  size: z.enum(["S", "M", "L", "XL"]).describe("Approximate collection size: S fits in a bag, M fits in a car, L needs a van, XL needs a large vehicle. This is a suggestion for the seller to review."),
   title: z.string().describe(`A short name for the item, at most ${TITLE_MAX} characters, e.g. "Oak bookshelf"`),
   description: z.string().describe("2 to 4 plain sentences describing the item for someone deciding whether to pick it up"),
 });
 
-export type Suggestion = { title: string; description: string };
+export type Suggestion = { title: string; description: string; size: "S" | "M" | "L" | "XL" };
 export type DescribeResult = { ok: true; suggestion: Suggestion } | { ok: false; reason: "no_photo" | "unavailable" };
 
 const PROMPT = `Someone is listing an item on SwapCommunity, a neighbourhood site where people give away or sell things for pick-up. Look at the photo(s) of the item and propose the ad's name and description.
@@ -50,7 +51,7 @@ export async function describePhotos(urls: string[]): Promise<DescribeResult> {
 
   // Simulate mode never calls the real service: tests must be fast, free and repeatable.
   if (isSimulate()) {
-    return { ok: true, suggestion: { title: "Simulated item", description: "A suggested description, written from the photo by the simulator." } };
+    return { ok: true, suggestion: { size: "M", title: "Simulated item", description: "A suggested description, written from the photo by the simulator." } };
   }
 
   try {
@@ -75,6 +76,7 @@ export async function describePhotos(urls: string[]): Promise<DescribeResult> {
     return {
       ok: true,
       suggestion: {
+        size: response.output_parsed.size,
         title: clip(response.output_parsed.title, TITLE_MAX),
         description: clip(response.output_parsed.description, DESCRIPTION_MAX),
       },

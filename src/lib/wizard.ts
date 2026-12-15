@@ -57,6 +57,7 @@ export const STEPS = [
 
 export type Step = (typeof STEPS)[number];
 
+export const POST_AUTH_DRAFT_KEY = "swapcommunity-post-auth-draft";
 export const POST_DRAFT_KEY = "swapcommunity-post-draft";
 export const SAVED_POST_DRAFT_KEY = "swapcommunity-saved-post-draft";
 

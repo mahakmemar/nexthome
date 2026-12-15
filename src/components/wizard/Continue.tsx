@@ -5,13 +5,16 @@ export function Continue({
   onClick,
   disabled,
   label = "CONTINUE",
+  feedback,
 }: {
   onClick: () => void;
+  feedback?: React.ReactNode;
   disabled?: boolean;
   label?: string;
 }) {
   return (
     <FixedBottomBar>
+      {feedback}
       <button data-observe="Continue" data-observe-target="Continue.onClick.2"
         onClick={onClick}
         disabled={disabled}

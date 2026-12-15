@@ -7,9 +7,10 @@ import { AuthShell } from "@/components/AuthShell";
 import { OAuthButtons } from "@/components/OAuthButtons";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { pickupSignupContext } from "@/lib/pickup-signup-context";
+import { isPostingSignupNext } from "@/lib/posting-signup-context";
 import { forgotPasswordSchema } from "@/lib/validation";
 
-// New pickup visitors create an account with email, then confirm their selected time.
+// New pickup visitors and sellers create an account with email and continue immediately.
 // Returning visitors verify an emailed link; passwords are never required here.
 type Step = "email" | "verify-email";
 
@@ -81,6 +82,20 @@ export function AuthForm({ next, error: urlError, passwordReset = false }: { nex
         });
         if (!created.ok) {
           const failure = await created.json().catch(() => ({}));
+          setErrors({ email: failure.error ?? "We couldn't create your account. Please try again." });
+          return;
+        }
+        done();
+        return;
+      }
+      if (!body.exists && isPostingSignupNext(next)) {
+        const created = await fetch("/api/auth/signup-post", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: parsed.data.email, next }),
+        });
+        if (!created.ok) {
+          const failure = await created.json().catch(() => ({}));
+          if (created.status === 409 && failure.code === "ACCOUNT_EXISTS") { await requestLink(parsed.data.email); return; }
           setErrors({ email: failure.error ?? "We couldn't create your account. Please try again." });
           return;
         }

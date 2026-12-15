@@ -1,0 +1,191 @@
+import { expect, test, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { loadScenario, newPage, pageAs, setClock, continueWithEmail, latestSignInLink } from "./sim";
+import { pngPhoto } from "./images";
+
+async function photosAndAddress(page: Page, count = 2) {
+  await page.goto("/post");
+  await page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "Post several items", exact: true }).click();
+  await expect(page.getByText("One photo = one item = one ad.", { exact: false })).toBeVisible();
+  const photo = await pngPhoto();
+  await page.locator('input[type="file"]').first().setInputFiles(Array.from({ length: count }, (_, index) => ({ name: `item-${index}.png`, mimeType: "image/png", buffer: photo })));
+  await expect(page.getByRole("img", { name: `Item ${count}`, exact: true })).toBeVisible();
+  await expect(page.getByText("Cover", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "CONTINUE", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Shared pickup address" })).toBeVisible();
+  await page.getByRole("combobox").fill("800 Robson");
+  await page.getByRole("option", { name: /800 Robson Street/ }).click();
+  await page.getByRole("button", { name: "CONTINUE", exact: true }).click();
+}
+async function reviewToPublish(page: Page, title: string) {
+  await expect(page.getByRole("heading", { name: "Publish ad", exact: true })).toBeVisible();
+  await expect(page.getByRole("checkbox")).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "PUBLISH AD", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Edit item details", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Name & description" })).toBeVisible();
+  await page.getByPlaceholder(/E\.g\. cardboards/).fill(title);
+  await page.getByRole("button", { name: "CONTINUE", exact: true }).click();
+  await page.getByRole("button", { name: "CONTINUE", exact: true }).click();
+  await page.getByRole("button", { name: "CONTINUE", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Publish ad", exact: true })).toBeVisible();
+}
+
+test("several items become private account drafts; each is reviewed and published individually @desktop", async ({ browser, request }, testInfo) => {
+  await loadScenario(request, "empty");
+  const poster = await pageAs(browser, "poster", testInfo.project.use.viewport);
+  await photosAndAddress(poster);
+  await poster.getByRole("button", { name: "10:00–11:00", exact: true }).click();
+  await poster.getByRole("button", { name: "Create 2 drafts — don’t publish", exact: true }).click();
+  await expect(poster).toHaveURL(/\/my-ads$/);
+  const drafts = poster.getByRole("region", { name: "Drafts to review" });
+  await expect(drafts.getByRole("link", { name: /Review and publish/ })).toHaveCount(2);
+  expect(await (await request.get("/api/ads")).json()).toHaveLength(0);
+  const first = await drafts.getByRole("link").first().getAttribute("href");
+  const second = await drafts.getByRole("link").last().getAttribute("href");
+  const returning = await pageAs(browser, "poster");
+  await returning.goto("/my-ads");
+  await expect(returning.getByRole("region", { name: "Drafts to review" }).getByRole("link")).toHaveCount(2);
+  const buyer = await pageAs(browser, "buyer");
+  await buyer.goto("/my-ads");
+  await expect(buyer.getByRole("region", { name: "Drafts to review" })).toHaveCount(0);
+  expect((await buyer.request.get(first!)).status()).toBe(404);
+
+  await poster.goto(first!);
+  await expect(poster.getByRole("heading", { name: "Simulated item", exact: true })).toBeVisible();
+  await reviewToPublish(poster, "Reviewed chair");
+  await poster.getByRole("button", { name: "Save for later", exact: true }).click();
+  await expect(poster.getByRole("status").filter({ hasText: "This ad is saved for later" })).toBeVisible();
+  expect(await (await request.get("/api/ads")).json()).toHaveLength(0);
+  await returning.goto(first!);
+  await expect(returning.getByRole("heading", { name: "Publish ad", exact: true })).toBeVisible();
+  await expect(returning.getByRole("heading", { name: "Reviewed chair", exact: true })).toBeVisible();
+  await poster.getByRole("checkbox").check();
+  const publishedResponse = poster.waitForResponse(response => response.url().endsWith("/api/ads") && response.request().method() === "POST");
+  await poster.getByRole("button", { name: "PUBLISH AD", exact: true }).click();
+  const response = await publishedResponse;
+  const published = await response.json();
+  await expect(poster).toHaveURL(new RegExp(`/ads/${published.id}$`));
+  const retry = await poster.request.post("/api/ads", { data: response.request().postDataJSON() });
+  expect((await retry.json()).id).toBe(published.id);
+  const publicAds = await (await request.get("/api/ads")).json();
+  expect(publicAds).toHaveLength(1);
+  expect(publicAds[0].title).toBe("Reviewed chair");
+  await poster.goto("/my-ads");
+  await expect(poster.getByRole("region", { name: "Drafts to review" }).getByRole("link")).toHaveCount(1);
+  await poster.goto(second!);
+  await reviewToPublish(poster, "Second draft");
+  await poster.getByRole("button", { name: "Discard ad", exact: true }).click();
+  await expect(poster).toHaveURL(/\/my-ads$/);
+  await expect(poster.getByRole("region", { name: "Drafts to review" })).toHaveCount(0);
+  expect(await (await request.get("/api/ads")).json()).toHaveLength(1);
+});
+
+test("individual pickup times remain independent and survive a reload", async ({ browser, request }) => {
+  await loadScenario(request, "empty");
+  const poster = await pageAs(browser, "poster");
+  await photosAndAddress(poster);
+  await poster.getByRole("button", { name: "10:00–11:00", exact: true }).click();
+  await poster.getByRole("radio", { name: "Different pickup times for each ad" }).check();
+  await poster.getByRole("button", { name: "Item 2", exact: true }).click();
+  await poster.getByRole("button", { name: "10:00–11:00", exact: true }).click();
+  await expect(poster.getByRole("button", { name: /Create 2 drafts/ })).toBeDisabled();
+  await poster.getByRole("button", { name: "11:00–12:00", exact: true }).click();
+  await poster.reload();
+  await expect(poster.getByRole("radio", { name: "Different pickup times for each ad" })).toBeChecked();
+  await poster.getByRole("button", { name: /Create 2 drafts/ }).click();
+  await expect(poster).toHaveURL(/\/my-ads$/);
+  const links = await poster.getByRole("region", { name: "Drafts to review" }).getByRole("link").evaluateAll(nodes => nodes.map(node => (node as HTMLAnchorElement).pathname));
+  const times: string[][] = [];
+  for (const link of links) {
+    await poster.goto(link);
+    await poster.getByRole("button", { name: "Edit pickup times", exact: true }).click();
+    const selected = await poster.getByRole("group", { name: "Selected pick-up times" }).innerText();
+    times.push([selected.includes("10:00"), selected.includes("11:00–12:00")].map(String));
+  }
+  expect(times).toContainEqual(["true", "false"]);
+  expect(times).toContainEqual(["false", "true"]);
+  expect(await (await request.get("/api/ads")).json()).toHaveLength(0);
+});
+
+test("a signed-out batch disables saving; first email signup is immediate and returning sign-in uses a link @desktop", async ({ browser, request }, testInfo) => {
+  await loadScenario(request, "empty");
+  const visitor = await newPage(browser, testInfo.project.use.viewport);
+  await photosAndAddress(visitor);
+  await visitor.getByRole("button", { name: "10:00–11:00", exact: true }).click();
+  await expect(visitor.getByRole("button", { name: /Create 2 drafts/ })).toBeDisabled();
+  await visitor.getByRole("button", { name: /Create 2 drafts/ }).scrollIntoViewIfNeeded();
+  const notice = visitor.getByTestId("posting-sign-in-notice");
+  await expect(notice).toBeInViewport();
+  await expect(notice.getByRole("link")).toBeInViewport();
+  await notice.getByRole("link", { name: "Log in or sign up" }).click();
+  const sentBeforeSignup = (await (await visitor.request.get("/api/sim/outbox")).json()).length;
+  await continueWithEmail(visitor, "batch-seller@example.test");
+  await expect(visitor).toHaveURL(/\/post\/several$/);
+  await expect(visitor.getByRole("heading", { name: "Check your email", exact: true })).toHaveCount(0);
+  expect(await (await visitor.request.get("/api/sim/outbox")).json()).toHaveLength(sentBeforeSignup);
+  await expect(visitor.getByRole("button", { name: /Create 2 drafts/ })).toBeEnabled();
+  expect(await (await request.get("/api/ads")).json()).toHaveLength(0);
+  await visitor.getByRole("button", { name: /Create 2 drafts/ }).click();
+  await expect(visitor).toHaveURL(/\/my-ads$/);
+  await expect(visitor.getByRole("region", { name: "Drafts to review" }).getByRole("link")).toHaveCount(2);
+  await visitor.request.post("/api/auth/logout");
+  await visitor.goto("/login?next=/post/several");
+  await continueWithEmail(visitor, "batch-seller@example.test");
+  await expect(visitor.getByRole("heading", { name: "Check your email", exact: true })).toBeVisible();
+  await expect(visitor.getByLabel("Password", { exact: true })).toHaveCount(0);
+  const emailTab = await visitor.context().newPage();
+  await emailTab.goto(await latestSignInLink(visitor.request, "batch-seller@example.test"));
+  await expect(emailTab).toHaveURL(/\/post\/several$/);
+  await emailTab.goto("/my-ads");
+  await expect(emailTab.getByRole("region", { name: "Drafts to review" }).getByRole("link")).toHaveCount(2);
+});
+
+test("draft API validates the whole batch, prevents duplicates and enforces ownership", async ({ browser, request }) => {
+  await loadScenario(request, "empty");
+  const poster = await pageAs(browser, "poster");
+  const buyer = await pageAs(browser, "buyer");
+  const upload = await poster.request.post("/api/uploads", { multipart: { file: { name: "item.png", mimeType: "image/png", buffer: await pngPhoto() } } });
+  const { url } = await upload.json();
+  const data = { title: "Draft chair", description: "Chair", photos: [url], address: "800 Robson Street", timeSlots: ["2026-12-05@10-11"] };
+  const items = [{ id: randomUUID(), data }, { id: randomUUID(), data }];
+  expect((await request.post("/api/ad-drafts", { data: { items } })).status()).toBe(401);
+  expect((await poster.request.post("/api/ad-drafts", { data: { items: [items[0], items[0]] } })).status()).toBe(400);
+  expect((await poster.request.post("/api/ad-drafts", { data: { items: Array.from({ length: 11 }, () => ({ id: randomUUID(), data })) } })).status()).toBe(400);
+  expect((await poster.request.post("/api/ad-drafts", { data: { items: [items[0], { id: items[1].id, data: { ...data, photos: ["https://example.com/private.png"] } }] } })).status()).toBe(400);
+  await poster.goto("/my-ads");
+  await expect(poster.getByRole("region", { name: "Drafts to review" })).toHaveCount(0);
+  expect((await poster.request.post("/api/ad-drafts", { data: { items } })).status()).toBe(201);
+  expect((await poster.request.post("/api/ad-drafts", { data: { items } })).status()).toBe(201);
+  expect((await buyer.request.post("/api/ad-drafts", { data: { items } })).status()).toBe(409);
+  const path = `/api/ad-drafts/${items[0].id}`;
+  expect((await buyer.request.patch(path, { data })).status()).toBe(404);
+  expect((await buyer.request.delete(path)).status()).toBe(404);
+  expect((await buyer.request.post("/api/ads", { data: { ...data, draftId: items[0].id } })).status()).toBe(404);
+  await poster.reload();
+  await expect(poster.getByRole("region", { name: "Drafts to review" }).getByRole("link")).toHaveCount(2);
+  await setClock(request, "2026-12-05T12:00", false);
+  const expired = await poster.request.post("/api/ads", { data: { ...data, draftId: items[0].id } });
+  expect(expired.status()).toBe(400);
+  expect((await expired.json()).passedSlots).toEqual(data.timeSlots);
+  expect(await (await request.get("/api/ads")).json()).toHaveLength(0);
+});
+
+test("failed photo suggestions still create editable unpublished drafts", async ({ browser, request }) => {
+  await loadScenario(request, "empty");
+  const poster = await pageAs(browser, "poster");
+  await poster.route("**/api/ads/describe", route => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Unavailable" }) }));
+  await photosAndAddress(poster, 1);
+  await poster.getByRole("button", { name: "10:00–11:00", exact: true }).click();
+  await poster.getByRole("button", { name: /Create 1 drafts/ }).click();
+  await expect(poster).toHaveURL(/\/my-ads$/);
+  await poster.getByRole("region", { name: "Drafts to review" }).getByRole("link").click();
+  await expect(poster.getByRole("heading", { name: "Publish ad", exact: true })).toBeVisible();
+  await poster.getByRole("checkbox").check();
+  await expect(poster.getByRole("button", { name: "PUBLISH AD", exact: true })).toBeDisabled();
+  await poster.getByRole("button", { name: "Edit item details", exact: true }).click();
+  await expect(poster.getByPlaceholder(/E\.g\. cardboards/)).toBeEmpty();
+  await expect(poster.getByRole("button", { name: "CONTINUE", exact: true })).toBeDisabled();
+  await poster.reload();
+  await expect(poster.getByRole("heading", { name: "Publish ad", exact: true })).toBeVisible();
+  expect(await (await request.get("/api/ads")).json()).toHaveLength(0);
+});

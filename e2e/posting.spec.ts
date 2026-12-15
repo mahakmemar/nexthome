@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { BASE_URL, loadScenario, newPage, pageAs, setClock, signUp } from "./sim";
+import { BASE_URL, loadScenario, newPage, pageAs, setClock, signUp, continueWithEmail, latestSignInLink } from "./sim";
 import { jpegWithGps, pngOver5MB, pngPhoto } from "./images";
 import sharp from "sharp";
 
@@ -83,7 +83,7 @@ test("posting an ad through the streamlined flow puts it on Home and in My ads @
 
 test("save for later stays on Publish, survives closing the tab, and can be resumed or discarded from My ads @desktop", async ({ browser, request }, testInfo) => {
   await loadScenario(request, "empty");
-  const visitor = await newPage(browser, testInfo.project.use.viewport ?? null);
+  const visitor = await pageAs(browser, "poster", testInfo.project.use.viewport ?? null);
   await fillWizard(visitor, "Saved dresser");
   const publish = visitor.getByRole("button", { name: "PUBLISH AD", exact: true });
   const save = visitor.getByRole("button", { name: "Save for later", exact: true });
@@ -132,7 +132,7 @@ test("save for later stays on Publish, survives closing the tab, and can be resu
 
 test("a browser storage failure does not claim the draft was saved or take the seller away", async ({ browser, request }) => {
   await loadScenario(request, "empty");
-  const visitor = await newPage(browser);
+  const visitor = await pageAs(browser, "poster");
   await fillWizard(visitor, "Storage test dresser");
   await visitor.evaluate(() => {
     const original = Storage.prototype.setItem;
@@ -344,15 +344,19 @@ test("a half-finished ad survives a reload and a trip to log in", async ({ brows
   await expect(visitor.getByPlaceholder(/E\.g\. cardboards/)).toHaveValue("Reload table");
 });
 
-test("a logged-out visitor fills in the ad, and is asked to log in or sign up only when they publish", async ({ browser, request }) => {
+test("a visitor must sign in before publishing or saving; new email signup continues immediately @desktop", async ({ browser, request }, testInfo) => {
   await loadScenario(request, "empty");
-  const visitor = await newPage(browser);
+  const visitor = await newPage(browser, testInfo.project.use.viewport);
   await fillWizard(visitor, "Walnut desk"); // no login needed to get this far
 
   await visitor.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
-  await visitor.getByRole("button", { name: "PUBLISH AD" }).click();
-  const prompt = visitor.getByRole("alert").filter({ hasText: "Log in or sign up to publish your ad." });
-  await expect(prompt).toBeVisible();
+  await expect(visitor.getByRole("button", { name: "PUBLISH AD", exact: true })).toBeDisabled();
+  await expect(visitor.getByRole("button", { name: "Save for later", exact: true })).toBeDisabled();
+  await visitor.getByRole("button", { name: "PUBLISH AD", exact: true }).scrollIntoViewIfNeeded();
+  const prompt = visitor.getByTestId("posting-sign-in-notice");
+  await expect(prompt).toBeInViewport();
+  await expect(prompt.getByRole("heading")).toHaveText("Sign in to post ads or save drafts");
+  await expect(prompt.getByRole("link")).toBeInViewport();
 
   // Signing up brings them back to the finished ad with everything still in it, ready to publish.
   await prompt.getByRole("link", { name: "Log in or sign up" }).click();
@@ -434,4 +438,22 @@ test("times that have passed by publish time are taken off and named, and the ad
   await poster.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
   await poster.getByRole("button", { name: "PUBLISH AD" }).click();
   await expect(poster.getByRole("heading", { name: "Pine stool" })).toBeVisible();
+});
+
+
+test("a returning seller opens the email link in a new tab without losing the unfinished ad", async ({ browser, request }) => {
+  await loadScenario(request, "empty");
+  const visitor = await newPage(browser);
+  await fillWizard(visitor, "Returning seller desk");
+  await visitor.getByTestId("posting-sign-in-notice").getByRole("link", { name: "Log in or sign up" }).click();
+  await continueWithEmail(visitor, "buyer@sim.test");
+  await expect(visitor.getByRole("heading", { name: "Check your email", exact: true })).toBeVisible();
+  const emailTab = await visitor.context().newPage();
+  await emailTab.goto(await latestSignInLink(visitor.request, "buyer@sim.test"));
+  await expect(emailTab).toHaveURL(`${BASE_URL}/post`);
+  await expect(emailTab.getByRole("heading", { name: "Publish ad", exact: true })).toBeVisible();
+  await expect(emailTab.getByRole("img", { name: "Returning seller desk", exact: true })).toBeVisible();
+  await expect(emailTab.getByText("2 options:", { exact: false })).toBeVisible();
+  await expect(emailTab.getByRole("button", { name: "Save for later", exact: true })).toBeEnabled();
+  expect(await (await request.get("/api/ads")).json()).toHaveLength(0);
 });

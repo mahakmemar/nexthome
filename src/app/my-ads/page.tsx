@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { db } from "@/lib/db";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/session";
@@ -15,13 +16,14 @@ export default async function MyAdsPage() {
   const viewer = await getSessionUser();
 
   // Both lists belong only to the signed-in account, including older ads.
-  const [posted, claimed] = await Promise.all([
+  const [posted, claimed, drafts] = await Promise.all([
     viewer
       ? db.ad.findMany({ where: { posterId: viewer.id }, orderBy: { createdAt: "desc" } })
       : Promise.resolve([]),
     viewer
       ? db.ad.findMany({ where: { claimedById: viewer.id }, orderBy: { createdAt: "desc" } })
       : Promise.resolve([]),
+    viewer ? db.adDraft.findMany({ where: { ownerId: viewer.id, publishedAdId: null }, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
   ]);
 
   // Finished pick-ups (the seller marked them completed) go to the Completed section at the end,
@@ -39,6 +41,18 @@ export default async function MyAdsPage() {
     <div className="px-4 py-5 desktop:px-8 desktop:py-8">
       <h1 className="mb-4 text-2xl font-bold text-neutral-900">My ads</h1>
       <SavedAdDraft />
+      {drafts.length > 0 && <section aria-labelledby="item-drafts-heading" className="mb-8">
+        <h2 id="item-drafts-heading" className="text-lg font-bold">Drafts to review</h2>
+        <p className="mb-4 mt-1 text-sm text-neutral-600">Saved for later. Review and publish each ad individually. These items are not public yet.</p>
+        <div className="grid grid-cols-2 gap-3 desktop:grid-cols-3">{drafts.map(draft => {
+          const data = JSON.parse(draft.data);
+          return <Link data-observe="navigation" data-observe-target="navigation.reviewDraft.1" key={draft.id} href={`/post/drafts/${draft.id}`} className="overflow-hidden rounded-[var(--radius-card)] border border-brand-border bg-white">
+            {data.photos?.[0] && <Image src={data.photos[0]} alt={data.title || "Unpublished item"} width={320} height={240} className="aspect-[4/3] w-full object-cover" />}
+            <div className="p-3"><p className="text-xs text-neutral-500">Unpublished draft</p><p className="mt-1 font-semibold">{data.title || "Add an item title"}</p><p className="mt-2 text-sm font-semibold text-brand-blue">Review and publish</p></div>
+          </Link>;
+        })}</div>
+      </section>}
+      <Link data-observe="navigation" data-observe-target="navigation.several.1" href="/post/several" className="mb-6 inline-block rounded-[var(--radius-btn)] border border-brand-border px-4 py-3 text-sm font-semibold text-brand-blue">Post several items</Link>
       {!viewer && (
         <div className="mb-6">
           <Link data-observe="navigation" data-observe-target="navigation.navigate.10" href="/login?next=/my-ads"

@@ -57,6 +57,8 @@ model User {
   loginCount   Int      @default(0)
   lastLoginAt  DateTime?
 
+  adDrafts AdDraft[]
+
   postedAds  Ad[] @relation("PostedAds")
   claimedAds Ad[] @relation("ClaimedAds")
 
@@ -291,4 +293,16 @@ model Message {
   sender   User   @relation(fields: [senderId], references: [id])
 
   @@index([adId, buyerId])
+}
+
+// Private, account-owned drafts never participate in public ad queries or bookings.
+model AdDraft {
+  id String @id
+  ownerId String
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  data String
+  publishedAdId String? @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([ownerId, publishedAdId])
 }

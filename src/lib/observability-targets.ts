@@ -192,5 +192,10 @@ export const targets = [
   "navigation.navigate.11",
   "navigation.navigate.12",
   "navigation.navigate.13",
-  "navigation.navigate.14"
+  "navigation.navigate.14",
+  "BatchPostWizard.sharedTimes.1", "BatchPostWizard.individualTimes.2", "BatchPostWizard.chooseItem.3", "BatchPostWizard.editTimes.4", "BatchPostWizard.signIn.5", "PostWizardPage.several.1", "navigation.reviewDraft.1", "navigation.several.1",
+  "PostingSignInNotice.signIn.1",
+  "PublishStep.editDraft.8",
+  "TopNav.several.4",
+  "PostModeSwitcher.chooseMode.1",
 ] as const;

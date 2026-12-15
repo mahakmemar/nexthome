@@ -8,6 +8,7 @@ import { validatePhotoUrls } from "@/lib/uploads";
 import { currentTime } from "@/lib/now";
 import { adPriceSchema } from "@/lib/validation";
 import { z } from "zod";
+import { draftDataSchema } from "@/lib/ad-drafts";
 import { adForViewer } from "@/lib/pickup-privacy";
 
 async function handleGET(request?: Request) {
@@ -37,7 +38,23 @@ async function handlePOST(req: NextRequest) {
     );
   }
 
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid ad details" }, { status: 400 });
+  let draftId: string | undefined;
+  if (body.draftId !== undefined) {
+    if (typeof body.draftId !== "string") return NextResponse.json({ error: "Invalid draft" }, { status: 400 });
+    const draft = await db.adDraft.findFirst({ where: { id: body.draftId, ownerId: poster.id } });
+    if (!draft) return NextResponse.json({ error: "Draft not found" }, { status: 404 });
+    if (draft.publishedAdId) {
+      const published = await db.ad.findUnique({ where: { id: draft.publishedAdId } });
+      if (published) return NextResponse.json(adForViewer(published, poster.id));
+      return NextResponse.json({ error: "This draft was already published" }, { status: 409 });
+    }
+    const checked = draftDataSchema.safeParse(body);
+    if (!checked.success || !checked.data.title) return NextResponse.json({ error: "Check the ad details before publishing" }, { status: 400 });
+    Object.assign(body, checked.data);
+    draftId = draft.id;
+  }
   const area = z.string().trim().max(120, "Keep the public area under 120 characters").nullish().safeParse(body.publicArea);
   if (!area.success) return NextResponse.json({ error: "Enter a neighborhood or city for the public area" }, { status: 400 });
 
@@ -60,33 +77,42 @@ async function handlePOST(req: NextRequest) {
   }
   const price = payment.data.priceMode === "pay" ? -payment.data.price : payment.data.price;
 
-  const ad = await db.ad.create({
-    data: {
-      title: body.title,
-      description: body.description,
-      category: body.category,
-      subCategory: body.subCategory ?? null,
-      size: body.size,
-      photos: JSON.stringify(photos.photos),
-      address: body.address,
-      publicArea: area.data || null,
-      latitude: toCoordinate(body.latitude, 90),
-      longitude: toCoordinate(body.longitude, 180),
-      placement: body.placement ?? null,
-      floor: body.floor ?? null,
-      doorCode: body.doorCode ?? null,
-      fitsInElevator: Boolean(body.fitsInElevator),
-      canHelpCarry: Boolean(body.canHelpCarry),
-      timeSlots: JSON.stringify(slots.slots),
-      price,
-      // There is no service fee. The columns stay, so the total is simply the price.
-      serviceFee: 0,
-      total: price,
-      posterId: poster.id,
-      createdAt: currentTime(),
-    },
+  const ad = await db.$transaction(async tx => {
+    if (draftId) {
+      const draft = await tx.adDraft.findFirst({ where: { id: draftId, ownerId: poster.id } });
+      if (!draft) return null;
+      if (draft.publishedAdId) return tx.ad.findUnique({ where: { id: draft.publishedAdId } });
+    }
+    const created = await tx.ad.create({
+      data: {
+        title: body.title,
+        description: body.description,
+        category: body.category,
+        subCategory: body.subCategory ?? null,
+        size: body.size,
+        photos: JSON.stringify(photos.photos),
+        address: body.address,
+        publicArea: area.data || null,
+        latitude: toCoordinate(body.latitude, 90),
+        longitude: toCoordinate(body.longitude, 180),
+        placement: body.placement ?? null,
+        floor: body.floor ?? null,
+        doorCode: body.doorCode ?? null,
+        fitsInElevator: Boolean(body.fitsInElevator),
+        canHelpCarry: Boolean(body.canHelpCarry),
+        timeSlots: JSON.stringify(slots.slots),
+        price,
+        // There is no service fee. The columns stay, so the total is simply the price.
+        serviceFee: 0,
+        total: price,
+        posterId: poster.id,
+        createdAt: currentTime(),
+      },
+    });
+    if (draftId) await tx.adDraft.update({ where: { id: draftId }, data: { publishedAdId: created.id } });
+    return created;
   });
-
+  if (!ad) return NextResponse.json({ error: "Draft no longer available" }, { status: 409 });
   return NextResponse.json(adForViewer(ad, poster.id), { status: 201, headers: { "Cache-Control": "private, no-store" } });
 }
 

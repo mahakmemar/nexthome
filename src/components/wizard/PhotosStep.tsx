@@ -16,7 +16,11 @@ export function PhotosStep({
   onChange,
   onContinue,
   onBusyChange,
+  maxPhotos = MAX_PHOTOS,
+  oneItemPerPhoto = false,
 }: {
+  maxPhotos?: number;
+  oneItemPerPhoto?: boolean;
   value: string[];
   onChange: (photos: string[]) => void;
   onContinue?: () => void;
@@ -39,15 +43,15 @@ export function PhotosStep({
   const current = useRef(value);
   current.current = value;
 
-  const full = value.length + uploading >= MAX_PHOTOS;
+  const full = value.length + uploading >= maxPhotos;
 
   async function addFiles(fileList: FileList | File[]) {
     const files = Array.from(fileList);
-    const room = MAX_PHOTOS - current.current.length - uploading;
+    const room = maxPhotos - current.current.length - uploading;
     const problems: string[] = [];
     const chosen = files.slice(0, Math.max(room, 0));
     if (files.length > chosen.length) {
-      problems.push(`You can add up to ${MAX_PHOTOS} photos. Some were skipped.`);
+      problems.push(`You can add up to ${maxPhotos} photos. Some were skipped.`);
     }
 
     const valid = chosen.filter((file) => {
@@ -91,13 +95,13 @@ export function PhotosStep({
   return (
     <div className="px-4 py-6">
       <p className="mb-1 text-center text-sm text-neutral-500">
-        Add photos so helpers can see what to pick up. Take one now or choose from your files.
+        {oneItemPerPhoto ? "Each photo creates a separate ad for one item. Add one photo per item. Don’t add multiple views of the same item here." : "Add photos of one item. All photos will appear in the same ad. Take one now or choose from your files."}
       </p>
       <p
         aria-live="polite"
         className={`mb-4 text-center text-sm font-medium ${full ? "text-brand-pink-dark" : "text-neutral-700"}`}
       >
-        {value.length}/{MAX_PHOTOS} photos
+        {value.length}/{maxPhotos} {oneItemPerPhoto ? "items" : "photos"}
       </p>
 
       <label
@@ -184,17 +188,18 @@ export function PhotosStep({
         <ul className="mt-5 grid grid-cols-3 gap-2">
           {value.map((url, i) => (
             <li key={url} className="relative aspect-square overflow-hidden rounded-[var(--radius-btn)] bg-neutral-100">
-              <Image src={url} alt={`Photo ${i + 1}`} fill sizes="140px" unoptimized className="object-cover" />
-              {i === 0 && (
+              <Image src={url} alt={`${oneItemPerPhoto ? "Item" : "Photo"} ${i + 1}`} fill sizes="140px" unoptimized className="object-cover" />
+              {!oneItemPerPhoto && i === 0 && (
                 <span className="absolute inset-x-0 bottom-0 bg-black/60 py-0.5 text-center text-[11px] font-semibold text-white">
                   Cover
                 </span>
               )}
-              {i > 0 && <button data-observe="PhotosStep" data-observe-target="PhotosStep.cover.3"
+              {!oneItemPerPhoto && i > 0 && <button data-observe="PhotosStep" data-observe-target="PhotosStep.cover.3"
                 type="button" onClick={() => onChange([url, ...value.filter(photo => photo !== url)])}
                 className="absolute inset-x-0 bottom-0 bg-black/70 py-1 text-center text-xs font-semibold text-white">
                 Make cover
               </button>}
+              {oneItemPerPhoto && <span className="absolute bottom-0 inset-x-0 bg-black/70 py-1 text-center text-xs font-semibold text-white">Item {i + 1}</span>}
               <button data-observe="PhotosStep" data-observe-target="PhotosStep.remove.2"
                 type="button"
                 onClick={() => remove(url)}

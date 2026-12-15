@@ -74,7 +74,7 @@ export async function postAd(page: Page, ad: { title: string; timeSlots: string[
   return (await res.json()).id as string;
 }
 
-// New pickup accounts continue immediately; other new accounts verify an emailed link.
+// New pickup and posting accounts continue immediately; other new accounts verify an emailed link.
 
 /** Types the email on the log in / sign up screen and presses Continue. */
 export async function continueWithEmail(page: Page, email: string) {
@@ -88,7 +88,7 @@ export async function signUp(page: Page, email: string) {
   const next = new URL(page.url()).searchParams.get("next");
   const pickup = next && /^\/ads\/[^/?]+\?/.test(next) && new URL(next, BASE_URL).searchParams.has("slot");
   await continueWithEmail(page, email);
-  if (pickup) {
+  if (pickup || next === "/post" || next === "/post/several") {
     await page.waitForURL(url => url.pathname === new URL(next, BASE_URL).pathname);
     return;
   }

@@ -2,8 +2,9 @@ import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { MAX_PHOTOS, isUploadName, uploadNameFromUrl } from "@/lib/photos";
 
-// Server-only: where uploaded photos live on disk (outside /public, and gitignored).
-const UPLOAD_DIR = path.join(process.cwd(), "uploads");
+// Keep uploads outside replaceable release folders when an explicit directory is supplied.
+// The default retains the production Docker volume mounted at /app/uploads.
+const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads"));
 
 /** What the file's first bytes say it is. We never trust the name or the browser's type. */
 export function detectImageType(buf: Buffer): "jpeg" | "png" | "webp" | null {
