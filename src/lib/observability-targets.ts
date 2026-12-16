@@ -1,5 +1,10 @@
 // Static control names; never generated from user data.
 export const targets = [
+  "HomeBrowse.search.1",
+  "HomeBrowse.query.2",
+  "HomeBrowse.category.3",
+  "HomeBrowse.submit.4",
+  "HomeBrowse.clear.5",
   "AddressAutocomplete.publicArea.4",
   "AdEditor.publicArea.6",
   "AdWaitlist.toggle.1",

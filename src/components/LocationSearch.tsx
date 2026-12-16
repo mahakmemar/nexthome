@@ -16,7 +16,7 @@ type Suggestion = {
 
 type Coords = { latitude: number; longitude: number };
 
-export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
+export function LocationSearch({ initialPlace, compact = false, browseParams = {} }: { initialPlace?: string; compact?: boolean; browseParams?: { q?: string; category?: string } }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialPlace ?? "");
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -80,7 +80,7 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
     setQuery(place);
     setSuggestions([]);
     setOpen(false);
-    router.push(`/?${new URLSearchParams({ lat: String(latitude), lon: String(longitude), place })}`);
+    router.push(`/?${new URLSearchParams({ ...browseParams, lat: String(latitude), lon: String(longitude), place })}`);
   }
 
   function selectSuggestion(suggestion: Suggestion) {
@@ -92,7 +92,10 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
     setQuery("");
     setSuggestions([]);
     setError(null);
-    if (initialPlace) router.push("/");
+    if (initialPlace) {
+      const remaining = new URLSearchParams(browseParams).toString();
+      router.push(remaining ? `/?${remaining}` : "/");
+    }
   }
 
   async function fillAddressFromCoords(latitude: number, longitude: number) {
@@ -128,9 +131,9 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
   }
 
   return (
-    <div className="relative px-4 py-3">
-      <div className="flex items-center gap-2 rounded-[var(--radius-btn)] border border-brand-border bg-background px-3 py-2.5">
-        <MagnifyingGlassIcon className="h-4 w-4 flex-none text-neutral-400" />
+    <div className={compact ? "relative min-w-0" : "relative px-4 py-3"}>
+      <div className="flex items-center gap-2 rounded-[var(--radius-btn)] border border-brand-border bg-white px-3 py-2.5">
+        {compact ? <MapPinIcon aria-hidden="true" className="h-4 w-4 flex-none text-brand-navy" /> : <MagnifyingGlassIcon className="h-4 w-4 flex-none text-neutral-400" />}
         <input data-observe="LocationSearch" data-observe-target="LocationSearch.change.1"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -147,7 +150,7 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
           }}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           placeholder="Search your area or address"
-          className="w-full bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-400"
+          className="min-w-0 w-full bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-400"
         />
         {query && (
           <button data-observe="LocationSearch" data-observe-target="LocationSearch.clearSearch.2"
@@ -162,7 +165,7 @@ export function LocationSearch({ initialPlace }: { initialPlace?: string }) {
       </div>
 
       {open && (
-        <div className="absolute inset-x-4 top-full z-20 mt-1 overflow-hidden rounded-[var(--radius-card)] border border-brand-border bg-white shadow-lg">
+        <div className={`absolute ${compact ? "inset-x-0" : "inset-x-4"} top-full z-20 mt-1 overflow-hidden rounded-[var(--radius-card)] border border-brand-border bg-white shadow-lg`}>
           <button data-observe="LocationSearch" data-observe-target="LocationSearch.useCurrentLocation.3"
             onMouseDown={(e) => e.preventDefault()}
             onClick={useCurrentLocation}
