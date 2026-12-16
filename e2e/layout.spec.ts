@@ -18,7 +18,11 @@ test("browser tabs use the available width and adapt navigation on resize @deskt
   await expect.poll(width).toBe(1200);
   await expect(main.getByRole("link", { name: "SwapCommunity", exact: true })).toBeVisible();
 
-  await page.goto("/post");
+  await expect(main.locator('a[href^="/post"]')).toHaveCount(1);
+  await main.getByRole("link", { name: "Post advertisement", exact: true }).click();
+  await expect(page).toHaveURL(/\/post$/);
+  await expect(page.getByRole("navigation", { name: "Posting mode", exact: true })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Post advertisement", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("fixed-bar")).toHaveCSS("position", "static");
   await page.setViewportSize({ width: 600, height: 900 });
   await expect(page.getByTestId("fixed-bar")).toHaveCSS("position", "fixed");

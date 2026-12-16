@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { PlusCircleIcon, RectangleStackIcon } from "@heroicons/react/24/outline";
+import { PlusCircleIcon } from "@heroicons/react/24/outline";
 import { TagMark } from "@/components/TagMark";
 
 const LINKS = [
@@ -47,16 +47,10 @@ export function TopNav() {
 
       <div className="flex flex-none items-center gap-2">
         <Link data-observe="TopNav" data-observe-target="TopNav.navigate.3"
-          href="/post" aria-current={pathname === "/post" ? "page" : undefined}
+          href="/post" aria-current={pathname.startsWith("/post") ? "page" : undefined}
           className="flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-btn)] bg-brand-pink px-3 py-2 text-sm font-bold text-on-cta">
           <PlusCircleIcon className="h-5 w-5" />
-          Post an item
-        </Link>
-        <Link data-observe="TopNav" data-observe-target="TopNav.several.4"
-          href="/post/several" aria-current={pathname.startsWith("/post/several") ? "page" : undefined}
-          className="flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-btn)] border border-brand-navy bg-brand-tint px-3 py-2 text-sm font-bold text-brand-navy">
-          <RectangleStackIcon className="h-5 w-5" />
-          Post several items
+          Post advertisement
         </Link>
       </div>
     </nav>
