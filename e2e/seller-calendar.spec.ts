@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { loadScenario, newPage, pageAs, postAd, setClock } from "./sim";
 
-function calendar(page: Page) { return page.getByRole("region", { name: "Seller pickup calendar", exact: true }); }
+function calendar(page: Page) { return page.getByRole("region", { name: "Pickup schedule", exact: true }); }
 async function openCalendarDays(page: Page) {
   await calendar(page).waitFor();
   for (const day of await calendar(page).locator("details[data-pickup-day]").all()) {

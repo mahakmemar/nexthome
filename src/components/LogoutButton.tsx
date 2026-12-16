@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export function LogoutButton() {
+export function LogoutButton({ className }: { className?: string } = {}) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
@@ -24,7 +24,7 @@ export function LogoutButton() {
       type="button"
       onClick={logout}
       disabled={loading}
-      className="mt-1 w-full rounded-[var(--radius-btn)] border border-red-300 bg-white py-3 text-sm font-bold text-red-700 disabled:opacity-50"
+      className={className ?? "mt-1 w-full rounded-[var(--radius-btn)] border border-red-300 bg-white py-3 text-sm font-bold text-red-700 disabled:opacity-50"}
     >
       {loading ? "Logging out..." : "Log out"}
     </button>

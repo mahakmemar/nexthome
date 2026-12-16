@@ -11,8 +11,9 @@ const SetupContext = createContext<() => void>(() => {});
 const button = "rounded-[var(--radius-btn)] bg-brand-navy px-4 py-3 text-sm font-bold text-white disabled:opacity-50";
 const secondary = "rounded-[var(--radius-btn)] border border-brand-border px-4 py-3 text-sm font-semibold text-brand-navy disabled:opacity-50";
 
-export function AppSettingsButton({ rowClassName }: { rowClassName?: string } = {}) {
+export function AppSettingsButton({ rowClassName, children, className, ariaLabel }: { rowClassName?: string; children?: React.ReactNode; className?: string; ariaLabel?: string } = {}) {
   const open = useContext(SetupContext);
+  if (children) return <button data-observe="PwaProvider" data-observe-target="PwaProvider.open.1" type="button" className={className} aria-label={ariaLabel} onClick={open}>{children}</button>;
   if (rowClassName) {
     // As a row in a list of settings (the account page).
     return (
