@@ -3,11 +3,11 @@ import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { appUrl, exchangeCode, fetchProfile, isProvider } from "@/lib/oauth";
-import { signInWithProvider } from "@/lib/oauth-users";
+import { connectProviderToUser, signInWithProvider } from "@/lib/oauth-users";
 import { safeNext } from "@/lib/redirect";
-import { readPayload, startSession } from "@/lib/session";
+import { getSessionUser, readPayload, startSession } from "@/lib/session";
 
-type Handshake = { provider: string; state: string; verifier?: string; next: string; pickupJourney?: string };
+type Handshake = { provider: string; state: string; verifier?: string; next: string; pickupJourney?: string; linkUserId?: string };
 
 // Step 2: Google/Facebook sends the person back here with a one-time `code`.
 async function handleGET(req: NextRequest, { params }: { params: Promise<{ provider: string }> }) {
@@ -15,7 +15,8 @@ async function handleGET(req: NextRequest, { params }: { params: Promise<{ provi
   if (!isProvider(provider)) return new Response("Not found", { status: 404 });
 
   let returnTo = "/";
-  const fail = (code: string) => NextResponse.redirect(new URL(`/login?${new URLSearchParams({ error: code, next: returnTo })}`, appUrl()));
+  let linking = false;
+  const fail = (code: string) => NextResponse.redirect(new URL(linking ? "/welcome?connectionError=failed" : `/login?${new URLSearchParams({ error: code, next: returnTo })}`, appUrl()));
 
   // The handshake cookie works once: read it, then delete it, whatever happens next.
   const store = await cookies();
@@ -24,6 +25,7 @@ async function handleGET(req: NextRequest, { params }: { params: Promise<{ provi
 
   const handshake = raw ? readPayload<Handshake>(raw) : null;
   if (handshake?.provider === provider) returnTo = safeNext(handshake.next);
+  linking = Boolean(handshake?.linkUserId);
   const query = req.nextUrl.searchParams;
   if (query.get("error")) return fail(query.get("error") === "access_denied" ? "denied" : "failed");
   const code = query.get("code");
@@ -41,6 +43,13 @@ async function handleGET(req: NextRequest, { params }: { params: Promise<{ provi
   const profile = await fetchProfile(provider, accessToken);
   if (!profile) return fail("failed");
 
+  if (handshake.linkUserId) {
+    const current = await getSessionUser();
+    if (!current || current.id !== handshake.linkUserId) return fail("failed");
+    const linked = await connectProviderToUser(current.id, provider, profile);
+    if ("error" in linked) return fail(linked.error);
+    return NextResponse.redirect(new URL(`/welcome?connected=${provider}`, appUrl()));
+  }
   const result = await signInWithProvider(provider, profile);
   if ("error" in result) return fail(result.error);
 

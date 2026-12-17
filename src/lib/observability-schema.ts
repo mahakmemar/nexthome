@@ -2,7 +2,7 @@
 import { targets } from "./observability-targets";
 export const browserKinds = ["ui.click", "ui.submit", "ui.change", "ui.invalid", "ui.feedback", "page.view", "page.leave", "navigation", "browser.request", "browser.error", "browser.rejection", "browser.resource_error", "browser.online", "browser.offline", "web.vital", "wizard.step", "device.location"] as const;
 export const controls = [
-  "unknown", "navigation", "ShareCommunityBar", "HomeBrowse", "AuthForm", "EmailLinkSignIn", "CameraCapture", "LoginForm", "SignupForm", "ForgotPasswordForm", "ResetPasswordForm", "ChangePasswordForm",
+  "unknown", "navigation", "WelcomeAds", "AdminWelcomeInvites", "ShareCommunityBar", "HomeBrowse", "AuthForm", "EmailLinkSignIn", "CameraCapture", "LoginForm", "SignupForm", "ForgotPasswordForm", "ResetPasswordForm", "ChangePasswordForm",
   "PickUpButton", "OnTheWayButton", "CancelSpotButton", "MessagesSection", "LogoutButton", "RateBuyerForm", "DismissibleNotice",
   "PhotoCarousel", "LocationSearch", "AddressAutocomplete", "HorizontalScroller", "ThemeSwitcher", "ClaimSection", "PickupDay",
   "PwaProvider", "AppSettingsButton", "AdCard", "BottomNav", "TopNav", "OAuthButtons", "PostWizardPage",
@@ -13,7 +13,7 @@ export const controls = [
 export const steps = ["category", "time-slots", "address", "location-details", "details", "photos", "prohibited", "price", "publish"] as const;
 export const outcomes = ["success", "rejected", "error", "aborted", "started", "observed", "timeout", "denied", "unsupported"] as const;
 export const metrics = ["CLS", "INP", "LCP", "FCP", "TTFB"] as const;
-export const pages = ["/", "/ads", "/ads/[id]", "/ads/[id]/edit", "/my-ads", "/post", "/post/several", "/post/drafts/[id]", "/account", "/account/password", "/admin", "/login", "/signup", "/forgot-password", "/reset-password", "/email-sign-in", "/privacy", "/sim", "other"] as const;
+export const pages = ["/", "/ads", "/ads/[id]", "/ads/[id]/edit", "/my-ads", "/post", "/post/several", "/post/drafts/[id]", "/welcome", "/admin/welcome", "/account", "/account/password", "/admin", "/login", "/signup", "/forgot-password", "/reset-password", "/email-sign-in", "/privacy", "/sim", "other"] as const;
 export type BrowserEvent = {
   kind: typeof browserKinds[number]; traceId: string; spanId: string; parentId?: string;
   pageId: string; page: typeof pages[number]; time: number; duration: number;
@@ -34,6 +34,7 @@ export function pageRoute(path: string): typeof pages[number] {
 }
 export function apiRoute(path: string): string | undefined {
   const clean = path.split(/[?#]/)[0];
+  if (["/api/admin/welcome-invites", "/api/welcome", "/api/welcome/publish"].includes(clean)) return clean;
   if (clean === "/api/ad-drafts") return clean;
   if (/^\/api\/ad-drafts\/[^/]+$/.test(clean)) return "/api/ad-drafts/[id]";
   if (clean === "/api/pickup-funnel") return clean;
@@ -41,7 +42,7 @@ export function apiRoute(path: string): string | undefined {
   if (/^\/api\/ads\/[^/]+(?:\/(?:pick-up|cancel|on-the-way|complete|rate|messages|view|relist|waitlist))?$/.test(clean)) return clean.replace(/^\/api\/ads\/[^/]+/, "/api/ads/[id]");
   if (/^\/api\/ratings\/[^/]+\/correct$/.test(clean)) return "/api/ratings/[id]/correct";
   if (/^\/api\/ratings\/[^/]+\/dismiss$/.test(clean)) return "/api/ratings/[id]/dismiss";
-  if (/^\/api\/auth\/(google|facebook)\/(start|callback)$/.test(clean)) return clean.replace(/\/(google|facebook)\//, "/[provider]/");
+  if (/^\/api\/auth\/(google|facebook)\/(start|callback|connect)$/.test(clean)) return clean.replace(/\/(google|facebook)\//, "/[provider]/");
   if (/^\/api\/(ads|uploads|notifications|availability-alerts|health|geocode(?:\/reverse)?|auth\/(?:check-email|email-code(?:\/verify)?|email-link(?:\/verify)?|login|logout|signup|signup-pickup|signup-post|forgot-password|reset-password|change-password)|jobs\/release-missed|sim\/(?:clock|state|rules|jobs|outbox|scenario|login-as))$/.test(clean)) return clean;
 }
 const member = (values: readonly string[], value: unknown) => typeof value === "string" && values.includes(value);

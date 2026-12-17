@@ -70,7 +70,12 @@ export async function endSession() {
   const store = await cookies();
   const token = store.get(COOKIE_NAME)?.value;
   try {
-    if (token) await db.pushSubscription.deleteMany({ where: { sessionHash: createHash("sha256").update(token).digest("hex") } });
+    if (token) {
+      await db.pushSubscription.deleteMany({ where: { sessionHash: createHash("sha256").update(token).digest("hex") } });
+      const userId = readToken(token);
+      // Explicit sign-out also ends the short welcome-publish recovery window.
+      if (userId) await db.welcomeInvite.updateMany({ where: { userId, redeemedAt: { not: null } }, data: { redemptionHash: null } });
+    }
   } finally {
     store.delete(COOKIE_NAME);
   }

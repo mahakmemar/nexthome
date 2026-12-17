@@ -107,6 +107,7 @@ export default async function AdminPage({ searchParams }: {
       <div><p className="text-sm font-semibold text-neutral-500">SwapCommunity</p><h1 className="text-3xl font-bold">Admin dashboard</h1></div>
       <Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href={href({}, "google-analytics")} className="rounded-[var(--radius-btn)] border border-brand-border px-4 py-2 text-sm font-semibold">Refresh dashboard</Link>
     </div>
+    <Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href="/admin/welcome" className="inline-block rounded-xl bg-brand-navy px-5 py-3 font-bold text-white">Prepare welcome ads</Link>
     <section id="google-analytics" aria-labelledby="google-analytics-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h2 id="google-analytics-heading" className="text-xl font-bold">Google Analytics</h2><p className="mt-1 text-sm text-neutral-600">Website traffic and audience</p></div>

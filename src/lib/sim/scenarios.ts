@@ -105,6 +105,7 @@ async function wipe() {
   await db.emailSignInLink.deleteMany();
   await db.message.deleteMany();
   await db.rating.deleteMany();
+  await db.welcomeInvite.deleteMany();
   await db.adDraft.deleteMany();
   await db.ad.deleteMany();
   await db.oAuthAccount.deleteMany();

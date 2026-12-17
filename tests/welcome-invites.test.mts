@@ -1,0 +1,133 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { randomBytes } from "node:crypto";
+const directory = mkdtempSync(join(tmpdir(), "swap-welcome-"));
+Object.assign(process.env, { NODE_ENV: "test", DATABASE_URL: `file:${directory}/test.db`, UPLOAD_DIR: `${directory}/uploads`, SESSION_SECRET: "welcome-tests-secret-at-least-32-characters", APP_URL: "https://theswapcommunity.com" });
+execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "migrate", "deploy"], { env: process.env, stdio: "pipe" });
+mkdirSync(`${directory}/uploads`);
+const photo = "11111111-1111-4111-8111-111111111111.webp";
+writeFileSync(`${directory}/uploads/${photo}`, "uploaded-fixture");
+const { db } = await import("../src/lib/db");
+const { createWelcomeInvite, readWelcomeInvite, publishWelcomeInvite } = await import("../src/lib/welcome-invites");
+const { welcomeRequestAllowed } = await import("../src/lib/welcome-request");
+const { connectProviderToUser } = await import("../src/lib/oauth-users");
+const { localDateString, addDays, makeDatedSlot } = await import("../src/lib/slots");
+const tomorrow = makeDatedSlot(addDays(localDateString(new Date()), 1), 12);
+const nextDay = makeDatedSlot(addDays(localDateString(new Date()), 2), 14);
+const secret = randomBytes(32).toString("hex");
+const item = { title: "Oak chair", description: "A lovely chair", photos: [`/uploads/${photo}`], address: "123 Test Street", publicArea: "Vancouver", latitude: null, longitude: null, size: "M" as const, price: 12.50, priceMode: "charge" as const };
+let counter = 0;
+async function invite(count = 1, email = `seller-${++counter}@example.invalid`) {
+  return createWelcomeInvite({ name: "Seller", email, items: Array.from({ length: count }, () => item) }, "test-admin");
+}
+after(async () => { await db.$disconnect(); rmSync(directory, { recursive: true, force: true }); });
+
+test("private invitation stores hashed credentials, needs no pickup times, and reading never publishes or creates an account", async () => {
+  const email = "preview-only@example.invalid";
+  const created = await invite(2, email);
+  const stored = await db.welcomeInvite.findUniqueOrThrow({ where: { id: created.id } });
+  assert.notEqual(stored.tokenHash, created.token);
+  assert(!JSON.stringify(stored).includes(created.token));
+  const before = await db.ad.count();
+  const view = await readWelcomeInvite(created.token, secret);
+  assert.equal(view.items.length, 2);
+  assert.equal(view.items[0].title, item.title);
+  assert.equal(view.ads, undefined);
+  assert.equal(await db.ad.count(), before);
+  assert.equal(await db.user.findUnique({ where: { email } }), null);
+});
+
+test("publishes all items with distinct schedules atomically, creates one passwordless owner, and retries preserve ad ids", async () => {
+  const email = "publish@example.invalid";
+  const created = await invite(2, email);
+  const input = { token: created.token, browserSecret: secret, timeSlots: [[tomorrow], [nextDay]], confirmed: true as const };
+  const result = await publishWelcomeInvite(input);
+  assert.equal(result.ads.length, 2);
+  const user = await db.user.findUniqueOrThrow({ where: { email } });
+  assert.equal(user.id, result.userId);
+  assert.equal(user.passwordHash, null);
+  const ads = await db.ad.findMany({ where: { posterId: user.id }, orderBy: { id: "asc" } });
+  assert.equal(ads.length, 2);
+  assert.deepEqual(new Set(ads.map(ad => ad.timeSlots)), new Set([JSON.stringify([tomorrow]), JSON.stringify([nextDay])]));
+  assert.equal(await db.adDraft.count({ where: { ownerId: user.id, publishedAdId: { not: null } } }), 2);
+  const retry = await publishWelcomeInvite({ ...input, timeSlots: [] });
+  assert.deepEqual(new Set(retry.ads.map(ad => ad.id)), new Set(result.ads.map(ad => ad.id)));
+  assert.equal(await db.ad.count({ where: { posterId: user.id } }), 2);
+  await assert.rejects(publishWelcomeInvite({ ...input, browserSecret: randomBytes(32).toString("hex") }), /already been published/);
+  await db.welcomeInvite.update({ where: { id: created.id }, data: { redeemedAt: new Date(Date.now() - 11 * 60000) } });
+  await assert.rejects(publishWelcomeInvite(input), /already been published/);
+  assert.equal((await readWelcomeInvite(created.token, secret, user.id)).ads?.length, 2);
+});
+
+test("invalid times or missing photos leave every ad and the account uncreated", async () => {
+  const email = "invalid-slots@example.invalid";
+  const created = await invite(2, email);
+  await assert.rejects(publishWelcomeInvite({ token: created.token, browserSecret: secret, timeSlots: [[tomorrow], ["anytime"]], confirmed: true }), /Unknown time slot/);
+  assert.equal(await db.user.findUnique({ where: { email } }), null);
+  assert.equal((await db.welcomeInvite.findUniqueOrThrow({ where: { id: created.id } })).redeemedAt, null);
+  await assert.rejects(createWelcomeInvite({ name: "Seller", email, items: [{ ...item, photos: ["/uploads/22222222-2222-4222-8222-222222222222.webp"] }] }, "test-admin"), /photo/);
+});
+
+test("expired, revoked and invalid credentials fail without exposing drafts", async () => {
+  const expired = await invite();
+  await db.welcomeInvite.update({ where: { id: expired.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+  await assert.rejects(readWelcomeInvite(expired.token, secret), /expired/);
+  const revoked = await invite();
+  await db.welcomeInvite.update({ where: { id: revoked.id }, data: { revokedAt: new Date() } });
+  await assert.rejects(publishWelcomeInvite({ token: revoked.token, browserSecret: secret, timeSlots: [[tomorrow]], confirmed: true }), /no longer available/);
+  await assert.rejects(readWelcomeInvite(randomBytes(32).toString("hex"), secret), /no longer available/);
+});
+
+test("existing emails require the actual owner's authenticated session; another session cannot publish", async () => {
+  const user = await db.user.create({ data: { email: "existing@example.invalid", name: "Original", passwordHash: "existing-password" } });
+  const created = await invite(1, user.email!);
+  const input = { token: created.token, browserSecret: secret, timeSlots: [[tomorrow]], confirmed: true as const };
+  await assert.rejects(publishWelcomeInvite(input), /Sign in/);
+  await assert.rejects(publishWelcomeInvite(input, { id: "attacker", email: "other@example.invalid" }), /another account/);
+  const result = await publishWelcomeInvite(input, user);
+  assert.equal(result.userId, user.id);
+  assert.equal((await db.user.findUniqueOrThrow({ where: { id: user.id } })).passwordHash, "existing-password");
+});
+
+test("state-changing welcome requests require same origin and JSON", () => {
+  assert(welcomeRequestAllowed(new Request("https://theswapcommunity.com/api/welcome", { headers: { origin: "https://theswapcommunity.com", "content-type": "application/json" } })));
+  for (const headers of ([{ origin: "https://attacker.invalid", "content-type": "application/json" }, { origin: "https://theswapcommunity.com", "content-type": "text/plain" }, { "content-type": "application/json" }] as Record<string, string>[])) {
+    assert(!welcomeRequestAllowed(new Request("https://theswapcommunity.com/api/welcome", { headers })));
+  }
+});
+
+test("connecting Google or Facebook keeps ad ownership and never transfers a provider identity", async () => {
+  const first = await db.user.create({ data: { name: "Invited seller" } });
+  const other = await db.user.create({ data: { name: "Other account" } });
+  for (const provider of ["google", "facebook"] as const) {
+    const profile = { id: `${provider}-fixture-id`, name: "Provider name", email: "provider@example.invalid", emailVerified: true };
+    assert.deepEqual(await connectProviderToUser(first.id, provider, profile), { user: { id: first.id } });
+    assert.deepEqual(await connectProviderToUser(first.id, provider, profile), { user: { id: first.id } });
+    assert("error" in await connectProviderToUser(other.id, provider, profile));
+    assert("error" in await connectProviderToUser(first.id, provider, { ...profile, id: "second-identity" }));
+  }
+  assert.equal(await db.oAuthAccount.count({ where: { userId: first.id } }), 2);
+});
+
+test("welcome migration preserves existing ads, bookings, drafts and administrator access", async () => {
+  const { createRequire } = await import("node:module");
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const Database = createRequire(import.meta.url)("better-sqlite3");
+  const fixture = new Database(":memory:");
+  try {
+    const migration = "20261217000000_welcome_invites";
+    for (const name of readdirSync("prisma/migrations").filter(name => name < migration).sort()) fixture.exec(readFileSync(join("prisma/migrations", name, "migration.sql"), "utf8"));
+    fixture.exec(`INSERT INTO User (id,name,email,isAdmin) VALUES ('seller','Seller','seller@example.invalid',1), ('buyer','Buyer','buyer@example.invalid',0);
+      INSERT INTO Ad (id,title,description,category,size,photos,address,timeSlots,price,serviceFee,total,posterId,updatedAt,status,claimedById,claimedSlot)
+      VALUES ('booked','Existing item','Details','GIVE_AWAY','M','["/uploads/fixture.webp"]','Private address','["2026-12-18@14-15"]',15,0,15,'seller',CURRENT_TIMESTAMP,'CLAIMED','buyer','2026-12-18@14-15');
+      INSERT INTO AdDraft (id,ownerId,data,updatedAt) VALUES ('draft','seller','{"title":"Private draft"}',CURRENT_TIMESTAMP);`);
+    const before = ["User", "Ad", "AdDraft"].map(table => fixture.prepare(`SELECT * FROM ${table} ORDER BY id`).all());
+    fixture.exec(readFileSync(join("prisma/migrations", migration, "migration.sql"), "utf8"));
+    assert.deepEqual(["User", "Ad", "AdDraft"].map(table => fixture.prepare(`SELECT * FROM ${table} ORDER BY id`).all()), before);
+    assert.deepEqual(fixture.pragma("foreign_key_check"), []);
+  } finally { fixture.close(); }
+});

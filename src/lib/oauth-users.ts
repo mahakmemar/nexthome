@@ -42,3 +42,17 @@ export async function signInWithProvider(provider: ProviderId, profile: OAuthPro
     return { error: "failed" };
   }
 }
+
+/** Explicit linking requires the same signed-in account throughout the OAuth handshake. */
+export async function connectProviderToUser(userId: string, provider: ProviderId, profile: OAuthProfile): Promise<Result> {
+  try {
+    return await db.$transaction(async tx => {
+      const existing = await tx.oAuthAccount.findUnique({ where: { provider_providerAccountId: { provider, providerAccountId: profile.id } } });
+      if (existing) return existing.userId === userId ? { user: { id: userId } } : { error: "email_taken" };
+      const alreadyLinked = await tx.oAuthAccount.findFirst({ where: { userId, provider } });
+      if (alreadyLinked) return { error: "email_taken" };
+      await tx.oAuthAccount.create({ data: { userId, provider, providerAccountId: profile.id } });
+      return { user: { id: userId } };
+    });
+  } catch { return { error: "failed" }; }
+}

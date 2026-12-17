@@ -3,7 +3,7 @@ import { INITIAL_WIZARD_DATA } from "@/lib/wizard";
 
 export const MAX_BATCH_ITEMS = 10;
 export const draftIdSchema = z.string().uuid();
-export const draftDataSchema = z.object({
+export const draftFieldsSchema = z.object({
   title: z.string().trim().max(25),
   description: z.string().max(1000),
   photos: z.array(z.string().max(300)).min(1).max(5),
@@ -15,7 +15,8 @@ export const draftDataSchema = z.object({
   size: z.enum(["S", "M", "L", "XL"]).default("M"),
   price: z.number().min(0).max(1000000).default(0),
   priceMode: z.enum(["charge", "pay"]).default("charge"),
-}).transform(data => ({ ...INITIAL_WIZARD_DATA, ...data, category: "GIVE_AWAY" as const }));
+});
+export const draftDataSchema = draftFieldsSchema.transform(data => ({ ...INITIAL_WIZARD_DATA, ...data, category: "GIVE_AWAY" as const }));
 export const batchDraftSchema = z.object({
   items: z.array(z.object({ id: draftIdSchema, data: draftDataSchema })).min(1).max(MAX_BATCH_ITEMS),
 }).refine(batch => new Set(batch.items.map(item => item.id)).size === batch.items.length, "Each item needs its own draft");

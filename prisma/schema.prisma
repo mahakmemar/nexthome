@@ -58,6 +58,7 @@ model User {
   lastLoginAt  DateTime?
 
   adDrafts AdDraft[]
+  welcomeInvites WelcomeInvite[]
 
   postedAds  Ad[] @relation("PostedAds")
   claimedAds Ad[] @relation("ClaimedAds")
@@ -305,4 +306,23 @@ model AdDraft {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([ownerId, publishedAdId])
+}
+
+// Prepared marketplace ads stay private until the recipient explicitly publishes.
+// Neither the invitation secret nor its redemption-browser secret is stored raw.
+model WelcomeInvite {
+  id String @id @default(cuid())
+  tokenHash String @unique
+  name String
+  email String
+  drafts String
+  createdById String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  redeemedAt DateTime?
+  redemptionHash String?
+  userId String?
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([createdAt])
 }
