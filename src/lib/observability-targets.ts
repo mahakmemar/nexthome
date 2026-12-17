@@ -1,5 +1,9 @@
 // Static control names; never generated from user data.
 export const targets = [
+  "ShareCommunityBar.share.1",
+  "ShareCommunityBar.close.2",
+  "ShareCommunityBar.select.3",
+  "ShareCommunityBar.copy.4",
   "HomeBrowse.search.1",
   "HomeBrowse.query.2",
   "HomeBrowse.category.3",

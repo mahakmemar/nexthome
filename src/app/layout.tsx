@@ -4,6 +4,7 @@ import { Bricolage_Grotesque, Instrument_Sans, Geist_Mono } from "next/font/goog
 import "./globals.css";
 import { BottomNav } from "@/components/BottomNav";
 import { TopNav } from "@/components/TopNav";
+import { ShareCommunityBar } from "@/components/ShareCommunityBar";
 import { connection } from "next/server";
 import { getClock, isSimulate, simNow } from "@/lib/sim/state";
 import { PwaProvider } from "@/components/PwaProvider";
@@ -100,6 +101,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </a>
         )}
         <div className="app-shell flex min-h-screen flex-col">
+          <ShareCommunityBar />
           <PwaProvider accountId={user?.id ?? null}>
           <TopNav />
           {user && <AvailabilityAlerts key={user.id} />}
