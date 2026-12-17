@@ -26,4 +26,4 @@ export const welcomePublishSchema = welcomeAccessSchema.extend({
   confirmed: z.literal(true),
 });
 export type PreparedAd = z.infer<typeof preparedAdSchema>;
-export type WelcomeView = { account?: { name: string; email: string | null } | null; name: string; itemIds: string[]; draftVersion: number; items: PreparedAd[]; ads?: { id: string; title: string }[] };
+export type WelcomeView = { account?: { name: string; email: string | null } | null; name: string; itemIds: string[]; draftVersion: number; items: PreparedAd[]; removedCount?: number; ads?: { id: string; title: string }[] };

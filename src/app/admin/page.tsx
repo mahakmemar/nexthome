@@ -1,3 +1,4 @@
+import { AdminRemoveAd } from "@/components/AdminRemoveAd";
 import { GuestWelcomeDashboard } from "@/components/GuestWelcomeDashboard";
 import { PickupFunnelDashboard, pickupFunnelDays } from "@/components/PickupFunnelDashboard";
 import { slotLabel } from "@/lib/slots";
@@ -61,7 +62,7 @@ export default async function AdminPage({ searchParams }: {
       _count: { select: { postedAds: true } },
     }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (usersPage - 1) * PAGE_SIZE, take: PAGE_SIZE }),
     db.ad.findMany({ where: adWhere, select: {
-      id: true, title: true, status: true, isPaused: true, createdAt: true, claimedSlot: true,
+      id: true, title: true, status: true, isPaused: true, createdAt: true, claimedSlot: true, contentVersion: true, updatedAt: true,
       claimedBy: { select: { name: true, email: true } },
       poster: { select: { id: true, name: true, email: true } },
     }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (adsPage - 1) * PAGE_SIZE, take: PAGE_SIZE }),
@@ -154,7 +155,7 @@ export default async function AdminPage({ searchParams }: {
             const counts = adViews.find(view => view.adId === ad.id);
             const accounts = accountViews.find(view => view.adId === ad.id)?._count ?? 0;
             return <tr key={ad.id}>
-              <th scope="row" className={`${cell} font-semibold`}><Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href={`/ads/${ad.id}`} className="text-brand-blue underline">{ad.title}</Link></th>
+              <th scope="row" className={`${cell} font-semibold`}><Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href={`/ads/${ad.id}`} className="text-brand-blue underline">{ad.title}</Link><AdminRemoveAd id={ad.id} title={ad.title} version={ad.contentVersion} updatedAt={ad.updatedAt.toISOString()} /></th>
               <td className={cell}><span className="block font-medium">{ad.poster.name}</span><span className="break-all text-xs text-neutral-500">{ad.poster.email ?? "Social account · no email"}</span></td>
               <td className={cell}>{ad.isPaused ? "Paused" : statusLabels[ad.status]}</td><td className={cell}>{counts?._sum.views ?? 0}</td><td className={cell}>{accounts}</td><td className={cell}>{(counts?._count ?? 0) - accounts}</td><td className={cell}>{date(ad.createdAt)}</td>
               <td className={cell}>{ad.status !== "ACTIVE" && ad.claimedBy ? <><span className="block font-semibold">{ad.claimedBy.name}</span><span className="block break-all text-xs text-neutral-500">{ad.claimedBy.email ?? "Social account · no email"}</span><span className="block text-xs text-neutral-500">{ad.status === "COMPLETED" ? "Completed pickup" : "Booked for pickup"}</span></> : ad.status === "ACTIVE" ? "Not booked" : "No pickup user recorded"}</td>

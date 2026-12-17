@@ -2,7 +2,7 @@
 import { targets } from "./observability-targets";
 export const browserKinds = ["ui.click", "ui.submit", "ui.change", "ui.invalid", "ui.feedback", "page.view", "page.leave", "navigation", "browser.request", "browser.error", "browser.rejection", "browser.resource_error", "browser.online", "browser.offline", "web.vital", "wizard.step", "device.location"] as const;
 export const controls = [
-  "unknown", "navigation", "GuestAdEditor", "WelcomeAds", "WelcomeLinkActions", "WelcomeSignIn", "AdminWelcomeInvites", "ShareCommunityBar", "HomeBrowse", "AuthForm", "EmailLinkSignIn", "CameraCapture", "LoginForm", "SignupForm", "ForgotPasswordForm", "ResetPasswordForm", "ChangePasswordForm",
+  "unknown", "navigation", "AdminRemoveAd", "GuestAdEditor", "WelcomeAds", "WelcomeLinkActions", "WelcomeSignIn", "AdminWelcomeInvites", "ShareCommunityBar", "HomeBrowse", "AuthForm", "EmailLinkSignIn", "CameraCapture", "LoginForm", "SignupForm", "ForgotPasswordForm", "ResetPasswordForm", "ChangePasswordForm",
   "PickUpButton", "OnTheWayButton", "CancelSpotButton", "MessagesSection", "LogoutButton", "RateBuyerForm", "DismissibleNotice",
   "PhotoCarousel", "LocationSearch", "AddressAutocomplete", "HorizontalScroller", "ThemeSwitcher", "ClaimSection", "PickupDay",
   "PwaProvider", "AppSettingsButton", "AdCard", "BottomNav", "TopNav", "OAuthButtons", "PostWizardPage",
@@ -36,6 +36,7 @@ export function pageRoute(path: string): typeof pages[number] {
 export function apiRoute(path: string): string | undefined {
   const clean = path.split(/[?#]/)[0];
   if (["/api/admin/welcome-invites", "/api/welcome", "/api/welcome/publish"].includes(clean)) return clean;
+  if (/^\/api\/admin\/ads\/[^/]+$/.test(clean)) return "/api/admin/ads/[id]";
   if (clean === "/api/ad-drafts") return clean;
   if (/^\/api\/ad-drafts\/[^/]+$/.test(clean)) return "/api/ad-drafts/[id]";
   if (clean === "/api/pickup-funnel") return clean;

@@ -45,9 +45,11 @@ export async function readWelcomeInvite(token: string, secret: string, userId?: 
     });
   }
   const saved = invite.redeemedAt ? await db.adDraft.findMany({ where: { id: { in: drafts.map(d => d.id) }, ownerId: invite.userId! }, select: { id: true, publishedAdId: true } }) : undefined;
-  return { name: invite.name, itemIds: drafts.map(draft => draft.id), draftVersion: invite.draftVersion, items, authenticated: invite.userId === userId, ...(saved ? { ads: drafts.flatMap((draft, index) => {
+  const existing = saved ? await db.ad.findMany({ where: { id: { in: saved.flatMap(draft => draft.publishedAdId ? [draft.publishedAdId] : []) } }, select: { id: true } }) : [];
+  const available = new Set(existing.map(ad => ad.id));
+  return { name: invite.name, itemIds: drafts.map(draft => draft.id), draftVersion: invite.draftVersion, items, authenticated: invite.userId === userId, ...(saved ? { removedCount: drafts.length - existing.length, ads: drafts.flatMap((draft, index) => {
     const ad = saved.find(record => record.id === draft.id);
-    return ad?.publishedAdId ? [{ id: ad.publishedAdId, title: items[index].title }] : [];
+    return ad?.publishedAdId && available.has(ad.publishedAdId) ? [{ id: ad.publishedAdId, title: items[index].title }] : [];
   }) } : {}) };
 }
 

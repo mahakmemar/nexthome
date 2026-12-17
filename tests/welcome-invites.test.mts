@@ -277,3 +277,18 @@ test("guest edits reject invalid, expired, revoked and cross-invitation access; 
   await db.welcomeInvite.update({ where: { id: second.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
   await assert.rejects(editWelcomeDraft({ ...input, token: second.token, draftId: other.itemIds[0] }), /expired/);
 });
+
+test("Admin-removed welcome ads lose their links and cannot be resurrected by publication retry", async () => {
+  const { removeAdminAd } = await import("../src/lib/admin-ad-removal");
+  const created = await invite();
+  const owner = await db.user.create({ data: { name: "Removed ad owner" } });
+  const input = { token: created.token, browserSecret: secret, timeSlots: [[tomorrow]], confirmed: true as const };
+  const published = await publishWelcomeInvite(input, owner);
+  const ad = await db.ad.findUniqueOrThrow({ where: { id: published.ads[0].id } });
+  await removeAdminAd(ad.id, { confirmed: true, confirmedAgain: true, expectedVersion: ad.contentVersion, expectedUpdatedAt: ad.updatedAt.toISOString() });
+  const view = await readWelcomeInvite(created.token, secret, owner.id);
+  assert.deepEqual(view.ads, []);
+  assert.equal(view.removedCount, 1);
+  assert.deepEqual((await publishWelcomeInvite(input, owner)).ads, []);
+  assert.equal(await db.ad.count({ where: { id: ad.id } }), 0);
+});
