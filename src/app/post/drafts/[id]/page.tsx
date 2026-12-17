@@ -12,5 +12,5 @@ export default async function ReviewDraftPage({ params }: { params: Promise<{ id
   if (!draft) notFound();
   if (draft.publishedAdId) redirect(`/ads/${draft.publishedAdId}`);
   const data = draftDataSchema.parse(JSON.parse(draft.data));
-  return <PostWizard signedIn key={id} draftId={id} initialData={data} />;
+  return <PostWizard signedIn accountId={user.id} key={id} draftId={id} initialData={data} />;
 }

@@ -10,7 +10,7 @@ import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
 import { PostModeSwitcher } from "@/components/PostModeSwitcher";
 import { StepHeader } from "@/components/wizard/StepHeader";
 import { Continue } from "@/components/wizard/Continue";
-import { INITIAL_WIZARD_DATA, type WizardData } from "@/lib/wizard";
+import { INITIAL_WIZARD_DATA, type WizardData, type PreviousPickupLocation, withPreviousPickupLocation } from "@/lib/wizard";
 import { MAX_BATCH_ITEMS } from "@/lib/ad-drafts";
 import { slotLabel, sortSlots } from "@/lib/slots";
 
@@ -26,9 +26,9 @@ type Batch = {
 const INITIAL: Batch = { step: "photos", photos: [], items: [], shared: { ...INITIAL_WIZARD_DATA, category: "GIVE_AWAY" }, sameTimes: true };
 const buttonClass = "rounded-[var(--radius-btn)] border border-brand-border px-4 py-3 text-sm font-semibold";
 
-export function BatchPostWizard({ signedIn }: { signedIn: boolean }) {
+export function BatchPostWizard({ signedIn, accountId = null, previousLocation }: { signedIn: boolean; accountId?: string | null; previousLocation?: PreviousPickupLocation | null }) {
   const router = useRouter();
-  const [batch, setBatch] = useState<Batch>(INITIAL);
+  const [batch, setBatch] = useState<Batch>(() => ({ ...INITIAL, shared: withPreviousPickupLocation(INITIAL.shared, previousLocation) }));
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
@@ -41,18 +41,18 @@ export function BatchPostWizard({ signedIn }: { signedIn: boolean }) {
   useEffect(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY) || "null");
-      if (saved && Array.isArray(saved.photos) && Array.isArray(saved.items) && saved.shared && ["photos", "address", "times"].includes(saved.step)) {
+      if (saved && (!saved.ownerId || saved.ownerId === accountId) && Array.isArray(saved.photos) && Array.isArray(saved.items) && saved.shared && ["photos", "address", "times"].includes(saved.step)) {
         // Restore the unfinished batch even when an email link opens a new tab.
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        setBatch(saved);
+        setBatch({ ...saved, shared: withPreviousPickupLocation({ ...INITIAL.shared, ...saved.shared }, previousLocation) });
       }
     } catch { /* Start a fresh batch if old storage is unavailable. */ }
     setReady(true);
-  }, []);
+  }, [accountId, previousLocation]);
   useEffect(() => {
     if (!ready) return;
     try {
-      const saved = JSON.stringify(batch);
+      const saved = JSON.stringify({ ...batch, ownerId: accountId });
       localStorage.setItem(STORAGE_KEY, saved);
       sessionStorage.setItem(STORAGE_KEY, saved);
     }
@@ -60,7 +60,7 @@ export function BatchPostWizard({ signedIn }: { signedIn: boolean }) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setStorageAvailable(false);
     }
-  }, [batch, ready]);
+  }, [batch, ready, accountId]);
 
   function update(patch: Partial<Batch>) {
     setError(null);
@@ -130,6 +130,7 @@ export function BatchPostWizard({ signedIn }: { signedIn: boolean }) {
     {!busy && batch.step === "address" && <>
       <p className="mx-4 mt-4 text-sm text-neutral-600">{batch.items.length} items prepared. All ads start as free. Review the suggested details, size and price individually before publishing.</p>
       {batch.items.some(item => item.suggestionFailed) && <p role="status" className="mx-4 mt-3 text-sm text-amber-900">Some photo suggestions were unavailable. Those drafts will need a title and description during review.</p>}
+      {previousLocation && batch.shared.address === previousLocation.address && <p className="mx-4 mt-4 text-sm text-neutral-600">Your previous pickup address is filled in. You can change it below.</p>}
       <AddressStep address={batch.shared.address} publicArea={batch.shared.publicArea} latitude={batch.shared.latitude} longitude={batch.shared.longitude}
         onChange={patch => update({ shared: { ...batch.shared, ...patch } })} onContinue={() => update({ step: "times" })} />
     </>}

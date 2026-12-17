@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PostModeSwitcher } from "@/components/PostModeSwitcher";
 import { StepHeader } from "@/components/wizard/StepHeader";
-import { INITIAL_WIZARD_DATA, POST_AUTH_DRAFT_KEY, POST_DRAFT_KEY, SAVED_POST_DRAFT_KEY, STEPS, WizardData, restoreWizardStep } from "@/lib/wizard";
+import { INITIAL_WIZARD_DATA, POST_AUTH_DRAFT_KEY, POST_DRAFT_KEY, SAVED_POST_DRAFT_KEY, STEPS, WizardData, restoreWizardStep, type PreviousPickupLocation, withPreviousPickupLocation } from "@/lib/wizard";
 import { CategoryStep } from "@/components/wizard/CategoryStep";
 import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
 import { AddressStep } from "@/components/wizard/AddressStep";
@@ -36,11 +36,11 @@ const FIRST_STEP_INDEX = 0;
 // With only one category there is nothing to ask, so that step is skipped in both directions.
 const skipsStep = (i: number) => Boolean(ONLY_CATEGORY) && STEPS[i] === "category";
 
-export function PostWizard({ initialData, draftId, signedIn }: { initialData?: WizardData; draftId?: string; signedIn: boolean }) {
+export function PostWizard({ initialData, draftId, signedIn, accountId = null, previousLocation }: { initialData?: WizardData; draftId?: string; signedIn: boolean; accountId?: string | null; previousLocation?: PreviousPickupLocation | null }) {
   const draftKey = draftId ? `${DRAFT_KEY}:${draftId}` : DRAFT_KEY;
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(initialData ? STEPS.indexOf("publish") : FIRST_STEP_INDEX);
-  const [data, setData] = useState<WizardData>(initialData ?? { ...INITIAL_WIZARD_DATA, category: ONLY_CATEGORY });
+  const [data, setData] = useState<WizardData>(initialData ?? withPreviousPickupLocation({ ...INITIAL_WIZARD_DATA, category: ONLY_CATEGORY }, previousLocation));
   const [submitting, setSubmitting] = useState(false);
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const [needsAuth, setNeedsAuth] = useState(!signedIn);
@@ -56,25 +56,30 @@ export function PostWizard({ initialData, draftId, signedIn }: { initialData?: W
     try {
       const saved = window.sessionStorage.getItem(draftKey) || (!draftId ? window.localStorage.getItem(POST_AUTH_DRAFT_KEY) || window.localStorage.getItem(SAVED_POST_DRAFT_KEY) : null);
       if (saved) {
-        const draft = JSON.parse(saved) as { data?: Partial<WizardData>; step?: unknown; stepIndex?: unknown };
-        // sessionStorage only exists in the browser, so this can't be read while rendering.
-        /* eslint-disable react-hooks/set-state-in-effect */
-        if (draft.data) setData({ ...INITIAL_WIZARD_DATA, category: ONLY_CATEGORY, ...draft.data });
-        const restored = draftId ? STEPS.indexOf("publish") : restoreWizardStep(draft);
-        setStepIndex(skipsStep(restored) ? restored + 1 : restored);
-        /* eslint-enable react-hooks/set-state-in-effect */
+        const draft = JSON.parse(saved) as { data?: Partial<WizardData>; step?: unknown; stepIndex?: unknown; ownerId?: string | null };
+        if (!draft.ownerId || draft.ownerId === accountId) {
+          // sessionStorage only exists in the browser, so this can't be read while rendering.
+          /* eslint-disable react-hooks/set-state-in-effect */
+          if (draft.data) {
+            const restoredData = { ...INITIAL_WIZARD_DATA, category: ONLY_CATEGORY, ...draft.data };
+            setData(draftId ? restoredData : withPreviousPickupLocation(restoredData, previousLocation));
+          }
+          const restored = draftId ? STEPS.indexOf("publish") : restoreWizardStep(draft);
+          setStepIndex(skipsStep(restored) ? restored + 1 : restored);
+          /* eslint-enable react-hooks/set-state-in-effect */
+        }
       }
     } catch {
       // A draft that can't be read is simply dropped.
     }
     setDraftChecked(true);
-  }, [draftId, draftKey]);
+  }, [draftId, draftKey, accountId, previousLocation]);
 
   // Only start saving once the old draft has been read, or the empty form would overwrite it.
   useEffect(() => {
     if (!draftChecked) return;
     try {
-      const draft = JSON.stringify({ data, step: STEPS[stepIndex] });
+      const draft = JSON.stringify({ data, step: STEPS[stepIndex], ownerId: accountId });
       window.sessionStorage.setItem(draftKey, draft);
       if (!draftId) {
         if (needsAuth) window.localStorage.setItem(POST_AUTH_DRAFT_KEY, draft);
@@ -83,7 +88,7 @@ export function PostWizard({ initialData, draftId, signedIn }: { initialData?: W
     } catch {
       // Storage full or blocked: the form still works, it just can't be kept.
     }
-  }, [data, stepIndex, draftChecked, draftKey, draftId, needsAuth]);
+  }, [data, stepIndex, draftChecked, draftKey, draftId, needsAuth, accountId]);
 
   const step = STEPS[stepIndex];
   useEffect(() => { observeWizardStep(step); }, [step]);
@@ -126,7 +131,7 @@ export function PostWizard({ initialData, draftId, signedIn }: { initialData?: W
       return;
     }
     try {
-      const draft = JSON.stringify({ data, step: STEPS[stepIndex] });
+      const draft = JSON.stringify({ data, step: STEPS[stepIndex], ownerId: accountId });
       window.localStorage.setItem(SAVED_POST_DRAFT_KEY, draft);
       setPublishError(null);
       setSavedForLater(true);
@@ -246,6 +251,8 @@ export function PostWizard({ initialData, draftId, signedIn }: { initialData?: W
       )}
 
       {step === "address" && (
+        <>
+        {previousLocation && data.address === previousLocation.address && <p className="mx-4 mt-4 text-sm text-neutral-600">Your previous pickup address is filled in. You can change it below.</p>}
         <AddressStep
           address={data.address}
           publicArea={data.publicArea}
@@ -254,6 +261,7 @@ export function PostWizard({ initialData, draftId, signedIn }: { initialData?: W
           onChange={update}
           onContinue={goNext}
         />
+        </>
       )}
 
       {step === "details" && (

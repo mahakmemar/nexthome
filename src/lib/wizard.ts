@@ -69,3 +69,10 @@ export function restoreWizardStep(draft: { step?: unknown; stepIndex?: unknown }
   const step = saved === "location-details" || saved === "prohibited" ? "price" : saved;
   return Math.max(0, STEPS.findIndex(candidate => candidate === step));
 }
+
+export type PreviousPickupLocation = Pick<WizardData, "address" | "publicArea" | "latitude" | "longitude">;
+
+/** A typed or saved draft address takes precedence over the seller's last pickup location. */
+export function withPreviousPickupLocation(data: WizardData, previous?: PreviousPickupLocation | null): WizardData {
+  return previous && !data.address.trim() ? { ...data, ...previous } : data;
+}
