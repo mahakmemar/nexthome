@@ -11,3 +11,9 @@ Only a hash of the invitation secret is stored. The fragment is removed from the
 Prepared items are stored in WelcomeInvite, outside all public ad queries, until publication. Publication creates normal account-owned AdDraft records linked to their published Ads. Pending drafts aren't yet shown in a recipient's My ads because the guest has not yet chosen an authenticated identity. Editing prepared content currently means creating a replacement welcome link and revoking the old one.
 
 Tests use isolated databases and simulated email only. No customer invitations are sent by tests.
+
+## Admin access history
+
+The Admin dashboard's **Guest users & welcome links** section lists every created invitation with pagination, all its prepared ads (expand a title for a private preview), publication status, linked account, and published ad links. Link IDs identify invitation records; secret welcome URLs remain shown only when created.
+
+Successful guest `/api/welcome` reads record `firstOpenedAt` and `lastOpenedAt`; repeated reads preserve the first timestamp. Admin sessions/previews and landing-page HTML GETs don't count, and invalid/expired/revoked links don't record visits. A visit applies to the bundle of ads in that link. This is recorded browser access, not proof of the visitor's identity or that every ad was individually read. Older visits cannot be reconstructed; old invitations start with no recorded opens. No IP addresses or extra guest accounts are stored for this tracking.

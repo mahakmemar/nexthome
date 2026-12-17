@@ -321,6 +321,8 @@ model WelcomeInvite {
   expiresAt DateTime
   revokedAt DateTime?
   redeemedAt DateTime?
+  firstOpenedAt DateTime?
+  lastOpenedAt DateTime?
   redemptionHash String?
   userId String?
   user User? @relation(fields: [userId], references: [id], onDelete: Cascade)

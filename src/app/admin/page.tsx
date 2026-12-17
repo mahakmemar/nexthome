@@ -1,3 +1,4 @@
+import { GuestWelcomeDashboard } from "@/components/GuestWelcomeDashboard";
 import { PickupFunnelDashboard, pickupFunnelDays } from "@/components/PickupFunnelDashboard";
 import { slotLabel } from "@/lib/slots";
 import Link from "next/link";
@@ -24,7 +25,7 @@ function date(value: Date | null) {
 }
 
 export default async function AdminPage({ searchParams }: {
-  searchParams: Promise<{ q?: string; poster?: string; browser?: string; usersPage?: string; adsPage?: string; browsersPage?: string; analyticsDays?: string; funnelDays?: string; journeysPage?: string }>;
+  searchParams: Promise<{ q?: string; poster?: string; browser?: string; usersPage?: string; adsPage?: string; browsersPage?: string; analyticsDays?: string; funnelDays?: string; journeysPage?: string; guestLinksPage?: string }>;
 }) {
   const admin = await getSessionUser();
   if (!admin) redirect("/login?next=/admin");
@@ -90,7 +91,7 @@ export default async function AdminPage({ searchParams }: {
     { label: "Unique guest browsers viewing ads", value: guestCount },
   ];
   function href(changes: Record<string, string>, anchor: string) {
-    const query = new URLSearchParams({ ...(q ? { q } : {}), ...(poster ? { poster } : {}), ...(browser ? { browser } : {}), usersPage: String(usersPage), adsPage: String(adsPage), browsersPage: String(browsersPage), analyticsDays: String(days), funnelDays: String(pickupFunnelDays(params.funnelDays)), journeysPage: params.journeysPage ?? "1", ...changes });
+    const query = new URLSearchParams({ ...(q ? { q } : {}), ...(poster ? { poster } : {}), ...(browser ? { browser } : {}), usersPage: String(usersPage), adsPage: String(adsPage), browsersPage: String(browsersPage), analyticsDays: String(days), funnelDays: String(pickupFunnelDays(params.funnelDays)), journeysPage: params.journeysPage ?? "1", guestLinksPage: params.guestLinksPage ?? "1", ...changes });
     return `/admin?${query}#${anchor}`;
   }
   function pager(kind: "usersPage" | "adsPage" | "browsersPage", page: number, count: number, anchor: string) {
@@ -108,6 +109,7 @@ export default async function AdminPage({ searchParams }: {
       <Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href={href({}, "google-analytics")} className="rounded-[var(--radius-btn)] border border-brand-border px-4 py-2 text-sm font-semibold">Refresh dashboard</Link>
     </div>
     <Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href="/admin/welcome" className="inline-block rounded-xl bg-brand-navy px-5 py-3 font-bold text-white">Prepare welcome ads</Link>
+    <GuestWelcomeDashboard params={params} />
     <section id="google-analytics" aria-labelledby="google-analytics-heading" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h2 id="google-analytics-heading" className="text-xl font-bold">Google Analytics</h2><p className="mt-1 text-sm text-neutral-600">Website traffic and audience</p></div>

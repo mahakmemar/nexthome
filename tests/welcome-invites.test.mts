@@ -155,3 +155,48 @@ test("Google and Facebook identities claim guest bundles into one provider accou
     assert.equal((await db.ad.findUniqueOrThrow({ where: { id: result.ads[0].id } })).posterId, user.id);
   }
 });
+
+test("guest openings preserve first access, advance last access, and exclude administrative reads", async () => {
+  const created = await invite();
+  await readWelcomeInvite(created.token, secret);
+  let stored = await db.welcomeInvite.findUniqueOrThrow({ where: { id: created.id } });
+  assert.equal(stored.firstOpenedAt, null);
+  assert.equal(stored.lastOpenedAt, null);
+  const before = Date.now();
+  await Promise.all([readWelcomeInvite(created.token, secret, undefined, true), readWelcomeInvite(created.token, secret, undefined, true)]);
+  stored = await db.welcomeInvite.findUniqueOrThrow({ where: { id: created.id } });
+  assert(stored.firstOpenedAt && stored.lastOpenedAt);
+  assert(stored.firstOpenedAt.getTime() >= before);
+  assert(stored.lastOpenedAt >= stored.firstOpenedAt);
+  const first = stored.firstOpenedAt;
+  const old = new Date(first.getTime() - 10000);
+  await db.welcomeInvite.update({ where: { id: created.id }, data: { firstOpenedAt: old, lastOpenedAt: old } });
+  await readWelcomeInvite(created.token, secret, undefined, true);
+  stored = await db.welcomeInvite.findUniqueOrThrow({ where: { id: created.id } });
+  assert.deepEqual(stored.firstOpenedAt, old);
+  assert(stored.lastOpenedAt! >= first);
+  const last = stored.lastOpenedAt;
+  await readWelcomeInvite(created.token, secret, undefined, false);
+  assert.deepEqual((await db.welcomeInvite.findUniqueOrThrow({ where: { id: created.id } })).lastOpenedAt, last);
+  assert.equal(stored.redeemedAt, null);
+  const revoked = await invite();
+  await db.welcomeInvite.update({ where: { id: revoked.id }, data: { revokedAt: new Date() } });
+  await assert.rejects(readWelcomeInvite(revoked.token, secret, undefined, true), /no longer available/);
+  assert.equal((await db.welcomeInvite.findUniqueOrThrow({ where: { id: revoked.id } })).firstOpenedAt, null);
+});
+
+test("link-open migration preserves existing guest links and does not fabricate old visits", async () => {
+  const { createRequire } = await import("node:module");
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const Database = createRequire(import.meta.url)("better-sqlite3");
+  const fixture = new Database(":memory:");
+  try {
+    const migration = "20261217010000_welcome_link_opens";
+    for (const name of readdirSync("prisma/migrations").filter(name => name < migration).sort()) fixture.exec(readFileSync(join("prisma/migrations", name, "migration.sql"), "utf8"));
+    fixture.exec(`INSERT INTO WelcomeInvite (id,tokenHash,name,email,drafts,createdById,expiresAt) VALUES ('existing','hash','Guest','guest@example.invalid','[]','admin','2026-12-25')`);
+    const before = fixture.prepare('SELECT * FROM WelcomeInvite').get();
+    fixture.exec(readFileSync(join("prisma/migrations", migration, "migration.sql"), "utf8"));
+    assert.deepEqual(fixture.prepare('SELECT * FROM WelcomeInvite').get(), { ...before, firstOpenedAt: null, lastOpenedAt: null });
+    assert.deepEqual(fixture.pragma("foreign_key_check"), []);
+  } finally { fixture.close(); }
+});

@@ -29,12 +29,20 @@ function checkInvite(invite: WelcomeInvite | null) {
   if (!invite || invite.revokedAt || invite.expiresAt <= currentTime()) throw new WelcomeError("This welcome link has expired or is no longer available. Ask for a new link.", 410);
   return invite;
 }
-export async function readWelcomeInvite(token: string, secret: string, userId?: string) {
+export async function readWelcomeInvite(token: string, secret: string, userId?: string, recordAccess = false) {
   if (!/^[a-f0-9]{64}$/.test(secret)) throw new WelcomeError("Invalid welcome access", 400);
   const invite = checkInvite(await db.welcomeInvite.findUnique({ where: { tokenHash: hash(token) } }));
   if (invite.redeemedAt && invite.userId !== userId) throw new WelcomeError("These ads have already been published. Sign in to manage them.", 410);
   const drafts = JSON.parse(invite.drafts) as { id: string; data: unknown }[];
   const items = drafts.map(item => preparedAdSchema.parse(item.data));
+  if (recordAccess) {
+    const now = currentTime();
+    await db.$transaction(async tx => {
+      // Keep the first opening stable across reloads and concurrent requests.
+      await tx.welcomeInvite.updateMany({ where: { id: invite.id, firstOpenedAt: null }, data: { firstOpenedAt: now } });
+      await tx.welcomeInvite.updateMany({ where: { id: invite.id, OR: [{ lastOpenedAt: null }, { lastOpenedAt: { lt: now } }] }, data: { lastOpenedAt: now } });
+    });
+  }
   const saved = invite.redeemedAt ? await db.adDraft.findMany({ where: { id: { in: drafts.map(d => d.id) }, ownerId: invite.userId! }, select: { id: true, publishedAdId: true } }) : undefined;
   return { name: invite.name, items, authenticated: invite.userId === userId, ...(saved ? { ads: drafts.flatMap((draft, index) => {
     const ad = saved.find(record => record.id === draft.id);
