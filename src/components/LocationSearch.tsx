@@ -16,7 +16,7 @@ type Suggestion = {
 
 type Coords = { latitude: number; longitude: number };
 
-export function LocationSearch({ initialPlace, compact = false, browseParams = {} }: { initialPlace?: string; compact?: boolean; browseParams?: { q?: string; category?: string } }) {
+export function LocationSearch({ initialPlace, compact = false, browseParams = {}, basePath = "/" }: { initialPlace?: string; compact?: boolean; browseParams?: { q?: string; category?: string }; basePath?: "/" | "/ads" }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialPlace ?? "");
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -80,7 +80,7 @@ export function LocationSearch({ initialPlace, compact = false, browseParams = {
     setQuery(place);
     setSuggestions([]);
     setOpen(false);
-    router.push(`/?${new URLSearchParams({ ...browseParams, lat: String(latitude), lon: String(longitude), place })}`);
+    router.push(`${basePath}?${new URLSearchParams({ ...browseParams, lat: String(latitude), lon: String(longitude), place })}`);
   }
 
   function selectSuggestion(suggestion: Suggestion) {
@@ -94,7 +94,7 @@ export function LocationSearch({ initialPlace, compact = false, browseParams = {
     setError(null);
     if (initialPlace) {
       const remaining = new URLSearchParams(browseParams).toString();
-      router.push(remaining ? `/?${remaining}` : "/");
+      router.push(remaining ? `${basePath}?${remaining}` : basePath);
     }
   }
 

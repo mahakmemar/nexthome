@@ -1,13 +1,19 @@
 import { expect, test } from "@playwright/test";
 import { loadScenario, pageAs, postAd, setClock } from "./sim";
 
-test("browse homepage searches real ads and combines category and area filters @desktop", async ({ page, request }) => {
+test("home keeps only location search and All ads combines item, category and area filters @desktop", async ({ page, request }) => {
   await loadScenario(request, "booked-ads");
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Someone’s extra.");
+  await expect(page.getByPlaceholder("Search your area or address")).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: "Search ads", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Item categories" })).toHaveCount(0);
+  await page.goto("/?q=lamp&category=Furniture");
+  await expect(page.getByRole("region", { name: "Ads in your area", exact: true }).getByRole("link")).toHaveCount(4);
+  await page.goto("/ads");
   await page.getByRole("searchbox", { name: "Search ads", exact: true }).fill("lamp");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  const results = page.getByRole("region", { name: "Ads in your area", exact: true });
+  const results = page.getByRole("region", { name: "Ad results", exact: true });
   await expect(results.getByRole("link")).toHaveCount(1);
   await expect(results).toContainText("Free lamp (Ben, tomorrow 10:00)");
   await page.getByRole("navigation", { name: "Item categories" }).getByRole("link", { name: "Furniture", exact: true }).click();
@@ -16,12 +22,15 @@ test("browse homepage searches real ads and combines category and area filters @
   await page.getByPlaceholder("Search your area or address").fill("Victoria");
   await page.getByRole("button", { name: /Victoria/ }).first().click();
   await expect(page).toHaveURL(/q=lamp&category=Furniture&lat=/);
-  await expect(page.getByRole("region", { name: "Ads near Victoria", exact: true })).toContainText("No ads match these filters.");
+  await expect(page.locator("body")).toContainText("No ads match these filters.");
   await page.getByRole("link", { name: "Clear filters", exact: true }).first().click();
   await expect(page).toHaveURL(/place=Victoria/);
   await expect.poll(() => new URL(page.url()).searchParams.has("q")).toBe(false);
   await expect.poll(() => new URL(page.url()).searchParams.has("category")).toBe(false);
   await expect(page.getByText("No ads within 15 km of Victoria.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear search", exact: true }).click();
+  await expect(page).toHaveURL(/\/ads$/);
+  await expect(page.getByRole("heading", { name: "All ads", exact: true })).toBeVisible();
 });
 
 test("pickup previews show the next offered time and completed items stay separate @desktop", async ({ browser, request }, info) => {
@@ -52,6 +61,6 @@ test("new ads without an assigned category are included in Other items @desktop"
     timeSlots: ["2026-12-06@10-11"],
   } });
   expect(created.status()).toBe(201);
-  await seller.goto("/?category=Other+items");
-  await expect(seller.getByRole("region", { name: "Ads in your area", exact: true }).getByRole("link", { name: /New unsorted item/ })).toBeVisible();
+  await seller.goto("/ads?category=Other+items");
+  await expect(seller.getByRole("region", { name: "Ad results", exact: true }).getByRole("link", { name: /New unsorted item/ })).toBeVisible();
 });
