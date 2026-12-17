@@ -16,7 +16,7 @@ async function handleGET(req: NextRequest, { params }: { params: Promise<{ provi
 
   let returnTo = "/";
   let linking = false;
-  const fail = (code: string) => NextResponse.redirect(new URL(linking ? "/welcome?connectionError=failed" : `/login?${new URLSearchParams({ error: code, next: returnTo })}`, appUrl()));
+  const fail = (code: string) => NextResponse.redirect(new URL(linking ? "/welcome?connectionError=failed" : returnTo === "/welcome" ? `/welcome?authError=${code}` : `/login?${new URLSearchParams({ error: code, next: returnTo })}`, appUrl()));
 
   // The handshake cookie works once: read it, then delete it, whatever happens next.
   const store = await cookies();
@@ -54,7 +54,7 @@ async function handleGET(req: NextRequest, { params }: { params: Promise<{ provi
   if ("error" in result) return fail(result.error);
 
   await startSession(result.user.id, provider, handshake.pickupJourney);
-  return NextResponse.redirect(new URL(safeNext(handshake.next), appUrl()));
+  return NextResponse.redirect(new URL(handshake.next === "/welcome" ? "/welcome?welcomeSignedIn=1" : safeNext(handshake.next), appUrl()));
 }
 
 export const GET = observeRoute("auth.oauth.callback", "/api/auth/[provider]/callback", handleGET);

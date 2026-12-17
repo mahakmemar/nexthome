@@ -29,15 +29,10 @@ function checkInvite(invite: WelcomeInvite | null) {
   if (!invite || invite.revokedAt || invite.expiresAt <= currentTime()) throw new WelcomeError("This welcome link has expired or is no longer available. Ask for a new link.", 410);
   return invite;
 }
-function canRecover(invite: WelcomeInvite, secret: string, userId?: string) {
-  return invite.userId && (invite.userId === userId || (
-    invite.redemptionHash === hash(secret) && invite.redeemedAt &&
-    currentTime().getTime() - invite.redeemedAt.getTime() < 10 * 60_000
-  ));
-}
 export async function readWelcomeInvite(token: string, secret: string, userId?: string) {
+  if (!/^[a-f0-9]{64}$/.test(secret)) throw new WelcomeError("Invalid welcome access", 400);
   const invite = checkInvite(await db.welcomeInvite.findUnique({ where: { tokenHash: hash(token) } }));
-  if (invite.redeemedAt && !canRecover(invite, secret, userId)) throw new WelcomeError("These ads have already been published. Sign in to manage them.", 410);
+  if (invite.redeemedAt && invite.userId !== userId) throw new WelcomeError("These ads have already been published. Sign in to manage them.", 410);
   const drafts = JSON.parse(invite.drafts) as { id: string; data: unknown }[];
   const items = drafts.map(item => preparedAdSchema.parse(item.data));
   const saved = invite.redeemedAt ? await db.adDraft.findMany({ where: { id: { in: drafts.map(d => d.id) }, ownerId: invite.userId! }, select: { id: true, publishedAdId: true } }) : undefined;
@@ -49,13 +44,13 @@ export async function readWelcomeInvite(token: string, secret: string, userId?: 
 
 export async function publishWelcomeInvite(input: z.infer<typeof welcomePublishSchema>, signedIn?: { id: string; email: string | null }) {
   const data = welcomePublishSchema.parse(input);
-  // One transaction publishes the entire batch, claims the email and redeems the link.
+  if (!signedIn) throw new WelcomeError("Choose Facebook, Google or email to publish your reviewed ads.", 401);
+  // The authenticated identity claims the guest bundle; invitation email is contact information only.
   return db.$transaction(async tx => {
     const invite = checkInvite(await tx.welcomeInvite.findUnique({ where: { tokenHash: hash(data.token) } }));
-    if (signedIn && signedIn.email !== invite.email) throw new WelcomeError("You are signed in to another account. Sign out before publishing these ads.", 409);
     const drafts = JSON.parse(invite.drafts) as { id: string; data: unknown }[];
     if (invite.redeemedAt) {
-      if (!canRecover(invite, data.browserSecret, signedIn?.id)) throw new WelcomeError("These ads have already been published. Sign in to manage them.", 410);
+      if (invite.userId !== signedIn.id) throw new WelcomeError("These ads have already been published. Sign in to manage them.", 410);
       const saved = await tx.adDraft.findMany({ where: { id: { in: drafts.map(d => d.id) }, ownerId: invite.userId! }, select: { publishedAdId: true } });
       const ads = await tx.ad.findMany({ where: { id: { in: saved.map(d => d.publishedAdId!) } }, select: { id: true, title: true } });
       return { userId: invite.userId!, ads };
@@ -70,10 +65,8 @@ export async function publishWelcomeInvite(input: z.infer<typeof welcomePublishS
       if (!photos.ok) throw new WelcomeError(photos.error);
       items.push({ ...item, id: draft.id, timeSlots: slots.slots, photos: photos.photos });
     }
-    let user = await tx.user.findUnique({ where: { email: invite.email }, select: { id: true } });
-    // An invitation can never grant access to an existing account by itself.
-    if (user && user.id !== signedIn?.id) throw new WelcomeError("An account already uses this email. Sign in with your email link, then return here to publish.", 401);
-    user ??= await tx.user.create({ data: { name: invite.name, email: invite.email }, select: { id: true } });
+    const user = await tx.user.findUnique({ where: { id: signedIn.id }, select: { id: true } });
+    if (!user) throw new WelcomeError("Sign in again to publish your ads.", 401);
     const claimed = await tx.welcomeInvite.updateMany({ where: { id: invite.id, redeemedAt: null, revokedAt: null }, data: { redeemedAt: currentTime(), redemptionHash: hash(data.browserSecret), userId: user.id } });
     if (!claimed.count) throw new WelcomeError("This link has already been used. Refresh to see your ads.", 409);
     const ads = [];

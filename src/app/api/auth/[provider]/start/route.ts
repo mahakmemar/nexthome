@@ -21,7 +21,7 @@ async function handleGET(req: NextRequest, { params }: { params: Promise<{ provi
   const pickupJourney = tracked ? candidate : undefined;
   const config = providerConfig(provider);
   if (!config) {
-    return NextResponse.redirect(new URL(`/login?${new URLSearchParams({ error: "not_configured", next })}`, appUrl()));
+    return NextResponse.redirect(new URL(next === "/welcome" ? "/welcome?authError=not_configured" : `/login?${new URLSearchParams({ error: "not_configured", next })}`, appUrl()));
   }
 
   const state = newState();
@@ -32,7 +32,7 @@ async function handleGET(req: NextRequest, { params }: { params: Promise<{ provi
     signPayload({ provider, state, verifier, next, pickupJourney }, HANDSHAKE_MINUTES * 60 * 1000),
     {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: process.env.NODE_ENV === "production" && process.env.SIMULATE !== "1",
       sameSite: "lax", // must come back with the provider's redirect
       path: "/api/auth",
       maxAge: HANDSHAKE_MINUTES * 60,

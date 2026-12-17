@@ -14,7 +14,7 @@ writeFileSync(`${directory}/uploads/${photo}`, "uploaded-fixture");
 const { db } = await import("../src/lib/db");
 const { createWelcomeInvite, readWelcomeInvite, publishWelcomeInvite } = await import("../src/lib/welcome-invites");
 const { welcomeRequestAllowed } = await import("../src/lib/welcome-request");
-const { connectProviderToUser } = await import("../src/lib/oauth-users");
+const { connectProviderToUser, signInWithProvider } = await import("../src/lib/oauth-users");
 const { localDateString, addDays, makeDatedSlot } = await import("../src/lib/slots");
 const tomorrow = makeDatedSlot(addDays(localDateString(new Date()), 1), 12);
 const nextDay = makeDatedSlot(addDays(localDateString(new Date()), 2), 14);
@@ -41,32 +41,37 @@ test("private invitation stores hashed credentials, needs no pickup times, and r
   assert.equal(await db.user.findUnique({ where: { email } }), null);
 });
 
-test("publishes all items with distinct schedules atomically, creates one passwordless owner, and retries preserve ad ids", async () => {
+test("authenticated account claims all guest drafts with independent times, without an extra account; retries preserve ad ids", async () => {
   const email = "publish@example.invalid";
   const created = await invite(2, email);
   const input = { token: created.token, browserSecret: secret, timeSlots: [[tomorrow], [nextDay]], confirmed: true as const };
-  const result = await publishWelcomeInvite(input);
+  await assert.rejects(publishWelcomeInvite(input), /Choose Facebook/);
+  assert.equal(await db.user.findUnique({ where: { email } }), null);
+  const user = await db.user.create({ data: { name: "Chosen identity", email: "chosen-login@example.invalid" } });
+  const result = await publishWelcomeInvite(input, user);
   assert.equal(result.ads.length, 2);
-  const user = await db.user.findUniqueOrThrow({ where: { email } });
+  assert.equal(await db.user.findUnique({ where: { email } }), null);
   assert.equal(user.id, result.userId);
   assert.equal(user.passwordHash, null);
   const ads = await db.ad.findMany({ where: { posterId: user.id }, orderBy: { id: "asc" } });
   assert.equal(ads.length, 2);
   assert.deepEqual(new Set(ads.map(ad => ad.timeSlots)), new Set([JSON.stringify([tomorrow]), JSON.stringify([nextDay])]));
   assert.equal(await db.adDraft.count({ where: { ownerId: user.id, publishedAdId: { not: null } } }), 2);
-  const retry = await publishWelcomeInvite({ ...input, timeSlots: [] });
+  const retry = await publishWelcomeInvite({ ...input, timeSlots: [] }, user);
   assert.deepEqual(new Set(retry.ads.map(ad => ad.id)), new Set(result.ads.map(ad => ad.id)));
   assert.equal(await db.ad.count({ where: { posterId: user.id } }), 2);
-  await assert.rejects(publishWelcomeInvite({ ...input, browserSecret: randomBytes(32).toString("hex") }), /already been published/);
-  await db.welcomeInvite.update({ where: { id: created.id }, data: { redeemedAt: new Date(Date.now() - 11 * 60000) } });
-  await assert.rejects(publishWelcomeInvite(input), /already been published/);
+  await assert.rejects(publishWelcomeInvite(input), /Choose Facebook/);
+  const other = await db.user.create({ data: { name: "Other" } });
+  await assert.rejects(publishWelcomeInvite(input, other), /already been published/);
+  await assert.rejects(readWelcomeInvite(created.token, secret), /already been published/);
   assert.equal((await readWelcomeInvite(created.token, secret, user.id)).ads?.length, 2);
 });
 
 test("invalid times or missing photos leave every ad and the account uncreated", async () => {
   const email = "invalid-slots@example.invalid";
   const created = await invite(2, email);
-  await assert.rejects(publishWelcomeInvite({ token: created.token, browserSecret: secret, timeSlots: [[tomorrow], ["anytime"]], confirmed: true }), /Unknown time slot/);
+  const owner = await db.user.create({ data: { name: "Invalid times owner" } });
+  await assert.rejects(publishWelcomeInvite({ token: created.token, browserSecret: secret, timeSlots: [[tomorrow], ["anytime"]], confirmed: true }, owner), /Unknown time slot/);
   assert.equal(await db.user.findUnique({ where: { email } }), null);
   assert.equal((await db.welcomeInvite.findUniqueOrThrow({ where: { id: created.id } })).redeemedAt, null);
   await assert.rejects(createWelcomeInvite({ name: "Seller", email, items: [{ ...item, photos: ["/uploads/22222222-2222-4222-8222-222222222222.webp"] }] }, "test-admin"), /photo/);
@@ -78,16 +83,17 @@ test("expired, revoked and invalid credentials fail without exposing drafts", as
   await assert.rejects(readWelcomeInvite(expired.token, secret), /expired/);
   const revoked = await invite();
   await db.welcomeInvite.update({ where: { id: revoked.id }, data: { revokedAt: new Date() } });
-  await assert.rejects(publishWelcomeInvite({ token: revoked.token, browserSecret: secret, timeSlots: [[tomorrow]], confirmed: true }), /no longer available/);
+  const owner = await db.user.create({ data: { name: "Revoked owner" } });
+  await assert.rejects(publishWelcomeInvite({ token: revoked.token, browserSecret: secret, timeSlots: [[tomorrow]], confirmed: true }, owner), /no longer available/);
   await assert.rejects(readWelcomeInvite(randomBytes(32).toString("hex"), secret), /no longer available/);
 });
 
-test("existing emails require the actual owner's authenticated session; another session cannot publish", async () => {
+test("welcome links never sign into the invitation email account; the chosen authenticated account receives the ads", async () => {
   const user = await db.user.create({ data: { email: "existing@example.invalid", name: "Original", passwordHash: "existing-password" } });
   const created = await invite(1, user.email!);
   const input = { token: created.token, browserSecret: secret, timeSlots: [[tomorrow]], confirmed: true as const };
-  await assert.rejects(publishWelcomeInvite(input), /Sign in/);
-  await assert.rejects(publishWelcomeInvite(input, { id: "attacker", email: "other@example.invalid" }), /another account/);
+  await assert.rejects(publishWelcomeInvite(input), /Choose Facebook/);
+  await assert.rejects(publishWelcomeInvite(input, { id: "nonexistent", email: "other@example.invalid" }), /Sign in again/);
   const result = await publishWelcomeInvite(input, user);
   assert.equal(result.userId, user.id);
   assert.equal((await db.user.findUniqueOrThrow({ where: { id: user.id } })).passwordHash, "existing-password");
@@ -130,4 +136,22 @@ test("welcome migration preserves existing ads, bookings, drafts and administrat
     assert.deepEqual(["User", "Ad", "AdDraft"].map(table => fixture.prepare(`SELECT * FROM ${table} ORDER BY id`).all()), before);
     assert.deepEqual(fixture.pragma("foreign_key_check"), []);
   } finally { fixture.close(); }
+});
+
+
+test("Google and Facebook identities claim guest bundles into one provider account and repeat sign-in reuses it", async () => {
+  for (const provider of ["google", "facebook"] as const) {
+    const created = await invite(1, `contact-${provider}@example.invalid`);
+    const profile = { id: `guest-${provider}-identity`, name: "Social guest", email: `social-${provider}@example.invalid`, emailVerified: provider === "google" };
+    const before = await db.user.count();
+    const identity = await signInWithProvider(provider, profile);
+    assert("user" in identity);
+    const user = await db.user.findUniqueOrThrow({ where: { id: identity.user.id } });
+    const result = await publishWelcomeInvite({ token: created.token, browserSecret: secret, timeSlots: [[tomorrow]], confirmed: true }, user);
+    assert.equal(result.userId, identity.user.id);
+    assert.deepEqual(await signInWithProvider(provider, profile), identity);
+    assert.equal(await db.user.count(), before + 1);
+    assert.equal(await db.user.findUnique({ where: { email: `contact-${provider}@example.invalid` } }), null);
+    assert.equal((await db.ad.findUniqueOrThrow({ where: { id: result.ads[0].id } })).posterId, user.id);
+  }
 });
