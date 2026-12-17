@@ -123,8 +123,8 @@ export default async function AdDetailPage({
 
         <p className="mt-4 whitespace-pre-line text-neutral-700">{ad.description}</p>
 
-        {ad.status === "ACTIVE" && isPoster && (
-          <SellerTimesSection adId={ad.id} timeSlots={upcoming} contentVersion={ad.contentVersion} />
+        {isPoster && (ad.status === "ACTIVE" || ad.status === "CLAIMED") && (
+          <SellerTimesSection key={`${ad.id}:${ad.status}`} adId={ad.id} timeSlots={ad.status === "CLAIMED" ? offered : upcoming} contentVersion={ad.contentVersion} booked={ad.status === "CLAIMED"} bookedSlot={ad.claimedSlot} />
         )}
         {ad.status === "ACTIVE" && !isPoster && (
           <ClaimSection

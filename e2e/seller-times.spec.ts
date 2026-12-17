@@ -39,6 +39,9 @@ test("sellers edit times on their ad and cannot book their own item @desktop", a
   await expect(buyer.getByText("You have booked Today 15:00–16:00 to pick up this item.")).toBeVisible();
   await seller.reload();
   await expect(seller.getByTestId("booking-status")).toContainText("Today 15:00–16:00");
+  await expect(seller.getByTestId("seller-booked-time")).toContainText("Today 15:00–16:00");
+  await expect(seller.getByTestId("seller-booked-slot")).toContainText("15:00–16:00");
+  await expect(seller.getByRole("button", { name: "Save times", exact: true })).toHaveCount(0);
   await expect(seller.getByRole("button", { name: "Edit times", exact: true })).toHaveCount(0);
 });
 
@@ -107,4 +110,35 @@ test("editing times while a buyer books cannot leave a booking for a removed tim
     expect(ad.status).toBe("CLAIMED");
     expect(JSON.parse(ad.timeSlots)).toContain(ad.claimedSlot);
   }
+});
+
+
+test("booked sellers see the selected time and offered schedule read-only, including when the buyer is on the way @desktop", async ({ browser, request }, info) => {
+  const { ads } = await loadScenario(request, "booked-ads");
+  const seller = await pageAs(browser, "poster", info.project.use.viewport);
+  const buyer = await pageAs(browser, "buyer2");
+  const path = `/api/ads/${ads.tomorrow}`;
+  const original = await (await seller.request.get(path)).json();
+  await seller.goto(`/ads/${ads.tomorrow}`);
+  const times = seller.getByRole("region", { name: "Pick-up times", exact: true });
+  await expect(times.getByTestId("seller-booked-time")).toContainText("Tomorrow 10:00–11:00");
+  await expect(times.getByTestId("seller-booked-slot")).toContainText("Booked time");
+  await expect(times.getByTestId("seller-booked-slot")).toBeVisible();
+  await expect(times.getByRole("button", { name: "Edit times", exact: true })).toHaveCount(0);
+  await expect(times.getByRole("button", { name: "Save times", exact: true })).toHaveCount(0);
+  await expect(times.getByRole("radio")).toHaveCount(0);
+  expect((await seller.request.patch(path, { data: { timeSlots: ["2026-12-07@14-15"], expectedVersion: original.contentVersion } })).status()).toBe(409);
+  await setClock(request, "2026-12-06T09:45", false);
+  expect((await buyer.request.post(`${path}/on-the-way`)).status()).toBe(200);
+  await seller.reload();
+  await expect(seller.getByTestId("booking-status")).toContainText("on the way");
+  await expect(times.getByTestId("seller-booked-time")).toContainText("Today 10:00–11:00");
+  const unchanged = await (await seller.request.get(path)).json();
+  expect(unchanged.claimedSlot).toBe(original.claimedSlot);
+  expect(unchanged.timeSlots).toBe(original.timeSlots);
+  expect(await seller.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect((await buyer.request.post(`${path}/cancel`)).status()).toBe(200);
+  await seller.reload();
+  await expect(seller.getByTestId("seller-booked-time")).toHaveCount(0);
+  await expect(times.getByRole("button", { name: "Edit times", exact: true })).toBeVisible();
 });
