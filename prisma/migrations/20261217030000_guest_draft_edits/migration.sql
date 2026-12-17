@@ -1,0 +1,1 @@
+ALTER TABLE "WelcomeInvite" ADD COLUMN "draftVersion" INTEGER NOT NULL DEFAULT 0;

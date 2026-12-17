@@ -1,5 +1,5 @@
 /** "Continue with Google / Facebook" buttons and the "or" divider above the email form. */
-export function OAuthButtons({ next, pickupJourneyToken, onContinue }: { next?: string; pickupJourneyToken?: string; onContinue?: () => void }) {
+export function OAuthButtons({ next, pickupJourneyToken, onContinue, showEmailDivider = true }: { next?: string; pickupJourneyToken?: string; onContinue?: () => void; showEmailDivider?: boolean }) {
   const params = new URLSearchParams();
   if (next) params.set("next", next);
   if (pickupJourneyToken) params.set("pickupJourney", pickupJourneyToken);
@@ -28,11 +28,11 @@ export function OAuthButtons({ next, pickupJourneyToken, onContinue }: { next?: 
           Continue with Facebook
         </a>
       </div>
-      <div className="mt-6 flex items-center gap-3 text-sm text-neutral-500">
+      {showEmailDivider && <div className="mt-6 flex items-center gap-3 text-sm text-neutral-500">
         <span className="h-px flex-1 bg-brand-border" />
         or use your email
         <span className="h-px flex-1 bg-brand-border" />
-      </div>
+      </div>}
     </div>
   );
 }

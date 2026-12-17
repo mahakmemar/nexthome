@@ -234,3 +234,46 @@ test("stored welcome credentials reject tampering and expired invitations cannot
   await db.welcomeInvite.update({ where: { id: created.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
   await assert.rejects(welcomeShareToken(created.id), /expired/);
 });
+
+test("guest edits update only the selected draft, persist without an account and require a fresh review before publishing", async () => {
+  const { editWelcomeDraft } = await import("../src/lib/welcome-invites");
+  const created = await invite(2, "editing-guest@example.invalid");
+  const view = await readWelcomeInvite(created.token, secret);
+  const edited = { ...item, title: "Updated guest chair", price: 21, description: "Updated description", address: "456 Changed Street" };
+  await editWelcomeDraft({ token: created.token, browserSecret: secret, draftId: view.itemIds[0], data: edited, expectedVersion: 0 });
+  const latest = await readWelcomeInvite(created.token, secret);
+  assert.equal(latest.draftVersion, 1);
+  assert.deepEqual(latest.items[0], edited);
+  assert.deepEqual(latest.items[1], view.items[1]);
+  assert.equal(await db.user.findUnique({ where: { email: "editing-guest@example.invalid" } }), null);
+  await assert.rejects(editWelcomeDraft({ token: created.token, browserSecret: secret, draftId: view.itemIds[1], data: edited, expectedVersion: 0 }), /another tab/);
+  const owner = await db.user.create({ data: { name: "Editing owner" } });
+  const publication = { token: created.token, browserSecret: secret, timeSlots: [[tomorrow], [nextDay]], confirmed: true as const };
+  await assert.rejects(publishWelcomeInvite(publication, owner), /review the latest/);
+  const result = await publishWelcomeInvite({ ...publication, expectedVersion: 1 }, owner);
+  const ad = await db.ad.findUniqueOrThrow({ where: { id: result.ads[0].id } });
+  assert.equal(ad.title, edited.title);
+  assert.equal(ad.address, edited.address);
+  assert.equal(ad.price, edited.price);
+  await assert.rejects(editWelcomeDraft({ token: created.token, browserSecret: secret, draftId: view.itemIds[0], data: item, expectedVersion: 1 }), /already published/);
+});
+
+test("guest edits reject invalid, expired, revoked and cross-invitation access; shared links address the same draft", async () => {
+  const { editWelcomeDraft } = await import("../src/lib/welcome-invites");
+  const { welcomeShareToken } = await import("../src/lib/welcome-share-links");
+  const first = await invite(); const second = await invite();
+  const view = await readWelcomeInvite(first.token, secret);
+  const other = await readWelcomeInvite(second.token, secret);
+  const input = { token: first.token, browserSecret: secret, draftId: view.itemIds[0], data: item, expectedVersion: 0 };
+  await assert.rejects(editWelcomeDraft({ ...input, draftId: other.itemIds[0] }), /not part/);
+  await assert.rejects(editWelcomeDraft({ ...input, token: "0".repeat(64) }), /no longer available/);
+  await assert.rejects(editWelcomeDraft({ ...input, data: { ...item, photos: ["https://untrusted.invalid/photo.jpg"] } }), /photo/);
+  await db.welcomeInvite.update({ where: { id: first.id }, data: { shareTokenHash: null, shareTokenEncrypted: null } });
+  const shared = await welcomeShareToken(first.id);
+  await editWelcomeDraft({ ...input, token: shared, data: { ...item, title: "Shared link edit" } });
+  assert.equal((await readWelcomeInvite(first.token, secret)).items[0].title, "Shared link edit");
+  await db.welcomeInvite.update({ where: { id: first.id }, data: { revokedAt: new Date() } });
+  await assert.rejects(editWelcomeDraft({ ...input, expectedVersion: 1 }), /no longer available/);
+  await db.welcomeInvite.update({ where: { id: second.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+  await assert.rejects(editWelcomeDraft({ ...input, token: second.token, draftId: other.itemIds[0] }), /expired/);
+});

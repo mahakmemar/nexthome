@@ -2,7 +2,7 @@
 import { targets } from "./observability-targets";
 export const browserKinds = ["ui.click", "ui.submit", "ui.change", "ui.invalid", "ui.feedback", "page.view", "page.leave", "navigation", "browser.request", "browser.error", "browser.rejection", "browser.resource_error", "browser.online", "browser.offline", "web.vital", "wizard.step", "device.location"] as const;
 export const controls = [
-  "unknown", "navigation", "WelcomeAds", "WelcomeLinkActions", "WelcomeSignIn", "AdminWelcomeInvites", "ShareCommunityBar", "HomeBrowse", "AuthForm", "EmailLinkSignIn", "CameraCapture", "LoginForm", "SignupForm", "ForgotPasswordForm", "ResetPasswordForm", "ChangePasswordForm",
+  "unknown", "navigation", "GuestAdEditor", "WelcomeAds", "WelcomeLinkActions", "WelcomeSignIn", "AdminWelcomeInvites", "ShareCommunityBar", "HomeBrowse", "AuthForm", "EmailLinkSignIn", "CameraCapture", "LoginForm", "SignupForm", "ForgotPasswordForm", "ResetPasswordForm", "ChangePasswordForm",
   "PickUpButton", "OnTheWayButton", "CancelSpotButton", "MessagesSection", "LogoutButton", "RateBuyerForm", "DismissibleNotice",
   "PhotoCarousel", "LocationSearch", "AddressAutocomplete", "HorizontalScroller", "ThemeSwitcher", "ClaimSection", "PickupDay",
   "PwaProvider", "AppSettingsButton", "AdCard", "BottomNav", "TopNav", "OAuthButtons", "PostWizardPage",
@@ -13,7 +13,7 @@ export const controls = [
 export const steps = ["category", "time-slots", "address", "location-details", "details", "photos", "prohibited", "price", "publish"] as const;
 export const outcomes = ["success", "rejected", "error", "aborted", "started", "observed", "timeout", "denied", "unsupported"] as const;
 export const metrics = ["CLS", "INP", "LCP", "FCP", "TTFB"] as const;
-export const pages = ["/", "/ads", "/ads/[id]", "/ads/[id]/edit", "/my-ads", "/post", "/post/several", "/post/drafts/[id]", "/welcome", "/admin/welcome", "/account", "/account/password", "/admin", "/login", "/signup", "/forgot-password", "/reset-password", "/email-sign-in", "/privacy", "/sim", "other"] as const;
+export const pages = ["/", "/ads", "/ads/[id]", "/ads/[id]/edit", "/my-ads", "/post", "/post/several", "/post/drafts/[id]", "/welcome", "/welcome/edit/[id]", "/admin/welcome", "/account", "/account/password", "/admin", "/login", "/signup", "/forgot-password", "/reset-password", "/email-sign-in", "/privacy", "/sim", "other"] as const;
 export type BrowserEvent = {
   kind: typeof browserKinds[number]; traceId: string; spanId: string; parentId?: string;
   pageId: string; page: typeof pages[number]; time: number; duration: number;
@@ -28,6 +28,7 @@ export function opaqueId(value: unknown, length = 32): value is string {
 export function pageRoute(path: string): typeof pages[number] {
   const clean = path.split(/[?#]/)[0];
   if ((pages as readonly string[]).includes(clean)) return clean as typeof pages[number];
+  if (/^\/welcome\/edit\/[^/]+\/?$/.test(clean)) return "/welcome/edit/[id]";
   if (/^\/post\/drafts\/[^/]+\/?$/.test(clean)) return "/post/drafts/[id]";
   if (/^\/ads\/[^/]+\/edit\/?$/.test(clean)) return "/ads/[id]/edit";
   return /^\/ads\/[^/]+\/?$/.test(clean) ? "/ads/[id]" : "other";

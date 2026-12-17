@@ -318,6 +318,7 @@ model WelcomeInvite {
   name String
   email String
   drafts String
+  draftVersion Int @default(0)
   createdById String
   createdAt DateTime @default(now())
   expiresAt DateTime

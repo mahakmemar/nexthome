@@ -15,9 +15,15 @@ export const welcomeAccessSchema = z.object({
   token: z.string().regex(/^[a-f0-9]{64}$/),
   browserSecret: z.string().regex(/^[a-f0-9]{64}$/),
 });
+export const welcomeEditSchema = welcomeAccessSchema.extend({
+  draftId: z.string().uuid(),
+  expectedVersion: z.number().int().min(0).max(2147483647),
+  data: preparedAdSchema,
+});
 export const welcomePublishSchema = welcomeAccessSchema.extend({
+  expectedVersion: z.number().int().min(0).max(2147483647).default(0),
   timeSlots: z.array(z.array(z.string().max(64)).min(1).max(30)).max(MAX_BATCH_ITEMS),
   confirmed: z.literal(true),
 });
 export type PreparedAd = z.infer<typeof preparedAdSchema>;
-export type WelcomeView = { account?: { name: string; email: string | null } | null; name: string; items: PreparedAd[]; ads?: { id: string; title: string }[] };
+export type WelcomeView = { account?: { name: string; email: string | null } | null; name: string; itemIds: string[]; draftVersion: number; items: PreparedAd[]; ads?: { id: string; title: string }[] };

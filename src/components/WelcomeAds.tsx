@@ -7,8 +7,8 @@ import { WelcomeSignIn } from "@/components/WelcomeSignIn";
 import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
 import type { WelcomeView } from "@/lib/welcome-schema";
 
-async function publishReviewedAds(access: { token: string; browserSecret: string }, timeSlots: string[][]) {
-  const response = await fetch("/api/welcome/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...access, timeSlots, confirmed: true }) });
+async function publishReviewedAds(access: { token: string; browserSecret: string }, timeSlots: string[][], expectedVersion = 0) {
+  const response = await fetch("/api/welcome/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...access, timeSlots, expectedVersion, confirmed: true }) });
   const body = await response.json();
   if (!response.ok) throw new Error(body.error);
   return body.ads as NonNullable<WelcomeView["ads"]>;
@@ -47,8 +47,8 @@ export function WelcomeAds() {
     const cleanQuery = new URLSearchParams(query);
     for (const key of ["welcomeSignedIn", "authError", "connectionError"]) cleanQuery.delete(key);
     window.history.replaceState(null, "", window.location.pathname + (cleanQuery.size ? `?${cleanQuery}` : ""));
-    if (query.has("authError")) { setNeedsSignIn(true); setConfirmed(true); setError(query.get("authError") === "email_taken" ? "This email already has an account. Choose email below to sign in to that account, then publish your ads." : "Sign-in wasn’t completed. Choose a login option below to try again."); }
-    if (query.has("connectionError")) setError("We couldn't connect that login. It may already belong to another account. You can try again or use email sign-in.");
+    if (query.has("authError")) { setNeedsSignIn(true); setConfirmed(true); setError(query.get("authError") === "email_taken" ? "This Google account matches an existing account. Connect Google from your account settings, then return here to publish." : "Sign-in wasn’t completed. Choose a login option below to try again."); }
+    if (query.has("connectionError")) setError("We couldn't connect that login. It may already belong to another account. You can try again with Google or Facebook.");
     if (!token) { setError("Open the private welcome link you received to review your ads."); return; }
     fetch("/api/welcome", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(access.current) })
       .then(async response => {
@@ -60,11 +60,11 @@ export function WelcomeAds() {
             const selection = JSON.parse(sessionStorage.getItem("swap-welcome-times") || "null");
             if (selection?.token === token && Array.isArray(selection.slots) && selection.slots.length === body.items.length && selection.slots.every((times: unknown) => Array.isArray(times) && times.length <= 30 && times.every(time => typeof time === "string"))) {
               setSlots(selection.slots); setShared(selection.shared !== false);
-              if (selection.reviewed) { setConfirmed(true); setNeedsSignIn(true); }
-              if (selection.reviewed && query.get("welcomeSignedIn") === "1" && body.account && !body.ads) {
+              if (selection.reviewed && (selection.draftVersion ?? 0) === body.draftVersion) { setConfirmed(true); setNeedsSignIn(true); }
+              if (selection.reviewed && (selection.draftVersion ?? 0) === body.draftVersion && query.get("welcomeSignedIn") === "1" && body.account && !body.ads) {
                 setBusy(true);
                 try {
-                  const ads = await publishReviewedAds(access.current, selection.slots.map((times: string[]) => selection.shared !== false ? selection.slots[0] : times));
+                  const ads = await publishReviewedAds(access.current, selection.slots.map((times: string[]) => selection.shared !== false ? selection.slots[0] : times), body.draftVersion);
                   if (active) setPublished(ads);
                   sessionStorage.removeItem("swap-welcome-times");
                 } catch (error) { if (active) setError(error instanceof Error ? error.message : "Couldn't publish. Review your pickup times and try again."); }
@@ -82,13 +82,13 @@ export function WelcomeAds() {
 
   useEffect(() => {
     if (!view || published) return;
-    try { sessionStorage.setItem("swap-welcome-times", JSON.stringify({ token: access.current.token, slots, shared, reviewed: confirmed && needsSignIn })); } catch { /* Optional convenience; publishing still works. */ }
+    try { sessionStorage.setItem("swap-welcome-times", JSON.stringify({ token: access.current.token, slots, shared, draftVersion: view.draftVersion, reviewed: confirmed && needsSignIn })); } catch { /* Optional convenience; publishing still works. */ }
   }, [view, slots, shared, published, confirmed, needsSignIn]);
 
   async function publish() {
     setBusy(true); setError(""); setNeedsSignIn(false);
     try {
-      const ads = await publishReviewedAds(access.current, view?.ads ? [] : slots.map(item => shared ? slots[0] : item));
+      const ads = await publishReviewedAds(access.current, view?.ads ? [] : slots.map(item => shared ? slots[0] : item), view?.draftVersion ?? 0);
       setPublished(ads);
       try { sessionStorage.removeItem("swap-welcome-times"); } catch { /* Optional browser convenience. */ }
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -96,7 +96,7 @@ export function WelcomeAds() {
     finally { setBusy(false); }
   }
   function rememberReview() {
-    try { sessionStorage.setItem("swap-welcome-times", JSON.stringify({ token: access.current.token, slots, shared, reviewed: true })); } catch { /* This page can still complete email sign-in. */ }
+    try { sessionStorage.setItem("swap-welcome-times", JSON.stringify({ token: access.current.token, slots, shared, draftVersion: view?.draftVersion ?? 0, reviewed: true })); } catch { /* Optional browser convenience. */ }
   }
   function chooseLogin() { rememberReview(); setError(""); setNeedsSignIn(true); }
   useEffect(() => { if (needsSignIn) authSection.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [needsSignIn]);
@@ -115,7 +115,7 @@ export function WelcomeAds() {
       </section>
     </> : view ? <>
       <header className="rounded-3xl bg-brand-tint p-6"><p className="text-sm font-bold text-brand-blue">WELCOME TO SWAPCOMMUNITY</p><h1 className="mt-2 text-3xl font-bold">Welcome, {view.name}!</h1><p className="mt-3 text-lg">Your {view.items.length === 1 ? "ad is" : "ads are"} ready. Select pickup times, then publish.</p><p className="mt-2 text-sm text-neutral-600">Review your guest drafts below. Choose how to sign in when you’re ready to publish.</p></header>
-      {view.items.map((item, index) => <article key={index} className="overflow-hidden rounded-2xl border border-brand-border bg-white"><div className="flex gap-2 overflow-x-auto p-3">{item.photos.map(photo => <Image key={photo} src={photo} width={240} height={200} alt={item.title} className="h-48 w-60 flex-none rounded-xl object-cover" />)}</div><div className="space-y-3 p-5"><h2 className="text-2xl font-bold">{item.title}</h2><p className="text-lg font-semibold">{item.price === 0 ? "Free" : `${item.priceMode === "pay" ? "Seller pays " : ""}$${item.price.toFixed(2)}`}</p><p className="whitespace-pre-wrap text-neutral-700">{item.description}</p><p className="text-sm text-neutral-600">Size: {item.size}</p><div className="rounded-xl bg-neutral-50 p-3 text-sm"><p className="font-semibold">Pickup location</p><p>{item.address}</p>{item.publicArea && <p>Public area: {item.publicArea}</p>}<p className="mt-1 text-xs text-neutral-500">Your exact address is shared with the person who books pickup.</p></div></div></article>)}
+      {view.items.map((item, index) => <article key={index} className="overflow-hidden rounded-2xl border border-brand-border bg-white"><div className="flex gap-2 overflow-x-auto p-3">{item.photos.map(photo => <Image key={photo} src={photo} width={240} height={200} alt={item.title} className="h-48 w-60 flex-none rounded-xl object-cover" />)}</div><div className="space-y-3 p-5"><div className="flex items-start justify-between gap-3"><h2 className="text-2xl font-bold">{item.title}</h2>{!view.ads && <Link data-observe="WelcomeAds" data-observe-target="WelcomeAds.edit.7" prefetch={false} href={`/welcome/edit/${view.itemIds[index]}`} aria-label={`Edit ${item.title}`} aria-disabled={busy} onClick={event => { if (busy) event.preventDefault(); }} className="shrink-0 rounded-lg border border-brand-border px-3 py-2 text-sm font-semibold text-brand-blue">Edit</Link>}</div><p className="text-lg font-semibold">{item.price === 0 ? "Free" : `${item.priceMode === "pay" ? "Seller pays " : ""}$${item.price.toFixed(2)}`}</p><p className="whitespace-pre-wrap text-neutral-700">{item.description}</p><p className="text-sm text-neutral-600">Size: {item.size}</p><div className="rounded-xl bg-neutral-50 p-3 text-sm"><p className="font-semibold">Pickup location</p><p>{item.address}</p>{item.publicArea && <p>Public area: {item.publicArea}</p>}<p className="mt-1 text-xs text-neutral-500">Your exact address is shared with the person who books pickup.</p></div></div></article>)}
       {view.ads ? <button data-observe="WelcomeAds" data-observe-target="WelcomeAds.publish.4" disabled={busy} onClick={publish} className="w-full rounded-xl bg-brand-pink px-5 py-4 font-bold text-on-cta disabled:opacity-40">{busy ? "Opening…" : "Continue to your published ads"}</button> : <>
         <section className="rounded-2xl border border-brand-border bg-white p-4"><h2 className="text-xl font-bold">Select pickup times</h2>
           {view.items.length > 1 && <label className="mt-4 flex items-center gap-3 text-sm font-semibold"><input data-observe="WelcomeAds" data-observe-target="WelcomeAds.change.5" type="checkbox" checked={shared} disabled={busy} onChange={e => { setShared(e.target.checked); setSlots(old => old.map((times, index) => index && !times.length ? [...old[0]] : times)); }} />Use the same times for all ads</label>}
@@ -123,7 +123,7 @@ export function WelcomeAds() {
         </section>
         <label className="flex items-start gap-3 text-sm"><input data-observe="WelcomeAds" data-observe-target="WelcomeAds.change.5" type="checkbox" className="mt-1 h-5 w-5 flex-none" checked={confirmed} disabled={busy} onChange={e => setConfirmed(e.target.checked)} /><span>I’ve reviewed these ads. I confirm these items match the photos and descriptions, contain nothing toxic or harmful, and will be available at the selected pickup times.</span></label>
         {!needsSignIn && <button data-observe="WelcomeAds" data-observe-target="WelcomeAds.publish.4" type="button" onClick={chooseLogin} disabled={!complete || !confirmed || busy} className="w-full rounded-xl bg-brand-pink px-5 py-4 text-lg font-bold text-on-cta disabled:opacity-40">{busy ? "Publishing…" : `Publish ${view.items.length === 1 ? "ad" : `${view.items.length} ads`}`}</button>}
-        {needsSignIn && <div ref={authSection}><WelcomeSignIn account={view.account} onSignedIn={async account => { if (account) setView(previous => previous ? { ...previous, account } : previous); await publish(); }} onBack={() => { setNeedsSignIn(false); setError(""); try { sessionStorage.removeItem("swap-welcome-times"); } catch { /* Optional browser state. */ } }} onOAuth={rememberReview} busy={busy} /></div>}
+        {needsSignIn && <div ref={authSection}><WelcomeSignIn account={view.account} onSignedIn={publish} onBack={() => { setNeedsSignIn(false); setError(""); try { sessionStorage.removeItem("swap-welcome-times"); } catch { /* Optional browser state. */ } }} onOAuth={rememberReview} busy={busy} /></div>}
       </>}
     </> : !error && <p role="status">Loading your prepared ads…</p>}
     {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</p>}

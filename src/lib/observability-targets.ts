@@ -1,5 +1,6 @@
 // Static control names; never generated from user data.
 export const targets = [
+  "WelcomeAds.edit.7", "GuestAdEditor.back.1", "GuestAdEditor.save.2", "GuestAdEditor.details.3",
   "WelcomeLinkActions.copy.1", "WelcomeLinkActions.select.2", "WelcomeLinkActions.open.3",
   "WelcomeSignIn.publish.1", "WelcomeSignIn.logout.2", "WelcomeSignIn.email.3", "WelcomeSignIn.code.4", "WelcomeSignIn.change.5", "WelcomeSignIn.back.6",
   "WelcomeAds.navigate.1", "WelcomeAds.copy.2", "WelcomeAds.connect.3", "WelcomeAds.publish.4", "WelcomeAds.change.5", "WelcomeAds.logout.6",

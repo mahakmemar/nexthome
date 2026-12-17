@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { currentTime } from "@/lib/now";
 import { validatePhotoUrls } from "@/lib/uploads";
 import { validateOfferedSlots } from "@/lib/slots";
-import { preparedAdSchema, welcomeCreateSchema, welcomePublishSchema } from "@/lib/welcome-schema";
+import { preparedAdSchema, welcomeCreateSchema, welcomePublishSchema, welcomeEditSchema } from "@/lib/welcome-schema";
 import type { WelcomeInvite } from "@/generated/prisma/client";
 import type { z } from "zod";
 
@@ -45,15 +45,15 @@ export async function readWelcomeInvite(token: string, secret: string, userId?: 
     });
   }
   const saved = invite.redeemedAt ? await db.adDraft.findMany({ where: { id: { in: drafts.map(d => d.id) }, ownerId: invite.userId! }, select: { id: true, publishedAdId: true } }) : undefined;
-  return { name: invite.name, items, authenticated: invite.userId === userId, ...(saved ? { ads: drafts.flatMap((draft, index) => {
+  return { name: invite.name, itemIds: drafts.map(draft => draft.id), draftVersion: invite.draftVersion, items, authenticated: invite.userId === userId, ...(saved ? { ads: drafts.flatMap((draft, index) => {
     const ad = saved.find(record => record.id === draft.id);
     return ad?.publishedAdId ? [{ id: ad.publishedAdId, title: items[index].title }] : [];
   }) } : {}) };
 }
 
-export async function publishWelcomeInvite(input: z.infer<typeof welcomePublishSchema>, signedIn?: { id: string; email: string | null }) {
+export async function publishWelcomeInvite(input: z.input<typeof welcomePublishSchema>, signedIn?: { id: string; email: string | null }) {
   const data = welcomePublishSchema.parse(input);
-  if (!signedIn) throw new WelcomeError("Choose Facebook, Google or email to publish your reviewed ads.", 401);
+  if (!signedIn) throw new WelcomeError("Choose Facebook or Google to publish your reviewed ads.", 401);
   // The authenticated identity claims the guest bundle; invitation email is contact information only.
   return db.$transaction(async tx => {
     const invite = checkInvite(await tx.welcomeInvite.findFirst({ where: { OR: [{ tokenHash: hash(data.token) }, { shareTokenHash: hash(data.token) }] } }));
@@ -64,6 +64,7 @@ export async function publishWelcomeInvite(input: z.infer<typeof welcomePublishS
       const ads = await tx.ad.findMany({ where: { id: { in: saved.map(d => d.publishedAdId!) } }, select: { id: true, title: true } });
       return { userId: invite.userId!, ads };
     }
+    if (data.expectedVersion !== invite.draftVersion) throw new WelcomeError("An ad was updated. Refresh and review the latest details before publishing.", 409);
     if (data.timeSlots.length !== drafts.length) throw new WelcomeError("Choose pickup times for every ad");
     const items = [];
     for (const [index, draft] of drafts.entries()) {
@@ -91,5 +92,24 @@ export async function publishWelcomeInvite(input: z.infer<typeof welcomePublishS
       ads.push(ad);
     }
     return { userId: user.id, ads };
+  });
+}
+
+
+export async function editWelcomeDraft(input: z.input<typeof welcomeEditSchema>) {
+  const data = welcomeEditSchema.parse(input);
+  return db.$transaction(async tx => {
+    const invite = checkInvite(await tx.welcomeInvite.findFirst({ where: { OR: [{ tokenHash: hash(data.token) }, { shareTokenHash: hash(data.token) }] } }));
+    if (invite.redeemedAt) throw new WelcomeError("This ad is already published. Sign in and edit it from My ads.", 409);
+    if (invite.draftVersion !== data.expectedVersion) throw new WelcomeError("These drafts changed in another tab. Reload to get the latest details before saving.", 409);
+    const drafts = JSON.parse(invite.drafts) as { id: string; data: unknown }[];
+    const index = drafts.findIndex(draft => draft.id === data.draftId);
+    if (index < 0) throw new WelcomeError("This ad is not part of your welcome link.", 404);
+    const photos = await validatePhotoUrls(data.data.photos);
+    if (!photos.ok) throw new WelcomeError(photos.error);
+    drafts[index] = { id: data.draftId, data: { ...data.data, photos: photos.photos } };
+    const updated = await tx.welcomeInvite.updateMany({ where: { id: invite.id, draftVersion: data.expectedVersion, redeemedAt: null, revokedAt: null, expiresAt: { gt: currentTime() } }, data: { drafts: JSON.stringify(drafts), draftVersion: { increment: 1 } } });
+    if (!updated.count) throw new WelcomeError("These drafts changed. Reload before saving.", 409);
+    return { draftVersion: data.expectedVersion + 1 };
   });
 }
