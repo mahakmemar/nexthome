@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { encryptWelcomeToken } from "@/lib/welcome-link-crypto";
 import { db } from "@/lib/db";
 import { currentTime } from "@/lib/now";
 import { validatePhotoUrls } from "@/lib/uploads";
@@ -19,7 +20,7 @@ export async function createWelcomeInvite(input: z.infer<typeof welcomeCreateSch
   }
   const token = randomBytes(32).toString("hex");
   const invite = await db.welcomeInvite.create({ data: {
-    tokenHash: hash(token), name: data.name, email: data.email,
+    tokenHash: hash(token), shareTokenHash: hash(token), shareTokenEncrypted: encryptWelcomeToken(token), name: data.name, email: data.email,
     drafts: JSON.stringify(data.items.map(data => ({ id: randomUUID(), data }))), createdById,
     expiresAt: new Date(currentTime().getTime() + 7 * 86400_000),
   } });
@@ -31,7 +32,7 @@ function checkInvite(invite: WelcomeInvite | null) {
 }
 export async function readWelcomeInvite(token: string, secret: string, userId?: string, recordAccess = false) {
   if (!/^[a-f0-9]{64}$/.test(secret)) throw new WelcomeError("Invalid welcome access", 400);
-  const invite = checkInvite(await db.welcomeInvite.findUnique({ where: { tokenHash: hash(token) } }));
+  const invite = checkInvite(await db.welcomeInvite.findFirst({ where: { OR: [{ tokenHash: hash(token) }, { shareTokenHash: hash(token) }] } }));
   if (invite.redeemedAt && invite.userId !== userId) throw new WelcomeError("These ads have already been published. Sign in to manage them.", 410);
   const drafts = JSON.parse(invite.drafts) as { id: string; data: unknown }[];
   const items = drafts.map(item => preparedAdSchema.parse(item.data));
@@ -55,7 +56,7 @@ export async function publishWelcomeInvite(input: z.infer<typeof welcomePublishS
   if (!signedIn) throw new WelcomeError("Choose Facebook, Google or email to publish your reviewed ads.", 401);
   // The authenticated identity claims the guest bundle; invitation email is contact information only.
   return db.$transaction(async tx => {
-    const invite = checkInvite(await tx.welcomeInvite.findUnique({ where: { tokenHash: hash(data.token) } }));
+    const invite = checkInvite(await tx.welcomeInvite.findFirst({ where: { OR: [{ tokenHash: hash(data.token) }, { shareTokenHash: hash(data.token) }] } }));
     const drafts = JSON.parse(invite.drafts) as { id: string; data: unknown }[];
     if (invite.redeemedAt) {
       if (invite.userId !== signedIn.id) throw new WelcomeError("These ads have already been published. Sign in to manage them.", 410);

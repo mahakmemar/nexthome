@@ -25,7 +25,7 @@ function date(value: Date | null) {
 }
 
 export default async function AdminPage({ searchParams }: {
-  searchParams: Promise<{ q?: string; poster?: string; browser?: string; usersPage?: string; adsPage?: string; browsersPage?: string; analyticsDays?: string; funnelDays?: string; journeysPage?: string; guestLinksPage?: string }>;
+  searchParams: Promise<{ q?: string; poster?: string; usersPage?: string; adsPage?: string; analyticsDays?: string; funnelDays?: string; journeysPage?: string; guestLinksPage?: string }>;
 }) {
   const admin = await getSessionUser();
   if (!admin) redirect("/login?next=/admin");
@@ -35,11 +35,9 @@ export default async function AdminPage({ searchParams }: {
   const days = analyticsDays(params.analyticsDays);
   const q = (params.q ?? "").trim().slice(0, 200);
   const poster = (params.poster ?? "").slice(0, 128);
-  const browser = /^[a-f0-9]{64}$/.test(params.browser ?? "") ? params.browser! : "";
   const userWhere = q ? { OR: [{ name: { contains: q } }, { email: { contains: q } }] } : {};
   const adWhere = {
     ...(poster ? { posterId: poster } : {}),
-    ...(browser ? { views: { some: { userId: null, visitorKey: browser } } } : {}),
     ...(q ? { OR: [{ title: { contains: q } }, { poster: { name: { contains: q } } }, { poster: { email: { contains: q } } }] } : {}),
   };
   const [totalUsers, signedIn, signedInToday, totalAds, statuses, views, audience, userCount, adCount, selectedPoster] = await Promise.all([
@@ -57,8 +55,7 @@ export default async function AdminPage({ searchParams }: {
   const usersPage = Math.min(pageNumber(params.usersPage), Math.max(1, Math.ceil(userCount / PAGE_SIZE)));
   const adsPage = Math.min(pageNumber(params.adsPage), Math.max(1, Math.ceil(adCount / PAGE_SIZE)));
   const guestCount = Number(audience[0]?.guests ?? 0);
-  const browsersPage = Math.min(pageNumber(params.browsersPage), Math.max(1, Math.ceil(guestCount / PAGE_SIZE)));
-  const [users, ads, browsers] = await Promise.all([
+  const [users, ads] = await Promise.all([
     db.user.findMany({ where: userWhere, select: {
       id: true, name: true, email: true, createdAt: true, lastLoginAt: true, loginCount: true,
       _count: { select: { postedAds: true } },
@@ -68,12 +65,6 @@ export default async function AdminPage({ searchParams }: {
       claimedBy: { select: { name: true, email: true } },
       poster: { select: { id: true, name: true, email: true } },
     }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (adsPage - 1) * PAGE_SIZE, take: PAGE_SIZE }),
-    db.adView.groupBy({
-      by: ["visitorKey"], where: { userId: null }, _count: true,
-      _min: { firstSeenAt: true }, _max: { lastSeenAt: true },
-      orderBy: [{ _max: { lastSeenAt: "desc" } }, { visitorKey: "asc" }],
-      skip: (browsersPage - 1) * PAGE_SIZE, take: PAGE_SIZE,
-    }),
   ]);
   const adViews = ads.length ? await db.adView.groupBy({
     by: ["adId"], where: { adId: { in: ads.map(ad => ad.id) } }, _sum: { views: true }, _count: true,
@@ -91,10 +82,10 @@ export default async function AdminPage({ searchParams }: {
     { label: "Unique guest browsers viewing ads", value: guestCount },
   ];
   function href(changes: Record<string, string>, anchor: string) {
-    const query = new URLSearchParams({ ...(q ? { q } : {}), ...(poster ? { poster } : {}), ...(browser ? { browser } : {}), usersPage: String(usersPage), adsPage: String(adsPage), browsersPage: String(browsersPage), analyticsDays: String(days), funnelDays: String(pickupFunnelDays(params.funnelDays)), journeysPage: params.journeysPage ?? "1", guestLinksPage: params.guestLinksPage ?? "1", ...changes });
+    const query = new URLSearchParams({ ...(q ? { q } : {}), ...(poster ? { poster } : {}), usersPage: String(usersPage), adsPage: String(adsPage), analyticsDays: String(days), funnelDays: String(pickupFunnelDays(params.funnelDays)), journeysPage: params.journeysPage ?? "1", guestLinksPage: params.guestLinksPage ?? "1", ...changes });
     return `/admin?${query}#${anchor}`;
   }
-  function pager(kind: "usersPage" | "adsPage" | "browsersPage", page: number, count: number, anchor: string) {
+  function pager(kind: "usersPage" | "adsPage", page: number, count: number, anchor: string) {
     const pages = Math.max(1, Math.ceil(count / PAGE_SIZE));
     return <nav aria-label={`${anchor} pages`} className="flex items-center justify-between gap-3 border-t border-brand-border px-4 py-3 text-sm">
       {page > 1 ? <Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href={href({ [kind]: String(page - 1) }, anchor)} className="text-brand-blue underline">Previous</Link> : <span />}
@@ -135,9 +126,8 @@ export default async function AdminPage({ searchParams }: {
       <div className="min-w-0 flex-1"><label htmlFor="admin-search" className="mb-1 block text-sm font-semibold">Search users or ads</label>
         <input data-observe="AdminDashboard" data-observe-target="AdminDashboard.query.3" id="admin-search" name="q" defaultValue={q} placeholder="Name, email or ad title" className="w-full rounded-[var(--radius-btn)] border border-brand-border bg-white px-3 py-3 text-sm" /></div>
       {poster && <input data-observe="AdminDashboard" data-observe-target="AdminDashboard.filter.5" type="hidden" name="poster" value={poster} />}
-      {browser && <input data-observe="AdminDashboard" data-observe-target="AdminDashboard.filter.5" type="hidden" name="browser" value={browser} />}
       <button data-observe="AdminDashboard" data-observe-target="AdminDashboard.submit.4" className="rounded-[var(--radius-btn)] bg-brand-navy px-5 py-3 text-sm font-bold text-white">Search</button>
-      {(q || poster || browser) && <Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href="/admin" className="px-2 py-3 text-sm text-brand-blue underline">Clear filters</Link>}
+      {(q || poster) && <Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href="/admin" className="px-2 py-3 text-sm text-brand-blue underline">Clear filters</Link>}
     </form>
     <section id="users" aria-labelledby="users-heading">
       <h2 id="users-heading" className="mb-3 text-xl font-bold">Users and their ads</h2>
@@ -147,7 +137,7 @@ export default async function AdminPage({ searchParams }: {
           <thead className="bg-neutral-50"><tr>{["User", "Ads posted", "Sign-ins", "Last sign-in", "Joined"].map(label => <th key={label} scope="col" className={heading}>{label}</th>)}</tr></thead>
           <tbody>{users.map(user => <tr key={user.id}>
             <th scope="row" className={`${cell} font-medium`}><span className="block font-semibold">{user.name}</span><span className="break-all text-xs font-normal text-neutral-500">{user.email ?? "Social account · no email"}</span></th>
-            <td className={cell}><Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href={href({ poster: user.id, browser: "", adsPage: "1" }, "ads")} className="whitespace-nowrap font-semibold text-brand-blue underline" aria-label={`View ${user._count.postedAds} ads by ${user.name}`}>{user._count.postedAds} ads</Link></td>
+            <td className={cell}><Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href={href({ poster: user.id, adsPage: "1" }, "ads")} className="whitespace-nowrap font-semibold text-brand-blue underline" aria-label={`View ${user._count.postedAds} ads by ${user.name}`}>{user._count.postedAds} ads</Link></td>
             <td className={cell}>{user.loginCount}</td><td className={cell}>{date(user.lastLoginAt)}</td><td className={cell}>{date(user.createdAt)}</td>
           </tr>)}</tbody>
         </table>{users.length === 0 && <p className="p-4 text-sm text-neutral-500">No matching users.</p>}</div>
@@ -155,8 +145,7 @@ export default async function AdminPage({ searchParams }: {
       </div>
     </section>
     <section id="ads" aria-labelledby="ads-heading">
-      <h2 id="ads-heading" className="mb-3 text-xl font-bold">{browser ? "Ads viewed by guest browser" : poster ? `Ads by ${selectedPoster?.name ?? "selected user"}` : "Posted ads"}</h2>
-      {browser && <p className="mb-3 break-all text-sm text-neutral-600">Browser fingerprint: <code>{browser}</code></p>}
+      <h2 id="ads-heading" className="mb-3 text-xl font-bold">{poster ? `Ads by ${selectedPoster?.name ?? "selected user"}` : "Posted ads"}</h2>
       <div className="overflow-hidden rounded-[var(--radius-card)] border border-brand-border bg-white">
         <div className="overflow-x-auto"><table className="w-full text-sm">
           <caption className="sr-only">Ads, their owners and audience</caption>
@@ -176,21 +165,6 @@ export default async function AdminPage({ searchParams }: {
         {pager("adsPage", adsPage, adCount, "ads")}
       </div>
     </section>
-    <section id="browsers" aria-labelledby="browsers-heading">
-      <h2 id="browsers-heading" className="mb-3 text-xl font-bold">Guest browser fingerprints</h2>
-      <p className="mb-3 text-sm leading-relaxed text-neutral-600">One row per anonymous browser ID, across all ads. The fingerprint is a hashed ID from the browser&apos;s visitor cookie. Repeat visits keep the same ID and update Last seen. Clearing cookies or using another browser creates a new ID, so this list measures browsers rather than individual people. Select the ads count to see which ads that browser viewed.</p>
-      <div className="overflow-hidden rounded-[var(--radius-card)] border border-brand-border bg-white">
-        <div className="overflow-x-auto"><table className="w-full text-sm">
-          <caption className="sr-only">Guest browser fingerprints and ad visits</caption>
-          <thead className="bg-neutral-50"><tr>{["Browser fingerprint", "Ads viewed", "First seen", "Last seen"].map(label => <th key={label} scope="col" className={heading}>{label}</th>)}</tr></thead>
-          <tbody>{browsers.map(guest => <tr key={guest.visitorKey}>
-            <th scope="row" className={`${cell} font-normal`}><code className="block min-w-40 max-w-80 break-all text-xs">{guest.visitorKey}</code></th>
-            <td className={cell}><Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href={href({ browser: guest.visitorKey, adsPage: "1", q: "", poster: "" }, "ads")} className="whitespace-nowrap font-semibold text-brand-blue underline" aria-label={`View ${guest._count} ${guest._count === 1 ? "ad" : "ads"} viewed by browser ${guest.visitorKey}`}>{guest._count} {guest._count === 1 ? "ad" : "ads"}</Link></td>
-            <td className={cell}>{date(guest._min.firstSeenAt)}</td><td className={cell}>{date(guest._max.lastSeenAt)}</td>
-          </tr>)}</tbody>
-        </table>{browsers.length === 0 && <p className="p-4 text-sm text-neutral-500">No guest browsers have viewed ads yet.</p>}</div>
-        {pager("browsersPage", browsersPage, guestCount, "browsers")}
-      </div>
-    </section>
+
   </main>;
 }

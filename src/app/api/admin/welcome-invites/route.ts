@@ -1,3 +1,4 @@
+import { welcomeShareToken } from "@/lib/welcome-share-links";
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/session";
 import { db } from "@/lib/db";
@@ -13,6 +14,12 @@ async function handlePOST(req: Request) {
   const admin = await getSessionUser();
   if (!admin?.isAdmin) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const body = await req.json().catch(() => null);
+  if (body?.action === "link" && typeof body.id === "string") {
+    try {
+      const token = await welcomeShareToken(body.id);
+      return NextResponse.json({ url: `${appUrl()}/welcome#${token}` }, { headers: { "Cache-Control": "private, no-store" } });
+    } catch (error) { return welcomeFailure(error); }
+  }
   if (body?.action === "revoke" && typeof body.id === "string") {
     await db.welcomeInvite.updateMany({ where: { id: body.id, redeemedAt: null }, data: { revokedAt: currentTime() } });
     return NextResponse.json({ revoked: true });

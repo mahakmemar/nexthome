@@ -1,3 +1,4 @@
+import { WelcomeLinkActions } from "@/components/WelcomeLinkActions";
 import Image from "next/image";
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -45,12 +46,13 @@ export async function GuestWelcomeDashboard({ params }: { params: Record<string,
     <div className="overflow-hidden rounded-2xl border border-brand-border bg-white">
       <div className="overflow-x-auto"><table className="w-full text-left text-sm">
         <caption className="sr-only">Guest welcome links, prepared ads and access history</caption>
-        <thead className="bg-neutral-50"><tr>{["Guest / welcome link", "Ads in this link", "Link opened?", "Status", "Created"].map(label => <th scope="col" key={label} className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-neutral-600">{label}</th>)}</tr></thead>
+        <thead className="bg-neutral-50"><tr>{["Guest / welcome link", "Welcome link", "Ads in this link", "Link opened?", "Status", "Created"].map(label => <th scope="col" key={label} className="px-4 py-3 text-xs font-bold uppercase tracking-wide text-neutral-600">{label}</th>)}</tr></thead>
         <tbody>{invites.map(invite => {
           const items = guestDraftItems(invite.drafts);
           const status = invite.redeemedAt ? "Published" : invite.revokedAt ? "Revoked" : invite.expiresAt <= currentTime() ? "Expired" : "Guest · Unpublished";
           return <tr key={invite.id}>
             <th scope="row" className={`${cell} min-w-44 font-normal`}><p className="font-semibold">{invite.name}</p><p className="break-all text-xs text-neutral-600">{invite.email}</p><p className="mt-2 break-all font-mono text-[10px] text-neutral-500">Link ID: {invite.id}</p></th>
+            <td className={cell}><WelcomeLinkActions id={invite.id} name={invite.name} unavailable={invite.revokedAt ? "Revoked" : invite.expiresAt <= currentTime() ? "Expired" : undefined} /></td>
             <td className={`${cell} min-w-60`}><p className="mb-3 text-xs text-neutral-500">{items.length} {items.length === 1 ? "ad" : "ads"}</p><ul className="space-y-3">{items.map(item => <li key={item.id}><details>
               <summary data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" className="cursor-pointer font-semibold text-brand-blue">{item.data.title}</summary>
               <div className="mt-2 max-w-sm space-y-2 rounded-xl bg-neutral-50 p-3"><div className="flex gap-2 overflow-x-auto">{item.data.photos.map(photo => <Image key={photo} src={photo} alt={item.data.title} width={96} height={80} className="h-20 w-24 flex-none rounded-lg object-cover" />)}</div><p className="whitespace-pre-wrap text-xs text-neutral-600">{item.data.description || "No description"}</p><p className="text-xs font-semibold">{item.data.price === 0 ? "Free" : `${item.data.priceMode === "pay" ? "Seller pays " : ""}$${item.data.price.toFixed(2)}`}</p><p className="text-xs text-neutral-600">Pickup: {item.data.address}</p></div>

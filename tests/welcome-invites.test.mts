@@ -200,3 +200,37 @@ test("link-open migration preserves existing guest links and does not fabricate 
     assert.deepEqual(fixture.pragma("foreign_key_check"), []);
   } finally { fixture.close(); }
 });
+
+test("Admin can recover new links and create repeatable sharing links for legacy drafts without breaking original links", async () => {
+  const { welcomeShareToken } = await import("../src/lib/welcome-share-links");
+  const { decryptWelcomeToken } = await import("../src/lib/welcome-link-crypto");
+  const created = await invite();
+  assert.equal(await welcomeShareToken(created.id), created.token);
+  let stored = await db.welcomeInvite.findUniqueOrThrow({ where: { id: created.id } });
+  assert(stored.shareTokenEncrypted && !stored.shareTokenEncrypted.includes(created.token));
+  assert.equal(decryptWelcomeToken(stored.shareTokenEncrypted), created.token);
+  await db.welcomeInvite.update({ where: { id: created.id }, data: { shareTokenHash: null, shareTokenEncrypted: null } });
+  const [first, second] = await Promise.all([welcomeShareToken(created.id), welcomeShareToken(created.id)]);
+  assert.equal(first, second);
+  assert.notEqual(first, created.token);
+  assert.equal((await readWelcomeInvite(first, secret)).items.length, 1);
+  assert.equal((await readWelcomeInvite(created.token, secret)).items.length, 1);
+  stored = await db.welcomeInvite.findUniqueOrThrow({ where: { id: created.id } });
+  assert.equal(stored.firstOpenedAt, null);
+  assert.equal(stored.redeemedAt, null);
+  await db.welcomeInvite.update({ where: { id: created.id }, data: { revokedAt: new Date() } });
+  await assert.rejects(welcomeShareToken(created.id), /revoked/);
+  await assert.rejects(readWelcomeInvite(first, secret), /no longer available/);
+  await assert.rejects(readWelcomeInvite(created.token, secret), /no longer available/);
+});
+
+test("stored welcome credentials reject tampering and expired invitations cannot be copied", async () => {
+  const { encryptWelcomeToken, decryptWelcomeToken } = await import("../src/lib/welcome-link-crypto");
+  const { welcomeShareToken } = await import("../src/lib/welcome-share-links");
+  const encrypted = encryptWelcomeToken("a".repeat(64));
+  assert.equal(decryptWelcomeToken(encrypted), "a".repeat(64));
+  assert.throws(() => decryptWelcomeToken(encrypted.slice(0, 5) + "x" + encrypted.slice(6)));
+  const created = await invite();
+  await db.welcomeInvite.update({ where: { id: created.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+  await assert.rejects(welcomeShareToken(created.id), /expired/);
+});

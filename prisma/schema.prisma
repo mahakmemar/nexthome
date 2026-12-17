@@ -313,6 +313,8 @@ model AdDraft {
 model WelcomeInvite {
   id String @id @default(cuid())
   tokenHash String @unique
+  shareTokenHash String? @unique
+  shareTokenEncrypted String?
   name String
   email String
   drafts String

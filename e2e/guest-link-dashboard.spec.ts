@@ -18,6 +18,7 @@ test("Admin lists guest links and every prepared ad, records guest openings and 
   await loadScenario(request, "admin-dashboard");
   const admin = await pageAs(browser, "poster", info.project.use.viewport);
   const invite = await createLink(admin);
+  await admin.addInitScript(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (value: string) => { (window as Window & { copiedWelcomeLink?: string }).copiedWelcomeLink = value; } } }));
   await admin.goto("/admin");
   await expect(section(admin).getByRole("heading", { name: "Guest users & welcome links", exact: true })).toBeVisible();
   await expect(row(admin)).toContainText("No recorded opens");
@@ -26,9 +27,15 @@ test("Admin lists guest links and every prepared ad, records guest openings and 
   await expect(row(admin)).toContainText("Guest reading lamp");
   await row(admin).getByText("Guest oak chair", { exact: true }).click();
   await expect(row(admin).locator("details").filter({ hasText: "Guest oak chair" }).getByText("Pickup: 123 Private Guest Street", { exact: true })).toBeVisible();
-  await admin.goto(invite.url);
-  await expect(admin.getByRole("heading", { name: "Welcome, Tracked guest!", exact: true })).toBeVisible();
-  await admin.goto("/admin");
+  await row(admin).getByRole("button", { name: "Copy link", exact: true }).click();
+  await expect(row(admin).getByLabel("Welcome link for Tracked guest", { exact: true })).toHaveValue(invite.url);
+  await expect.poll(() => admin.evaluate(() => (window as Window & { copiedWelcomeLink?: string }).copiedWelcomeLink)).toBe(invite.url);
+  const popup = admin.waitForEvent("popup");
+  await row(admin).getByRole("link", { name: "Open link", exact: true }).click();
+  const preview = await popup;
+  await expect(preview.getByRole("heading", { name: "Welcome, Tracked guest!", exact: true })).toBeVisible();
+  await preview.close();
+  await admin.reload();
   await expect(row(admin)).toContainText("No recorded opens");
   const guest = await newPage(browser, info.project.use.viewport);
   // Fetching the landing HTML/prefetching does not count as opening the guest ads.
@@ -62,12 +69,16 @@ test("guest link section is private and a revoked link cannot register an openin
   await loadScenario(request, "admin-dashboard");
   const admin = await pageAs(browser, "poster");
   const invite = await createLink(admin, "revoked-tracking@example.invalid");
+  const outsider = await newPage(browser);
+  expect((await outsider.request.post("/api/admin/welcome-invites", { headers: { origin: BASE_URL }, data: { action: "link", id: invite.id } })).status()).toBe(404);
+  expect((await admin.request.post("/api/admin/welcome-invites", { headers: { origin: "https://untrusted.invalid" }, data: { action: "link", id: invite.id } })).status()).toBe(403);
   await admin.request.post("/api/admin/welcome-invites", { headers: { origin: BASE_URL }, data: { action: "revoke", id: invite.id } });
   const guest = await newPage(browser);
   await guest.goto(invite.url);
   await expect(guest.getByRole("alert").filter({ hasText: /no longer available/ })).toBeVisible();
   await admin.goto("/admin");
   await expect(row(admin, "revoked-tracking@example.invalid")).toContainText("Revoked");
+  await expect(row(admin, "revoked-tracking@example.invalid").getByRole("button", { name: "Copy link", exact: true })).toHaveCount(0);
   await expect(row(admin, "revoked-tracking@example.invalid")).toContainText("No recorded opens");
   const buyer = await pageAs(browser, "buyer");
   expect((await buyer.goto("/admin"))?.status()).toBe(404);
