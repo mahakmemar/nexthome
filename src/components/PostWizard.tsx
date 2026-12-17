@@ -2,10 +2,11 @@
 
 import { sortSlots, slotLabel } from "@/lib/slots";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PostModeSwitcher } from "@/components/PostModeSwitcher";
+import { DiscardAdContext } from "@/components/wizard/Continue";
 import { StepHeader } from "@/components/wizard/StepHeader";
-import { INITIAL_WIZARD_DATA, POST_AUTH_DRAFT_KEY, POST_DRAFT_KEY, SAVED_POST_DRAFT_KEY, STEPS, WizardData, restoreWizardStep, type PreviousPickupLocation, withPreviousPickupLocation } from "@/lib/wizard";
+import { INITIAL_WIZARD_DATA, POST_AUTH_DRAFT_KEY, POST_DRAFT_KEY, SAVED_POST_DRAFT_KEY, STEPS, WizardData, restoreWizardStep, type PreviousPickupLocation, withPreviousPickupLocation, removeOwnedPostingDraft } from "@/lib/wizard";
 import { CategoryStep } from "@/components/wizard/CategoryStep";
 import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
 import { AddressStep } from "@/components/wizard/AddressStep";
@@ -39,6 +40,10 @@ const skipsStep = (i: number) => Boolean(ONLY_CATEGORY) && STEPS[i] === "categor
 export function PostWizard({ initialData, draftId, signedIn, accountId = null, previousLocation }: { initialData?: WizardData; draftId?: string; signedIn: boolean; accountId?: string | null; previousLocation?: PreviousPickupLocation | null }) {
   const draftKey = draftId ? `${DRAFT_KEY}:${draftId}` : DRAFT_KEY;
   const router = useRouter();
+  const generation = useRef(0);
+  const [creationVersion, setCreationVersion] = useState(0);
+  const [discarding, setDiscarding] = useState(false);
+  const [discardError, setDiscardError] = useState<string | null>(null);
   const [stepIndex, setStepIndex] = useState(initialData ? STEPS.indexOf("publish") : FIRST_STEP_INDEX);
   const [data, setData] = useState<WizardData>(initialData ?? withPreviousPickupLocation({ ...INITIAL_WIZARD_DATA, category: ONLY_CATEGORY }, previousLocation));
   const [submitting, setSubmitting] = useState(false);
@@ -94,6 +99,8 @@ export function PostWizard({ initialData, draftId, signedIn, accountId = null, p
   useEffect(() => { observeWizardStep(step); }, [step]);
 
   function update(patch: Partial<WizardData>) {
+    if (creationVersion !== generation.current) return;
+    setDiscardError(null);
     setSavedForLater(false);
     setPublishError(null); // an old failure no longer applies once something is changed
     setData((prev) => ({ ...prev, ...patch }));
@@ -138,6 +145,32 @@ export function PostWizard({ initialData, draftId, signedIn, accountId = null, p
     } catch {
       setPublishError("We couldn't save your draft on this browser. Your ad is still here. Please try again.");
     }
+  }
+
+  async function discardAndRestart() {
+    if (discarding || uploadingPhotos || submitting) return;
+    setDiscarding(true);
+    setDiscardError(null);
+    try {
+      for (const key of new Set([draftKey, DRAFT_KEY])) removeOwnedPostingDraft(window.sessionStorage, key, accountId);
+      removeOwnedPostingDraft(window.localStorage, SAVED_POST_DRAFT_KEY, accountId);
+      removeOwnedPostingDraft(window.localStorage, POST_AUTH_DRAFT_KEY, accountId);
+      if (draftId) {
+        const res = await fetch(`/api/ad-drafts/${draftId}`, { method: "DELETE" });
+        if (!res.ok) throw new Error("Discard failed");
+      }
+      generation.current += 1;
+      setData(withPreviousPickupLocation({ ...INITIAL_WIZARD_DATA, category: ONLY_CATEGORY }, previousLocation));
+      setStepIndex(FIRST_STEP_INDEX);
+      setCreationVersion(generation.current);
+      setSavedForLater(false);
+      setPublishError(null);
+      if (draftId) { setDraftChecked(false); router.replace("/post"); router.refresh(); }
+      window.scrollTo({ top: 0 });
+    } catch {
+      setDiscardError("We couldn't discard this ad. Please try again.");
+      setData(previous => ({ ...previous }));
+    } finally { setDiscarding(false); }
   }
 
   async function discard() {
@@ -216,7 +249,8 @@ export function PostWizard({ initialData, draftId, signedIn, accountId = null, p
   }
 
   return (
-    <div className="pb-28 desktop:mx-auto desktop:max-w-2xl desktop:pb-10">
+    <DiscardAdContext.Provider value={{ onDiscard: () => void discardAndRestart(), disabled: discarding || uploadingPhotos || submitting, error: discardError }}>
+    <div key={creationVersion} className="pb-36 desktop:mx-auto desktop:max-w-2xl desktop:pb-10">
       {draftId && <p role="status" className="mx-4 mt-4 rounded-[var(--radius-btn)] bg-brand-tint p-3 text-sm">Unpublished draft. Review the suggested details, size, pickup times and price before publishing.</p>}
       <StepHeader
         title={TITLES[step]}
@@ -294,5 +328,6 @@ export function PostWizard({ initialData, draftId, signedIn, accountId = null, p
           loginNext={draftId ? `/post/drafts/${draftId}` : "/post"} data={data} submitting={submitting} onPublish={publish} onSaveLater={saveLater} onDiscard={discard} savedForLater={savedForLater} needsAuth={needsAuth} error={publishError} />
       )}
     </div>
+    </DiscardAdContext.Provider>
   );
 }

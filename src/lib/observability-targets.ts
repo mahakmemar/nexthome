@@ -1,5 +1,6 @@
 // Static control names; never generated from user data.
 export const targets = [
+  "Continue.discard.3",
   "ShareCommunityBar.share.1",
   "ShareCommunityBar.close.2",
   "ShareCommunityBar.select.3",

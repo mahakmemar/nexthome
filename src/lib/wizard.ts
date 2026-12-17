@@ -76,3 +76,15 @@ export type PreviousPickupLocation = Pick<WizardData, "address" | "publicArea" |
 export function withPreviousPickupLocation(data: WizardData, previous?: PreviousPickupLocation | null): WizardData {
   return previous && !data.address.trim() ? { ...data, ...previous } : data;
 }
+
+/** Never clear a different signed-in account's browser draft on a shared device. */
+export function removeOwnedPostingDraft(storage: Storage, key: string, accountId: string | null) {
+  const saved = storage.getItem(key);
+  if (saved) {
+    try {
+      const draft = JSON.parse(saved);
+      if (draft?.ownerId && draft.ownerId !== accountId) return;
+    } catch { /* Unreadable drafts can be removed. */ }
+  }
+  storage.removeItem(key);
+}

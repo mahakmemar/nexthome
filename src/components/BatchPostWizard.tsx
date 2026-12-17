@@ -2,15 +2,15 @@
 
 import Image from "next/image";
 import { PostingSignInNotice } from "@/components/PostingSignInNotice";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PhotosStep } from "@/components/wizard/PhotosStep";
 import { AddressStep } from "@/components/wizard/AddressStep";
 import { TimeSlotsStep } from "@/components/wizard/TimeSlotsStep";
 import { PostModeSwitcher } from "@/components/PostModeSwitcher";
 import { StepHeader } from "@/components/wizard/StepHeader";
-import { Continue } from "@/components/wizard/Continue";
-import { INITIAL_WIZARD_DATA, type WizardData, type PreviousPickupLocation, withPreviousPickupLocation } from "@/lib/wizard";
+import { Continue, DiscardAdContext } from "@/components/wizard/Continue";
+import { INITIAL_WIZARD_DATA, type WizardData, type PreviousPickupLocation, withPreviousPickupLocation, removeOwnedPostingDraft } from "@/lib/wizard";
 import { MAX_BATCH_ITEMS } from "@/lib/ad-drafts";
 import { slotLabel, sortSlots } from "@/lib/slots";
 
@@ -29,6 +29,9 @@ const buttonClass = "rounded-[var(--radius-btn)] border border-brand-border px-4
 export function BatchPostWizard({ signedIn, accountId = null, previousLocation }: { signedIn: boolean; accountId?: string | null; previousLocation?: PreviousPickupLocation | null }) {
   const router = useRouter();
   const [batch, setBatch] = useState<Batch>(() => ({ ...INITIAL, shared: withPreviousPickupLocation(INITIAL.shared, previousLocation) }));
+  const generation = useRef(0);
+  const [creationVersion, setCreationVersion] = useState(0);
+  const [discardError, setDiscardError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
@@ -63,8 +66,26 @@ export function BatchPostWizard({ signedIn, accountId = null, previousLocation }
   }, [batch, ready, accountId]);
 
   function update(patch: Partial<Batch>) {
+    if (creationVersion !== generation.current) return;
+    setDiscardError(null);
     setError(null);
     setBatch(previous => ({ ...previous, ...patch }));
+  }
+
+  function discardAndRestart() {
+    if (busy || uploadingPhotos) return;
+    setDiscardError(null);
+    try {
+      removeOwnedPostingDraft(sessionStorage, STORAGE_KEY, accountId);
+      removeOwnedPostingDraft(localStorage, STORAGE_KEY, accountId);
+      setBatch({ ...INITIAL, shared: withPreviousPickupLocation({ ...INITIAL.shared }, previousLocation) });
+      generation.current += 1;
+      setCreationVersion(generation.current);
+      setEditing(0);
+      setError(null);
+      setProgress("");
+      window.scrollTo({ top: 0 });
+    } catch { setDiscardError("We couldn't discard these ads. Please try again."); }
   }
 
   async function prepare() {
@@ -116,7 +137,8 @@ export function BatchPostWizard({ signedIn, accountId = null, previousLocation }
   }
 
   if (!ready) return <p role="status" className="p-4">Loading your items…</p>;
-  return <div className="pb-32 desktop:mx-auto desktop:max-w-2xl">
+  return <DiscardAdContext.Provider value={{ onDiscard: discardAndRestart, disabled: busy || uploadingPhotos, label: "Discard these ads", error: discardError }}>
+  <div key={creationVersion} className="pb-40 desktop:mx-auto desktop:max-w-2xl">
     <StepHeader title={batch.step === "photos" ? "Post several items" : batch.step === "address" ? "Shared pickup address" : "Pickup times for your items"}
       onBack={busy ? undefined : batch.step === "photos" ? undefined : () => update({ step: batch.step === "times" ? "address" : "photos" })}
       onClose={busy ? undefined : () => router.push("/my-ads")} />
@@ -161,5 +183,6 @@ export function BatchPostWizard({ signedIn, accountId = null, previousLocation }
         feedback={needsAuth ? <PostingSignInNotice next="/post/several" /> : undefined}
         label={`Create ${batch.items.length} drafts — don’t publish`} />
     </>}
-  </div>;
+  </div>
+  </DiscardAdContext.Provider>;
 }
