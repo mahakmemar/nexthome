@@ -16,8 +16,8 @@ export const DESCRIPTION_MAX = 1000;
 
 const Suggestion = z.object({
   size: z.enum(["S", "M", "L", "XL"]).describe("Approximate collection size: S fits in a bag, M fits in a car, L needs a van, XL needs a large vehicle. This is a suggestion for the seller to review."),
-  title: z.string().describe(`A short name for the item, at most ${TITLE_MAX} characters, e.g. "Oak bookshelf"`),
-  description: z.string().describe("2 to 4 plain sentences describing the item for someone deciding whether to pick it up"),
+  title: z.string().describe(`A short, appealing and factual name for the item, at most ${TITLE_MAX} characters, e.g. "Oak bookshelf"`),
+  description: z.string().describe("2 to 4 positive, inviting and factual sentences highlighting the item's visible features and useful qualities"),
 });
 
 export type Suggestion = { title: string; description: string; size: "S" | "M" | "L" | "XL" };
@@ -25,8 +25,11 @@ export type DescribeResult = { ok: true; suggestion: Suggestion } | { ok: false;
 
 const PROMPT = `Someone is listing an item on SwapCommunity, a neighbourhood site where people give away or sell things for pick-up. Look at the photo(s) of the item and propose the ad's name and description.
 
-- Name: short and specific (at most ${TITLE_MAX} characters), like "Oak bookshelf" or "Kids' blue bike".
-- Description: 2 to 4 plain sentences. Say what it is, its colour and material, and its visible condition (mention marks or wear you can see). Say if it looks like it needs a car or a van.
+- Tone: positive, warm and inviting, like a helpful seller introducing a good find to its next owner. Focus on what makes the item appealing and useful.
+- Name: short, appealing and specific (at most ${TITLE_MAX} characters), like "Oak bookshelf" or "Kids' blue bike". Keep condition judgments out of the name.
+- Description: 2 to 4 natural sentences highlighting what it is, its visible colour, material, style and practical uses. Say if it looks like it needs a car or a van.
+- Don't add speculative damage, wear or negative condition commentary such as "a bit damaged", "okay condition", "worn" or "may need repairs". Don't turn uncertain details into flaws. Mention a significant defect only if it is unmistakably visible, briefly and neutrally, without making it the focus.
+- Stay factual: don't invent praise such as "perfect condition", "like new" or "fully working" when a photo cannot establish that.
 - Only say what you can see. Don't guess brand, age, measurements or weight; the person will add those. If you can't tell, leave it out.
 - No price, no contact details, no greetings.`;
 
