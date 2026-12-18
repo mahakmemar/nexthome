@@ -1,5 +1,6 @@
 "use client";
 
+import { UnreadMessageBadge } from "@/components/UnreadMessages";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -53,11 +54,12 @@ export function BottomNav() {
           <Link data-observe="BottomNav" data-observe-target="BottomNav.navigate.2"
             key={href}
             href={href}
+            aria-label={label}
             className={`flex flex-1 flex-col items-center justify-center gap-1 py-2 text-xs ${
               active ? "font-bold text-brand-navy" : "font-medium text-neutral-500"
             }`}
           >
-            <ItemIcon className="h-6 w-6" />
+            <span className="relative"><ItemIcon className="h-6 w-6" />{href === "/account" && <UnreadMessageBadge className="absolute -right-3 -top-1" />}</span>
             <span>{label}</span>
           </Link>
         );

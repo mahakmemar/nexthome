@@ -1,3 +1,4 @@
+import { UnreadMessagesProvider } from "@/components/UnreadMessages";
 import { APP_TIME_ZONE } from "@/lib/slots";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Instrument_Sans, Geist_Mono } from "next/font/google";
@@ -103,12 +104,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <div className="app-shell flex min-h-screen flex-col">
           <ShareCommunityBar />
           <PwaProvider accountId={user?.id ?? null}>
+          <UnreadMessagesProvider key={user?.id ?? "anonymous"} userId={user?.id ?? null}>
           <TopNav />
           {user && <AvailabilityAlerts key={user.id} />}
           <div className="flex-1 pb-2">
             {children}
           </div>
           <BottomNav />
+          </UnreadMessagesProvider>
           </PwaProvider>
         </div>
       </body>

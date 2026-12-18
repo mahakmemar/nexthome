@@ -1,4 +1,4 @@
-// Shared by the seed scripts and prisma/ensure-slots.ts: builds dated one-hour time slots.
+// Shared by the seed scripts and prisma/ensure-slots.ts: builds dated two-hour time slots.
 // Standalone on purpose (no "@/" imports), so tsx can run it without the Next.js setup.
 //
 // Every ad offers between 3 and 5 dated slots in the next few days. Which ones is decided
@@ -12,15 +12,17 @@ export function localDate(d: Date) {
 }
 
 export function datedSlot(date: string, startHour: number) {
-  return `${date}@${pad(startHour)}-${pad((startHour + 1) % 24)}`;
+  return `${date}@${pad(startHour)}-${pad((startHour + 2) % 24)}`;
 }
 
 /** The end of a dated slot, or null when `slot` isn't a dated slot. */
 export function slotEndsAt(slot: string) {
   const m = /^(\d{4})-(\d{2})-(\d{2})@(\d{2})-(\d{2})$/.exec(slot);
   if (!m) return null;
-  const [y, mo, d, start] = m.slice(1).map(Number);
-  return new Date(y, mo - 1, d, start + 1, 0);
+  const [y, mo, d, start, end] = m.slice(1).map(Number);
+  const duration = (end - start + 24) % 24;
+  if (start > 23 || end > 23 || (duration !== 1 && duration !== 2)) return null;
+  return new Date(y, mo - 1, d, start + duration, 0);
 }
 
 /** A number from a text, so the same id always picks the same slot count and times. */

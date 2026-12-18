@@ -1,3 +1,4 @@
+import { AdminTable } from "@/components/AdminTable";
 import { WelcomeLinkActions } from "@/components/WelcomeLinkActions";
 import Image from "next/image";
 import Link from "next/link";
@@ -46,6 +47,7 @@ export async function GuestWelcomeDashboard({ params }: { params: Record<string,
     <dl className="grid grid-cols-2 gap-3 desktop:grid-cols-4">{[
       ["Guest links created", total], ["Ads prepared", Number(adCounts[0]?.total ?? 0)], ["Links with recorded opens", opened], ["Links published", published],
     ].map(([label, value]) => <div key={label} className="rounded-2xl border border-brand-border bg-white p-4"><dt className="text-sm text-neutral-600">{label}</dt><dd className="mt-2 text-3xl font-bold text-brand-navy">{value.toLocaleString("en-CA")}</dd></div>)}</dl>
+    <AdminTable title="Guest welcome links table">
     <div className="overflow-hidden rounded-2xl border border-brand-border bg-white">
       <div className="overflow-x-auto"><table className="w-full text-left text-sm">
         <caption className="sr-only">Guest welcome links, prepared ads and access history</caption>
@@ -72,6 +74,7 @@ export async function GuestWelcomeDashboard({ params }: { params: Record<string,
         {page < pages ? <Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href={href(page + 1)} className="text-brand-blue underline">Next</Link> : <span />}
       </nav>
     </div>
+    </AdminTable>
     <p className="text-xs text-neutral-500">Openings are recorded when a valid welcome link loads its guest ads. Admin visits and previews are excluded. Earlier visits before tracking began are unavailable. Each opening applies to all ads in that link.</p>
   </section>;
 }

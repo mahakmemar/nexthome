@@ -60,3 +60,22 @@ test("past conversations stay open only to their original pair after rebooking, 
   await db.ad.update({ where: { id: ad.id }, data: { status: "ACTIVE", claimedById: null } });
   assert.equal((await getAccountThreadAccess(ad.id, buyer.id, buyer.id))?.canSend, true);
 });
+
+test("unread counts include only incoming messages, and reading is exact to displayed messages and participant", async () => {
+  const { unreadMessageCount, markMessagesRead } = await import("../src/lib/messages");
+  const ad=ads[1];
+  const before=await unreadMessageCount(seller.id);
+  const first=await db.message.findFirstOrThrow({where:{adId:ad.id,buyerId:buyer.id}});
+  const unseen=await db.message.create({data:{adId:ad.id,buyerId:buyer.id,senderId:buyer.id,body:"Arrived after the page loaded"}});
+  const mine=await db.message.create({data:{adId:ad.id,buyerId:buyer.id,senderId:seller.id,body:"Seller sent message"}});
+  assert.equal(await unreadMessageCount(seller.id),before+1);
+  assert.equal(await markMessagesRead(ad.id,buyer.id,stranger.id,[first.id]),null);
+  assert.equal((await markMessagesRead(ad.id,buyer.id,seller.id,[first.id,mine.id]))?.count,1);
+  assert.equal((await db.message.findUniqueOrThrow({where:{id:mine.id}})).readAt,null);
+  assert.equal((await db.message.findUniqueOrThrow({where:{id:unseen.id}})).readAt,null);
+  assert.equal(await unreadMessageCount(seller.id),before);
+  assert.equal((await markMessagesRead(ad.id,buyer.id,seller.id,[first.id]))?.count,0);
+  assert.equal((await markMessagesRead(ads[2].id,buyer.id,seller.id,[unseen.id]))?.count,0);
+  assert.equal((await markMessagesRead(ad.id,buyer.id,buyer.id,[mine.id,unseen.id]))?.count,1);
+  assert.equal((await db.message.findUniqueOrThrow({where:{id:unseen.id}})).readAt,null);
+});

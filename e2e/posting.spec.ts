@@ -40,8 +40,8 @@ export async function goToTimes(page: Page, title = "Chair") {
 async function fillWizard(page: Page, title: string) {
   await goToTimes(page, title);
 
-  await page.getByRole("button", { name: "14:00–15:00" }).click();
-  await page.getByRole("button", { name: "16:00–17:00" }).click();
+  await page.getByRole("button", { name: "14:00–16:00" }).click();
+  await page.getByRole("button", { name: "16:00–18:00" }).click();
   await expect(page.getByText("Your times")).toBeVisible();
   await cont(page);
 
@@ -156,8 +156,8 @@ test("time slot rules: past hours, no flexible options, the 30-slot limit and th
   await goToTimes(poster);
 
   // 20:30: earlier hours today are over, 21:00 is still open.
-  await expect(poster.getByRole("button", { name: "19:00–20:00" })).toBeDisabled();
-  await expect(poster.getByRole("button", { name: "21:00–22:00" })).toBeEnabled();
+  await expect(poster.getByRole("button", { name: "18:00–20:00" })).toBeDisabled();
+  await expect(poster.getByRole("button", { name: "21:00–23:00" })).toBeEnabled();
 
   // 14 days to choose from, today included.
   await expect(poster.getByRole("group", { name: "Pick a date" }).getByRole("button")).toHaveCount(14);
@@ -166,37 +166,37 @@ test("time slot rules: past hours, no flexible options, the 30-slot limit and th
   await expect(poster.getByRole("button", { name: "As soon as possible" })).toHaveCount(0);
   await expect(poster.getByRole("button", { name: "Anytime" })).toHaveCount(0);
   await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeDisabled();
-  await poster.getByRole("button", { name: "21:00–22:00" }).click();
+  await poster.getByRole("button", { name: "21:00–23:00" }).click();
   await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeEnabled();
-  await poster.getByRole("button", { name: "21:00–22:00", exact: true }).click(); // pick it again to remove it
+  await poster.getByRole("button", { name: "21:00–23:00", exact: true }).click(); // pick it again to remove it
 
   // Up to thirty dated slots, with further choices disabled only at thirty.
   const dates = poster.getByRole("group", { name: "Pick a date" }).getByRole("button");
   await dates.nth(1).click();
   for (const hour of ["07", "08", "09", "10", "11"]) {
-    await poster.getByRole("button", { name: `${hour}:00–${String(Number(hour) + 1).padStart(2, "0")}:00` }).click();
+    await poster.getByRole("button", { name: `${hour}:00–${String(Number(hour) + 2).padStart(2, "0")}:00` }).click();
   }
   await expect(poster.getByText("5/30 selected")).toBeVisible();
-  await expect(poster.getByRole("button", { name: "12:00–13:00" })).toBeEnabled();
+  await expect(poster.getByRole("button", { name: "12:00–14:00" })).toBeEnabled();
   for (const hour of ["12", "13", "14", "15", "16"]) {
-    await poster.getByRole("button", { name: `${hour}:00–${Number(hour) + 1}:00` }).click();
+    await poster.getByRole("button", { name: `${hour}:00–${Number(hour) + 2}:00` }).click();
   }
   await expect(poster.getByText("10/30 selected")).toBeVisible();
-  await expect(poster.getByRole("button", { name: "17:00–18:00" })).toBeEnabled();
+  await expect(poster.getByRole("button", { name: "17:00–19:00" })).toBeEnabled();
   for (let hour = 17; hour <= 21; hour++) {
-    await poster.getByRole("button", { name: `${hour}:00–${hour + 1}:00`, exact: true }).click();
+    await poster.getByRole("button", { name: `${hour}:00–${hour + 2}:00`, exact: true }).click();
   }
   await dates.nth(2).click();
   for (let hour = 7; hour <= 21; hour++) {
-    await poster.getByRole("button", { name: `${String(hour).padStart(2, "0")}:00–${String(hour + 1).padStart(2, "0")}:00`, exact: true }).click();
+    await poster.getByRole("button", { name: `${String(hour).padStart(2, "0")}:00–${String(hour + 2).padStart(2, "0")}:00`, exact: true }).click();
   }
   await expect(poster.getByText("30/30 selected")).toBeVisible();
   await expect(poster.getByText("You've reached the limit. Remove a time to pick a different one.")).toBeVisible();
   await dates.nth(3).click();
-  await expect(poster.getByRole("button", { name: "17:00–18:00", exact: true })).toBeDisabled();
+  await expect(poster.getByRole("button", { name: "17:00–19:00", exact: true })).toBeDisabled();
   await poster.getByRole("group", { name: "Selected pick-up times", exact: true }).getByRole("button").first().click();
   await expect(poster.getByText("29/30 selected")).toBeVisible();
-  await poster.getByRole("button", { name: "17:00–18:00", exact: true }).click();
+  await poster.getByRole("button", { name: "17:00–19:00", exact: true }).click();
   await expect(poster.getByText("30/30 selected")).toBeVisible();
 });
 
@@ -258,7 +258,7 @@ test("required details block CONTINUE until they are filled in", async ({ browse
   await cont(poster);
 
   await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeDisabled(); // no pick-up time yet
-  await poster.getByRole("button", { name: "10:00–11:00" }).click();
+  await poster.getByRole("button", { name: "10:00–12:00" }).click();
   await expect(poster.getByRole("button", { name: "CONTINUE" })).toBeEnabled();
 });
 
@@ -290,7 +290,7 @@ test("the price starts at 0 CAD", async ({ browser, request }) => {
   await loadScenario(request, "empty");
   const poster = await pageAs(browser, "poster");
   await goToTimes(poster);
-  await poster.getByRole("button", { name: "10:00–11:00" }).click();
+  await poster.getByRole("button", { name: "10:00–12:00" }).click();
   await cont(poster);
   await expect(poster.getByRole("heading", { name: "My price", exact: true })).toBeVisible();
   await expect(poster.getByRole("heading", { name: "Floor and door code" })).toHaveCount(0);
@@ -427,13 +427,13 @@ test("times that have passed by publish time are taken off and named, and the ad
   await poster.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
 
   // Time moves on while the ad is being written: 14:00 is over, 16:00 is still to come.
-  await request.post("/api/sim/clock", { data: { set: "2026-12-05T15:30:00" } });
+  await request.post("/api/sim/clock", { data: { set: "2026-12-05T16:30:00" } });
   await poster.getByRole("button", { name: "PUBLISH AD" }).click();
   const error = poster.getByTestId("publish-error");
   await expect(error).toContainText("had already passed and were removed");
-  await expect(error).toContainText("14:00–15:00");
-  await expect(poster.getByText("16:00–17:00")).toBeVisible(); // the kept time
-  await expect(poster.getByText("14:00–15:00").first()).toBeVisible();
+  await expect(error).toContainText("14:00–16:00");
+  await expect(poster.getByText("16:00–18:00")).toBeVisible(); // the kept time
+  await expect(poster.getByText("14:00–16:00").first()).toBeVisible();
 
   await poster.getByRole("checkbox", { name: /I confirm that what is being picked up/ }).check();
   await poster.getByRole("button", { name: "PUBLISH AD" }).click();

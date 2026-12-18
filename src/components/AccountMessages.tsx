@@ -1,3 +1,4 @@
+import { UnreadMessageBadge } from "@/components/UnreadMessages";
 import Link from "next/link";
 import { ChatBubbleLeftRightIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { getAccountConversations } from "@/lib/messages";
@@ -10,7 +11,7 @@ export async function AccountMessages({ userId, page = 1, full = false }: { user
       <div className="flex items-center justify-between gap-2 border-b border-brand-border px-4 py-3 text-brand-navy">
         <div className="flex items-center gap-2">
           <ChatBubbleLeftRightIcon aria-hidden="true" className="h-5 w-5" />
-          <h2 id="account-messages-title" className="font-bold">Messages</h2>
+          <h2 id="account-messages-title" className="font-bold">Messages</h2><UnreadMessageBadge />
         </div>
         {!full && <Link data-observe="navigation" data-observe-target="navigation.navigate.8" href="/account/messages" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-2">View all</Link>}
       </div>
@@ -20,7 +21,7 @@ export async function AccountMessages({ userId, page = 1, full = false }: { user
             <li key={`${thread.adId}:${thread.buyerId}`}>
               <Link data-observe="navigation" data-observe-target="navigation.navigate.8" href={`/account/messages/${encodeURIComponent(thread.adId)}/${encodeURIComponent(thread.buyerId)}`} className="flex min-h-11 items-center gap-3 px-4 py-4 hover:bg-brand-tint focus-visible:bg-brand-tint">
                 <div className="min-w-0 flex-1">
-                  <p className="break-words font-bold text-brand-navy">{thread.otherName}</p>
+                  <p className="break-words font-bold text-brand-navy">{thread.otherName}{thread.unreadCount > 0 && <span className="ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-xs text-white" aria-label={`${thread.unreadCount} unread messages`}>{thread.unreadCount > 99 ? "99+" : thread.unreadCount}</span>}</p>
                   <p className="mt-1 truncate text-sm font-semibold text-neutral-800">{thread.title}</p>
                   <p className="mt-1 truncate text-sm text-neutral-600">{thread.mine ? "You: " : ""}{thread.preview}</p>
                   <p className="mt-2 text-xs text-neutral-500">{thread.sentAt} · {thread.isBooked ? "Pickup booked" : "Past pickup"}</p>

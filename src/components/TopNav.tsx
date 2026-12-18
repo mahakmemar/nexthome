@@ -1,5 +1,6 @@
 "use client";
 
+import { UnreadMessageBadge } from "@/components/UnreadMessages";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PlusCircleIcon } from "@heroicons/react/24/outline";
@@ -33,13 +34,14 @@ export function TopNav() {
             <Link data-observe="TopNav" data-observe-target="TopNav.navigate.2"
               key={href}
               href={href}
+              aria-label={label}
               className={`whitespace-nowrap border-b-2 py-5 text-sm ${
                 active
                   ? "border-brand-navy font-bold text-brand-navy"
                   : "border-transparent font-medium text-neutral-600 hover:text-brand-navy"
               }`}
             >
-              {label}
+              {label}{href === "/account" && <UnreadMessageBadge className="ml-1.5" />}
             </Link>
           );
         })}

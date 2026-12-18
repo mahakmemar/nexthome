@@ -1,3 +1,4 @@
+import { currentTime } from "@/lib/now";
 import { APP_TIME_ZONE } from "@/lib/slots";
 import { db } from "@/lib/db";
 import type { ThreadMessage } from "@/lib/message-rules";
@@ -68,6 +69,7 @@ export async function getAccountConversations(userId: string, take = 5, skip = 0
     return {
       adId, buyerId, title: latest.ad.title,
       otherName: latest.ad.posterId === userId ? buyer?.name ?? "Neighbour" : latest.ad.poster.name,
+      unreadCount: await db.message.count({ where: { adId, buyerId, senderId: { not: userId }, readAt: null } }),
       preview: latest.body, mine: latest.senderId === userId, sentAt: sentAtLabel(latest.createdAt),
       isBooked: latest.ad.status === "CLAIMED" && latest.ad.claimedById === buyerId,
     };
@@ -91,4 +93,21 @@ export async function getThread(access: ThreadAccess, viewerId: string): Promise
     senderName: m.sender.name,
     sentAt: sentAtLabel(m.createdAt),
   }));
+}
+
+/** A message has exactly one recipient: the other participant in its ad/buyer pair. */
+export async function unreadMessageCount(userId: string) {
+  return db.message.count({ where: {
+    readAt: null, senderId: { not: userId },
+    OR: [{ buyerId: userId }, { ad: { posterId: userId } }],
+  } });
+}
+
+export async function markMessagesRead(adId: string, buyerId: string | undefined, userId: string, ids: string[]) {
+  const access = buyerId !== undefined ? await getAccountThreadAccess(adId, buyerId, userId) : await getThreadAccess(adId, userId);
+  if (!access) return null;
+  return db.message.updateMany({ where: {
+    adId: access.adId, buyerId: access.buyerId, id: { in: ids },
+    senderId: { not: userId }, readAt: null,
+  }, data: { readAt: currentTime() } });
 }

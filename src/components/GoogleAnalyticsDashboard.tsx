@@ -1,3 +1,4 @@
+import { AdminTable } from "@/components/AdminTable";
 import Link from "next/link";
 import { getGoogleAnalytics, type AnalyticsDays, type AnalyticsData } from "@/lib/google-analytics";
 
@@ -6,8 +7,7 @@ const card = "rounded-[var(--radius-card)] border border-brand-border bg-white p
 
 function Breakdown({ title, metric, rows }: { title: string; metric: string; rows: AnalyticsData["pages"] }) {
   const max = Math.max(1, ...rows.map(row => row.value));
-  return <div className={card}>
-    <h3 className="mb-3 text-lg font-bold">{title}</h3>
+  return <AdminTable title={title}>
     {rows.length ? <table className="w-full table-fixed text-sm">
       <caption className="sr-only">{title} by {metric.toLowerCase()}</caption>
       <thead><tr><th scope="col" className="pb-2 text-left font-medium text-neutral-500">{title === "Top pages" ? "Page" : title === "Traffic sources" ? "Channel" : "Device"}</th><th scope="col" className="w-24 pb-2 text-right font-medium text-neutral-500">{metric}</th></tr></thead>
@@ -18,7 +18,7 @@ function Breakdown({ title, metric, rows }: { title: string; metric: string; row
         <td className="border-t border-brand-border py-3 text-right tabular-nums">{number(row.value)}</td>
       </tr>)}</tbody>
     </table> : <p className="text-sm text-neutral-500">No data for this period.</p>}
-  </div>;
+  </AdminTable>;
 }
 
 function Trend({ daily }: { daily: AnalyticsData["daily"] }) {
@@ -32,7 +32,7 @@ function Trend({ daily }: { daily: AnalyticsData["daily"] }) {
       {daily.map((day, index) => <circle key={day.date} cx={24 + index / Math.max(1, daily.length - 1) * 752} cy={144 - day.views / max * 124} r="3" fill="currentColor"><title>{day.date}: {number(day.views)} page views</title></circle>)}
     </svg>
     <div className="flex justify-between text-xs text-neutral-500"><span>{daily[0].date}</span><span>Peak: {number(max === 1 && !daily.some(day => day.views) ? 0 : max)} views/day</span><span>{daily.at(-1)!.date}</span></div>
-    <details className="mt-4 text-sm"><summary className="cursor-pointer font-semibold text-brand-blue">View daily data</summary>
+    <details data-admin-table className="mt-4 text-sm"><summary className="cursor-pointer font-semibold text-brand-blue">View daily data</summary>
       <div className="mt-3 max-h-64 overflow-auto"><table className="w-full text-left text-sm">
         <caption className="sr-only">Daily Google Analytics traffic</caption>
         <thead><tr><th scope="col" className="py-2">Date</th><th scope="col">Active users</th><th scope="col">Page views</th></tr></thead>

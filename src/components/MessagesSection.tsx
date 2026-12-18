@@ -1,5 +1,6 @@
 "use client";
 
+import { useUnreadMessages } from "@/components/UnreadMessages";
 import { useEffect, useRef, useState, FormEvent } from "react";
 import { MAX_MESSAGE_LENGTH, type ThreadMessage } from "@/lib/message-rules";
 
@@ -17,6 +18,9 @@ export function MessagesSection({
   initialMessages: ThreadMessage[];
   initialCanSend: boolean;
 }) {
+  const { refresh: refreshUnread } = useUnreadMessages();
+  const sectionRef = useRef<HTMLElement>(null);
+  const marked = useRef(new Set<string>());
   const endpoint = `/api/ads/${adId}/messages${buyerId ? `?buyer=${encodeURIComponent(buyerId)}` : ""}`;
   const [messages, setMessages] = useState(initialMessages);
   const [canSend, setCanSend] = useState(initialCanSend);
@@ -36,6 +40,26 @@ export function MessagesSection({
     }, 8000);
     return () => window.clearInterval(timer);
   }, [endpoint]);
+
+  useEffect(() => {
+    const markVisible = async () => {
+      const rect = sectionRef.current?.getBoundingClientRect();
+      if (document.visibilityState !== "visible" || !rect || rect.top >= window.innerHeight || rect.bottom <= 0) return;
+      const ids = messages.filter(message => !message.mine && !marked.current.has(message.id)).map(message => message.id);
+      for (let i = 0; i < ids.length; i += 500) {
+        const batch = ids.slice(i, i + 500);
+        batch.forEach(id => marked.current.add(id));
+        const response = await fetch("/api/messages/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ adId, buyerId, ids: batch }) }).catch(() => null);
+        if (!response?.ok) batch.forEach(id => marked.current.delete(id));
+      }
+      if (ids.length) await refreshUnread();
+    };
+    void markVisible();
+    document.addEventListener("visibilitychange", markVisible);
+    const observer = new IntersectionObserver(() => { void markVisible(); });
+    if (sectionRef.current) observer.observe(sectionRef.current);
+    return () => { document.removeEventListener("visibilitychange", markVisible); observer.disconnect(); };
+  }, [adId, buyerId, messages, refreshUnread]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
@@ -68,7 +92,7 @@ export function MessagesSection({
   }
 
   return (
-    <section aria-labelledby="messages-heading" data-testid="messages" className="mt-6">
+    <section ref={sectionRef} aria-labelledby="messages-heading" data-testid="messages" className="mt-6">
       <h2 id="messages-heading" className="text-base font-bold text-neutral-900">
         Messages with {otherName}
       </h2>

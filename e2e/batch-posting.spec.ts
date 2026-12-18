@@ -34,7 +34,7 @@ test("several items become private account drafts; each is reviewed and publishe
   await loadScenario(request, "empty");
   const poster = await pageAs(browser, "poster", testInfo.project.use.viewport);
   await photosAndAddress(poster);
-  await poster.getByRole("button", { name: "10:00–11:00", exact: true }).click();
+  await poster.getByRole("button", { name: "10:00–12:00", exact: true }).click();
   await poster.getByRole("button", { name: "Create 2 drafts — don’t publish", exact: true }).click();
   await expect(poster).toHaveURL(/\/my-ads$/);
   const drafts = poster.getByRole("region", { name: "Drafts to review" });
@@ -84,12 +84,12 @@ test("individual pickup times remain independent and survive a reload", async ({
   await loadScenario(request, "empty");
   const poster = await pageAs(browser, "poster");
   await photosAndAddress(poster);
-  await poster.getByRole("button", { name: "10:00–11:00", exact: true }).click();
+  await poster.getByRole("button", { name: "10:00–12:00", exact: true }).click();
   await poster.getByRole("radio", { name: "Different pickup times for each ad" }).check();
   await poster.getByRole("button", { name: "Item 2", exact: true }).click();
-  await poster.getByRole("button", { name: "10:00–11:00", exact: true }).click();
+  await poster.getByRole("button", { name: "10:00–12:00", exact: true }).click();
   await expect(poster.getByRole("button", { name: /Create 2 drafts/ })).toBeDisabled();
-  await poster.getByRole("button", { name: "11:00–12:00", exact: true }).click();
+  await poster.getByRole("button", { name: "11:00–13:00", exact: true }).click();
   await poster.reload();
   await expect(poster.getByRole("radio", { name: "Different pickup times for each ad" })).toBeChecked();
   await poster.getByRole("button", { name: /Create 2 drafts/ }).click();
@@ -100,7 +100,7 @@ test("individual pickup times remain independent and survive a reload", async ({
     await poster.goto(link);
     await poster.getByRole("button", { name: "Edit pickup times", exact: true }).click();
     const selected = await poster.getByRole("group", { name: "Selected pick-up times" }).innerText();
-    times.push([selected.includes("10:00"), selected.includes("11:00–12:00")].map(String));
+    times.push([selected.includes("10:00"), selected.includes("11:00–13:00")].map(String));
   }
   expect(times).toContainEqual(["true", "false"]);
   expect(times).toContainEqual(["false", "true"]);
@@ -111,7 +111,7 @@ test("a signed-out batch disables saving; first email signup is immediate and re
   await loadScenario(request, "empty");
   const visitor = await newPage(browser, testInfo.project.use.viewport);
   await photosAndAddress(visitor);
-  await visitor.getByRole("button", { name: "10:00–11:00", exact: true }).click();
+  await visitor.getByRole("button", { name: "10:00–12:00", exact: true }).click();
   await expect(visitor.getByRole("button", { name: /Create 2 drafts/ })).toBeDisabled();
   await visitor.getByRole("button", { name: /Create 2 drafts/ }).scrollIntoViewIfNeeded();
   const notice = visitor.getByTestId("posting-sign-in-notice");
@@ -175,7 +175,7 @@ test("failed photo suggestions still create editable unpublished drafts", async 
   const poster = await pageAs(browser, "poster");
   await poster.route("**/api/ads/describe", route => route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Unavailable" }) }));
   await photosAndAddress(poster, 1);
-  await poster.getByRole("button", { name: "10:00–11:00", exact: true }).click();
+  await poster.getByRole("button", { name: "10:00–12:00", exact: true }).click();
   await poster.getByRole("button", { name: /Create 1 drafts/ }).click();
   await expect(poster).toHaveURL(/\/my-ads$/);
   await poster.getByRole("region", { name: "Drafts to review" }).getByRole("link").click();

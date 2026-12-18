@@ -9,6 +9,7 @@ import {
   FIRST_START_HOUR,
   LAST_START_HOUR,
   MAX_TIME_SLOTS,
+  hoursLabel,
   addDays,
   isSlotInPast,
   localDateString,
@@ -22,10 +23,9 @@ const HOURS = Array.from(
   { length: LAST_START_HOUR - FIRST_START_HOUR + 1 },
   (_, i) => FIRST_START_HOUR + i,
 );
-const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
- * Pick a date, then one or more hours on it. Slots can be on different days, up
+ * Pick a date, then one or more two-hour windows on it. Slots can be on different days, up
  * to MAX_TIME_SLOTS in total. Every ad needs at least one time.
  */
 export function TimeSlotsStep({
@@ -75,7 +75,7 @@ export function TimeSlotsStep({
   return (
     <div className="px-4 py-6">
       <p className="mb-2 text-center text-sm text-neutral-500">
-        Offer up to {MAX_TIME_SLOTS} times. The helper picks one.
+        Offer up to {MAX_TIME_SLOTS} two-hour pickup windows. The helper picks one.
       </p>
       <p
         aria-live="polite"
@@ -166,7 +166,7 @@ export function TimeSlotsStep({
                   : "border-brand-border bg-neutral-100 text-neutral-600"
               }`}
             >
-              {pad(hour)}:00–{pad(hour + 1)}:00
+              {hoursLabel(slot)}
             </button>
           );
         })}

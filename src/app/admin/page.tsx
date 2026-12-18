@@ -1,3 +1,4 @@
+import { AdminTable } from "@/components/AdminTable";
 import { AdminRemoveAd } from "@/components/AdminRemoveAd";
 import { GuestWelcomeDashboard } from "@/components/GuestWelcomeDashboard";
 import { PickupFunnelDashboard, pickupFunnelDays } from "@/components/PickupFunnelDashboard";
@@ -131,7 +132,7 @@ export default async function AdminPage({ searchParams }: {
       {(q || poster) && <Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href="/admin" className="px-2 py-3 text-sm text-brand-blue underline">Clear filters</Link>}
     </form>
     <section id="users" aria-labelledby="users-heading">
-      <h2 id="users-heading" className="mb-3 text-xl font-bold">Users and their ads</h2>
+      <AdminTable title="Users and their ads" headingId="users-heading" level={2}>
       <div className="overflow-hidden rounded-[var(--radius-card)] border border-brand-border bg-white">
         <div className="overflow-x-auto"><table className="w-full text-sm">
           <caption className="sr-only">Users, posted ads and sign-in activity</caption>
@@ -144,9 +145,10 @@ export default async function AdminPage({ searchParams }: {
         </table>{users.length === 0 && <p className="p-4 text-sm text-neutral-500">No matching users.</p>}</div>
         {pager("usersPage", usersPage, userCount, "users")}
       </div>
+    </AdminTable>
     </section>
     <section id="ads" aria-labelledby="ads-heading">
-      <h2 id="ads-heading" className="mb-3 text-xl font-bold">{poster ? `Ads by ${selectedPoster?.name ?? "selected user"}` : "Posted ads"}</h2>
+      <AdminTable title={poster ? `Ads by ${selectedPoster?.name ?? "selected user"}` : "Posted ads"} headingId="ads-heading" level={2}>
       <div className="overflow-hidden rounded-[var(--radius-card)] border border-brand-border bg-white">
         <div className="overflow-x-auto"><table className="w-full text-sm">
           <caption className="sr-only">Ads, their owners and audience</caption>
@@ -165,6 +167,7 @@ export default async function AdminPage({ searchParams }: {
         </table>{ads.length === 0 && <p className="p-4 text-sm text-neutral-500">No matching ads.</p>}</div>
         {pager("adsPage", adsPage, adCount, "ads")}
       </div>
+    </AdminTable>
     </section>
 
   </main>;

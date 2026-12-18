@@ -1,3 +1,4 @@
+import { AdminTable } from "@/components/AdminTable";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { currentMs } from "@/lib/now";
@@ -42,6 +43,7 @@ export async function PickupFunnelDashboard({ days, rawPage, params }: { days: n
     <dl className="grid grid-cols-2 gap-3 desktop:grid-cols-4">{metrics.map(([label, value]) => <div key={label} className="rounded-[var(--radius-card)] border border-brand-border bg-white p-4"><dt className="text-sm text-neutral-600">{label}</dt><dd className="mt-2 text-3xl font-extrabold text-brand-navy">{value.toLocaleString("en-CA")}</dd><div className="mt-3 h-1.5 overflow-hidden rounded bg-neutral-100" aria-hidden="true"><div className="h-full bg-brand-pink" style={{ width: `${total ? value / total * 100 : 0}%` }} /></div></div>)}</dl>
     <p className="text-sm leading-relaxed text-neutral-600">Tracking begins with this release. Each journey starts with an ad visit in a browser tab; 30 minutes of inactivity starts a new journey. Sellers viewing their own ads are excluded. Counts follow journeys that began in this date range and may overlap: social sign-in skips email, and existing signed-in users can book directly. “Left before email” means leaving the sign-in form or 30 minutes without activity before continuing with email or social sign-in. This measures observed steps, not intent.</p>
     <p className="text-sm leading-relaxed text-neutral-600">Emails appear only for known signed-in accounts. Typed or unsubmitted emails are never collected here. Pickup area is the ad’s public location. Times are shown in Vancouver time. These journeys are separate from the search and filters below.</p>
+    <AdminTable title="Individual pickup journeys">
     <div className="overflow-hidden rounded-[var(--radius-card)] border border-brand-border bg-white">
       <div className="overflow-x-auto"><table className="w-full text-sm"><caption className="sr-only">Individual pickup journeys</caption>
         <thead className="bg-neutral-50"><tr>{["Visitor / account", "Ad / pickup area", "Progress", "Started", "Last activity"].map(label => <th key={label} scope="col" className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-neutral-600">{label}</th>)}</tr></thead>
@@ -57,5 +59,6 @@ export async function PickupFunnelDashboard({ days, rawPage, params }: { days: n
       </table>{!journeys.length && <p className="p-4 text-sm text-neutral-500">No pickup journeys in this date range yet.</p>}</div>
       <nav aria-label="Pickup journey pages" className="flex items-center justify-between gap-3 border-t border-brand-border px-4 py-3 text-sm">{page > 1 ? <Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href={href({ journeysPage: String(page - 1) })} className="text-brand-blue underline">Previous</Link> : <span />}<span>Page {page} of {pages} · {total} journeys</span>{page < pages ? <Link data-observe="AdminDashboard" data-observe-target="AdminDashboard.navigate.1" href={href({ journeysPage: String(page + 1) })} className="text-brand-blue underline">Next</Link> : <span />}</nav>
     </div>
+    </AdminTable>
   </section>;
 }

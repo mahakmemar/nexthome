@@ -39,13 +39,13 @@ test("seller calendar groups bookings and offered times and opens the editor wit
   const selected = seller.getByRole("group", { name: "Selected pick-up times", exact: true });
   await expect(selected.getByRole("button")).toHaveCount(3);
   await selected.getByRole("button", { name: "Remove Today 12:00–13:00", exact: true }).click();
-  await seller.getByRole("button", { name: "15:00–16:00", exact: true }).click();
+  await seller.getByRole("button", { name: "15:00–17:00", exact: true }).click();
   await seller.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(seller).toHaveURL(/\/account#pickup-calendar$/);
   await openCalendarDays(seller);
   await expect(open).toHaveCount(3);
   await expect(open.filter({ hasText: "12:00–13:00" })).toHaveCount(0);
-  await expect(open.filter({ hasText: "15:00–16:00" })).toHaveCount(1);
+  await expect(open.filter({ hasText: "15:00–17:00" })).toHaveCount(1);
   await open.first().getByRole("link", { name: /^Edit ad/ }).click();
   await seller.getByLabel("Title", { exact: true }).fill("Unsaved calendar change");
   await seller.getByRole("link", { name: "Cancel", exact: true }).click();

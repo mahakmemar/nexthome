@@ -1,0 +1,30 @@
+import { expect, test } from "@playwright/test";
+import { BASE_URL, loadScenario, pageAs, newPage } from "./sim";
+
+test("incoming messages badge Account, opening one thread clears only its unread messages @desktop",async({browser,request},info)=>{
+ const {ads,users}=await loadScenario(request,"booked-ads");
+ const buyer=await pageAs(browser,"buyer",info.project.use.viewport);
+ const other=await pageAs(browser,"buyer2",info.project.use.viewport);
+ const seller=await pageAs(browser,"poster",info.project.use.viewport);
+ await buyer.request.post(`/api/ads/${ads.dated}/messages`,{data:{body:"Unread from Bea"}});
+ await other.request.post(`/api/ads/${ads.tomorrow}/messages`,{data:{body:"Unread from Ben"}});
+ await seller.goto("/account");
+ const nav=seller.getByRole("navigation",{name:"Main",exact:true}).filter({visible:true});
+ const badge=nav.getByRole("link",{name:"Account",exact:true}).getByTestId("unread-message-badge");
+ await expect(badge).toHaveText("2");
+ expect((await(await seller.request.get('/api/messages/unread')).json()).count).toBe(2);
+ await seller.getByRole("region",{name:"Messages",exact:true}).locator(`a[href="/account/messages/${ads.dated}/${users.buyer}"]`).click();
+ await expect(badge).toHaveText("1");
+ await seller.getByLabel("Your message to Bea Buyer").fill("Reply for Bea");
+ await seller.getByRole("button",{name:"Send message",exact:true}).click();
+ await expect(seller.getByTestId("messages")).toContainText("Reply for Bea");
+ await expect(badge).toHaveText("1");
+ expect((await(await buyer.request.get('/api/messages/unread')).json()).count).toBe(1);
+ await seller.goto(`/account/messages/${ads.tomorrow}/${users.buyer2}`);
+ await expect(badge).toHaveCount(0);
+ expect((await(await seller.request.get('/api/messages/unread')).json()).count).toBe(0);
+ await buyer.goto(`/account/messages/${ads.dated}/${users.buyer}`);
+ await expect.poll(async()=>(await(await buyer.request.get('/api/messages/unread')).json()).count).toBe(0);
+ const visitor=await newPage(browser);expect((await visitor.request.get('/api/messages/unread')).status()).toBe(401);
+ expect((await other.request.post('/api/messages/read',{headers:{origin:BASE_URL},data:{adId:ads.dated,buyerId:users.buyer,ids:['foreign-message']}})).status()).toBe(403);
+});

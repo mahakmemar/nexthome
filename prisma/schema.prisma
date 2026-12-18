@@ -283,6 +283,7 @@ model Rating {
 // booked. A thread is the messages of one ad with one buyer, so if that buyer cancels and someone
 // else books, the new buyer starts with an empty thread.
 model Message {
+  readAt DateTime?
   id        String   @id @default(cuid())
   body      String
   createdAt DateTime @default(now())
@@ -294,6 +295,8 @@ model Message {
   sender   User   @relation(fields: [senderId], references: [id])
 
   @@index([adId, buyerId])
+  @@index([buyerId, readAt])
+  @@index([adId, readAt])
 }
 
 // Private, account-owned drafts never participate in public ad queries or bookings.

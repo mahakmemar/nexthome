@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { currentTime } from "@/lib/now";
 import { getRules, type Rules } from "@/lib/rules";
-import { parseDatedSlot, zonedTime } from "@/lib/slots";
+import { slotEnd } from "@/lib/slots";
 import { observeOperation } from "@/lib/observe-operation";
 import { recordWaitlistAvailability, scheduleWaitlistPush } from "@/lib/waitlist";
 
@@ -18,10 +18,8 @@ type Booking = { claimedAt: Date | null; claimedSlot: string | null; onTheWayAt?
 
 /** When this booking becomes due for release, or null if it never does. */
 export function releaseDueAt(booking: Booking, rules: Rules): Date | null {
-  const dated = booking.claimedSlot ? parseDatedSlot(booking.claimedSlot) : null;
-  if (dated) {
-    // A slot ending at 00 ends at midnight: hour 24 rolls over to the next day.
-    const end = zonedTime(dated.y, dated.mo, dated.d, dated.startHour + 1);
+  const end = booking.claimedSlot ? slotEnd(booking.claimedSlot) : null;
+  if (end) {
     const grace = booking.onTheWayAt ? rules.releaseOnTheWayAfterSlotEndsMs : rules.releaseAfterSlotEndsMs;
     return new Date(end.getTime() + grace);
   }

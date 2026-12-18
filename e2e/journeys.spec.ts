@@ -34,14 +34,14 @@ test("seller: can't publish without an account, picks at most 30 times, signs up
   for (const day of [1, 2]) {
     await dates.nth(day).click();
     for (let hour = 7; hour <= 21; hour++) {
-      await seller.getByRole("button", { name: `${String(hour).padStart(2, "0")}:00–${String(hour + 1).padStart(2, "0")}:00`, exact: true }).click();
+      await seller.getByRole("button", { name: `${String(hour).padStart(2, "0")}:00–${String(hour + 2).padStart(2, "0")}:00`, exact: true }).click();
     }
   }
   await expect(seller.getByText("30/30 selected")).toBeVisible();
   await expect(seller.getByText("You've reached the limit. Remove a time to pick a different one.")).toBeVisible();
   await dates.nth(3).click();
-  await expect(seller.getByRole("button", { name: "20:00–21:00", exact: true })).toBeDisabled();
-  await expect(seller.getByRole("button", { name: "21:00–22:00", exact: true })).toBeDisabled();
+  await expect(seller.getByRole("button", { name: "20:00–22:00", exact: true })).toBeDisabled();
+  await expect(seller.getByRole("button", { name: "21:00–23:00", exact: true })).toBeDisabled();
   await cont(seller);
 
   await expect(seller.getByRole("heading", { name: "My price", exact: true })).toBeVisible();
@@ -78,7 +78,7 @@ test("seller: can't publish without an account, picks at most 30 times, signs up
 test("buyer: browses all ads without an account, and is asked to log in or sign up when picking one up @desktop", async ({ browser, request }) => {
   await loadScenario(request, "empty");
   const poster = await pageAs(browser, "poster");
-  const adId = await postAd(poster, { title: "Journey bookshelf", timeSlots: ["2026-12-05@14-15", "2026-12-05@16-17"] });
+  const adId = await postAd(poster, { title: "Journey bookshelf", timeSlots: ["2026-12-05@14-16", "2026-12-05@16-18"] });
 
   const buyer = await newPage(browser); // nobody is logged in
 
@@ -91,7 +91,7 @@ test("buyer: browses all ads without an account, and is asked to log in or sign 
   await expect(buyer.getByRole("heading", { name: "Journey bookshelf" })).toBeVisible();
 
   // Chooses a time and tries to pick it up: asked to log in or sign up.
-  await choosePickupTime(buyer, "16:00–17:00");
+  await choosePickupTime(buyer, "16:00–18:00");
   await buyer.getByRole("button", { name: "PICK UP" }).click();
   const prompt = buyer.getByRole("alert").filter({ hasText: "Log in or sign up to pick this up" });
   await expect(prompt.getByRole("link", { name: "Log in or sign up" })).toBeVisible();
@@ -103,13 +103,13 @@ test("buyer: browses all ads without an account, and is asked to log in or sign 
   await buyer.waitForLoadState("networkidle");
   await signUp(buyer, "buyer.journey@sim.test");
   await expect(buyer).toHaveURL(new RegExp(`/ads/${adId}`));
-  await expect(buyer.getByRole("radio", { name: "16:00–17:00" })).toBeChecked();
+  await expect(buyer.getByRole("radio", { name: "16:00–18:00" })).toBeChecked();
   await buyer.getByRole("button", { name: "PICK UP" }).click();
-  await expect(buyer.getByText(/You have booked .*16:00–17:00 to pick up this item\./)).toBeVisible();
+  await expect(buyer.getByText(/You have booked .*16:00–18:00 to pick up this item\./)).toBeVisible();
 
   // The seller sees who booked it.
   await poster.goto(`/ads/${adId}`);
-  await expect(poster.getByTestId("booking-status")).toContainText("buyer.journey has booked this for Today 16:00–17:00.");
+  await expect(poster.getByTestId("booking-status")).toContainText("buyer.journey has booked this for Today 16:00–18:00.");
 });
 
 test("a visitor without an account can look around but not use the account pages", async ({ browser, request }) => {

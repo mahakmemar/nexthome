@@ -25,7 +25,7 @@ test("sellers edit times on their ad and cannot book their own item @desktop", a
   await seller.getByRole("button", { name: "Edit times", exact: true }).click();
   expect(await seller.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await seller.getByRole("button", { name: "Remove Today 14:00–15:00", exact: true }).click();
-  await seller.getByRole("button", { name: "15:00–16:00", exact: true }).click();
+  await seller.getByRole("button", { name: "15:00–17:00", exact: true }).click();
   await seller.getByRole("button", { name: "Save times", exact: true }).click();
   await expect(seller.getByRole("status").filter({ hasText: "Pick-up times saved." })).toBeVisible();
   await expect(seller).toHaveURL(`/ads/${ads.open}`);
@@ -34,13 +34,13 @@ test("sellers edit times on their ad and cannot book their own item @desktop", a
   await buyer.goto(`/ads/${ads.open}`);
   await expect(buyer.getByRole("button", { name: "Edit times", exact: true })).toHaveCount(0);
   await expect(buyer.getByRole("radio", { name: "14:00–15:00", exact: true })).toHaveCount(0);
-  await choosePickupTime(buyer, "15:00–16:00");
+  await choosePickupTime(buyer, "15:00–17:00");
   await buyer.getByRole("button", { name: "PICK UP", exact: true }).click();
-  await expect(buyer.getByText("You have booked Today 15:00–16:00 to pick up this item.")).toBeVisible();
+  await expect(buyer.getByText("You have booked Today 15:00–17:00 to pick up this item.")).toBeVisible();
   await seller.reload();
-  await expect(seller.getByTestId("booking-status")).toContainText("Today 15:00–16:00");
-  await expect(seller.getByTestId("seller-booked-time")).toContainText("Today 15:00–16:00");
-  await expect(seller.getByTestId("seller-booked-slot")).toContainText("15:00–16:00");
+  await expect(seller.getByTestId("booking-status")).toContainText("Today 15:00–17:00");
+  await expect(seller.getByTestId("seller-booked-time")).toContainText("Today 15:00–17:00");
+  await expect(seller.getByTestId("seller-booked-slot")).toContainText("15:00–17:00");
   await expect(seller.getByRole("button", { name: "Save times", exact: true })).toHaveCount(0);
   await expect(seller.getByRole("button", { name: "Edit times", exact: true })).toHaveCount(0);
 });
@@ -51,7 +51,7 @@ test("cancelling time edits leaves the offered times unchanged; expired times ca
   const original = (await (await seller.request.get(`/api/ads/${ads.open}`)).json()).timeSlots;
   await seller.goto(`/ads/${ads.open}`);
   await seller.getByRole("button", { name: "Edit times", exact: true }).click();
-  await seller.getByRole("button", { name: "15:00–16:00", exact: true }).click();
+  await seller.getByRole("button", { name: "15:00–17:00", exact: true }).click();
   await seller.getByRole("button", { name: "Cancel", exact: true }).click();
   expect((await (await seller.request.get(`/api/ads/${ads.open}`)).json()).timeSlots).toBe(original);
 
@@ -60,10 +60,10 @@ test("cancelling time edits leaves the offered times unchanged; expired times ca
   await expect(seller.getByText("Your pick-up times have passed. Add new times so someone can book this item.")).toBeVisible();
   await seller.getByRole("button", { name: "Edit times", exact: true }).click();
   await expect(seller.getByRole("button", { name: "Save times", exact: true })).toBeDisabled();
-  await seller.getByRole("button", { name: "14:00–15:00", exact: true }).click();
+  await seller.getByRole("button", { name: "14:00–16:00", exact: true }).click();
   await seller.getByRole("button", { name: "Save times", exact: true }).click();
   await expect(seller.getByRole("status").filter({ hasText: "Pick-up times saved." })).toBeVisible();
-  expect(JSON.parse((await (await seller.request.get(`/api/ads/${ads.open}`)).json()).timeSlots)).toEqual(["2026-12-09@14-15"]);
+  expect(JSON.parse((await (await seller.request.get(`/api/ads/${ads.open}`)).json()).timeSlots)).toEqual(["2026-12-09@14-16"]);
 });
 
 test("time edits require the seller, valid slots and an unbooked item", async ({ browser, request }) => {

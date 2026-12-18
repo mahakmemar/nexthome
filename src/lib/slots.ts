@@ -1,11 +1,11 @@
 // Time slots a poster offers and a helper picks from.
 //
-// Every ad offers between 1 and MAX_TIME_SLOTS dated one-hour slots, which can be on different
+// Every ad offers between 1 and MAX_TIME_SLOTS dated two-hour slots, which can be on different
 // days. There is no "as soon as possible" or "anytime": a pick-up always has a time.
 // A helper claims an ad by picking exactly one of the offered slots.
 //
 // Slot formats stored on Ad.timeSlots (a JSON list of strings):
-//   "2026-11-27@21-22"            a date and a one-hour slot (local time)
+//   "2026-11-27@21-23"            a date and a two-hour slot (local time)
 //   "21-22"                       legacy slot with no date: "today" 21-23, "tomorrow" 00-08
 //                                 (only read for old data; new ads can't use it)
 //
@@ -18,6 +18,7 @@ import { currentTime } from "@/lib/now";
 export const APP_TIME_ZONE = "America/Vancouver";
 
 export const MAX_TIME_SLOTS = 30;
+export const PICKUP_SLOT_HOURS = 2;
 
 /** A poster can offer dates from today up to this many days (today included). */
 export const BOOKING_WINDOW_DAYS = 14;
@@ -91,7 +92,7 @@ export function addDays(date: string, days: number) {
 }
 
 export function makeDatedSlot(date: string, startHour: number) {
-  return `${date}@${pad(startHour)}-${pad((startHour + 1) % 24)}`;
+  return `${date}@${pad(startHour)}-${pad((startHour + PICKUP_SLOT_HOURS) % 24)}`;
 }
 
 const DATED = /^(\d{4})-(\d{2})-(\d{2})@(\d{2})-(\d{2})$/;
@@ -100,17 +101,19 @@ export function parseDatedSlot(slot: string) {
   const m = DATED.exec(slot);
   if (!m) return null;
   const [y, mo, d, start, end] = m.slice(1).map(Number);
-  if (start > 23 || end !== (start + 1) % 24) return null;
+  const durationHours = (end - start + 24) % 24;
+  // Preserve the agreed duration of older one-hour offers and bookings.
+  if (start > 23 || end > 23 || (durationHours !== 1 && durationHours !== PICKUP_SLOT_HOURS)) return null;
   // Reject dates that don't exist, such as 2026-02-30.
   const check = new Date(Date.UTC(y, mo - 1, d));
   if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) return null;
-  return { date: `${m[1]}-${m[2]}-${m[3]}`, startHour: start, endHour: end, y, mo, d };
+  return { date: `${m[1]}-${m[2]}-${m[3]}`, startHour: start, endHour: end, durationHours, y, mo, d };
 }
 
 /** When a dated slot ends (a slot ending at 00 ends at midnight, the next day). */
-function slotEnd(slot: string) {
+export function slotEnd(slot: string) {
   const p = parseDatedSlot(slot);
-  return p ? zonedTime(p.y, p.mo, p.d, p.startHour + 1) : null;
+  return p ? zonedTime(p.y, p.mo, p.d, p.startHour + p.durationHours) : null;
 }
 
 /** True for a dated slot that has already finished. Legacy undated slots never expire. */
