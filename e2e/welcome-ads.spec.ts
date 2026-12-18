@@ -206,3 +206,22 @@ test("city-only guest drafts need no email and require an exact address before F
   await expect(guest.getByRole("link", { name: "Continue with Facebook", exact: true })).toBeVisible();
   await expect(guest.getByRole("link", { name: "Continue with Google", exact: true })).toHaveCount(0);
 });
+
+test("large welcome bundles show five full ads and remaining thumbnails until Show all is selected @desktop", async ({ browser, request }, info) => {
+  await loadScenario(request, "admin-dashboard");
+  const admin = await pageAs(browser, "poster");
+  const invite = await preparedLink(admin, "", 8);
+  const guest = await newPage(browser, info.project.use.viewport);
+  await guest.goto(invite.url);
+  await expect(guest.getByRole("article")).toHaveCount(5);
+  const previews = guest.getByRole("region", { name: "3 more ads", exact: true });
+  await expect(previews.getByRole("img")).toHaveCount(3);
+  expect(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(guest.getByRole("heading", { name: "Welcome item 6", exact: true })).toHaveCount(0);
+  await expect(guest.getByRole("button", { name: "Publish 8 ads", exact: true })).toBeVisible();
+  await guest.getByRole("button", { name: "Show all 8 ads", exact: true }).click();
+  await expect(guest.getByRole("article")).toHaveCount(8);
+  await expect(guest.getByRole("heading", { name: "Welcome item 6", exact: true })).toBeVisible();
+  await expect(previews).toHaveCount(0);
+  await expect(guest).toHaveURL(invite.url);
+});
