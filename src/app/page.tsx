@@ -122,7 +122,7 @@ export default async function HomePage({
         <div className="min-w-0">
           <p className="text-[10px] font-bold tracking-[0.14em] text-brand-green uppercase">Your next good find is close by</p>
           <h1 className="mt-3 font-display text-[clamp(2rem,10vw,2.6rem)] desktop:text-[3.5rem] font-bold leading-[1.05] tracking-tight text-brand-navy">Someone’s extra.<br />Your next <span className="text-brand-green">favourite.</span></h1>
-          <p className="mt-4 max-w-lg text-sm leading-relaxed text-neutral-600 desktop:text-base">Good things, right next door. Find something you love, choose a pickup time, and make it yours.</p>
+          <p className="mt-4 max-w-lg text-sm leading-relaxed text-neutral-600 desktop:text-base">Make pickup easier, with less messaging and chasing.</p>
           {viewer ? <p className="mt-4 text-sm font-semibold text-brand-navy">Hello {viewer.name}</p> : <p data-testid="home-auth-links" className="mt-4 text-sm">
             <Link data-observe="navigation" data-observe-target="navigation.navigate.12" href="/login" className="inline-flex min-h-11 items-center font-semibold text-brand-navy underline underline-offset-4">Log in or sign up</Link>
           </p>}
