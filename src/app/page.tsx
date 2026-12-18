@@ -127,9 +127,9 @@ export default async function HomePage({
             <Link data-observe="navigation" data-observe-target="navigation.navigate.12" href="/login" className="inline-flex min-h-11 items-center font-semibold text-brand-navy underline underline-offset-4">Log in or sign up</Link>
           </p>}
         </div>
-        <div className="grid min-w-0 gap-3 desktop:w-full desktop:max-w-sm desktop:justify-self-end desktop:gap-2.5">
-          <Link data-observe="HomeHeader" data-observe-target="HomeHeader.post.1" href="/post" aria-label="For sellers: post an ad" className="flex min-w-0 items-center gap-3 rounded-[13px] border border-[#d7e3d0] bg-[#edf4e7] px-4 py-[13px] text-brand-navy transition-colors hover:border-[#9cb9ab] desktop:px-3.5 desktop:py-3">
-            <span aria-hidden="true" className="flex h-[29px] w-[29px] shrink-0 items-center justify-center rounded-full bg-white/65 desktop:h-7 desktop:w-7"><ArrowUpRightIcon className="h-4 w-4" /></span>
+        <div className="grid min-w-0 gap-3 app:grid-cols-2 app:gap-2 desktop:w-full desktop:max-w-sm desktop:justify-self-end desktop:gap-2.5">
+          <Link data-observe="HomeHeader" data-observe-target="HomeHeader.post.1" href="/post" aria-label="For sellers: post an ad" className="flex min-w-0 items-center gap-3 rounded-[13px] border border-[#d7e3d0] bg-[#edf4e7] px-4 py-[13px] text-brand-navy transition-colors hover:border-[#9cb9ab] app:flex-col app:items-start app:gap-0 app:px-3 app:py-3 desktop:px-3.5 desktop:py-3">
+            <span aria-hidden="true" className="flex h-[29px] w-[29px] shrink-0 items-center justify-center rounded-full bg-white/65 app:hidden desktop:h-7 desktop:w-7"><ArrowUpRightIcon className="h-4 w-4" /></span>
             <div className="min-w-0">
               <h2 className="inline-flex rounded-full border border-[#b9ceaa] bg-[#dcebcf] px-2.5 py-0.5 text-xs font-bold tracking-[0.11em] text-brand-green">SELLERS</h2>
               <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-[#527063] desktop:space-y-0 desktop:text-sm desktop:leading-5">
@@ -140,8 +140,8 @@ export default async function HomePage({
             </div>
             <ArrowRightIcon aria-hidden="true" className="ml-auto hidden h-4 w-4 shrink-0 desktop:block" />
           </Link>
-          <Link data-observe="HomeHeader" data-observe-target="HomeHeader.browse.2" href="/ads" aria-label="For buyers: browse ads" className="flex min-w-0 items-center gap-3 rounded-[13px] border border-[#d1e4df] bg-[#edf6f4] px-4 py-[13px] text-brand-navy transition-colors hover:border-[#9cb9ab] desktop:px-3.5 desktop:py-3">
-            <span aria-hidden="true" className="flex h-[29px] w-[29px] shrink-0 items-center justify-center rounded-full bg-white/65 desktop:h-7 desktop:w-7"><CheckIcon className="h-4 w-4" /></span>
+          <Link data-observe="HomeHeader" data-observe-target="HomeHeader.browse.2" href="/ads" aria-label="For buyers: browse ads" className="flex min-w-0 items-center gap-3 rounded-[13px] border border-[#d1e4df] bg-[#edf6f4] px-4 py-[13px] text-brand-navy transition-colors hover:border-[#9cb9ab] app:flex-col app:items-start app:gap-0 app:px-3 app:py-3 desktop:px-3.5 desktop:py-3">
+            <span aria-hidden="true" className="flex h-[29px] w-[29px] shrink-0 items-center justify-center rounded-full bg-white/65 app:hidden desktop:h-7 desktop:w-7"><CheckIcon className="h-4 w-4" /></span>
             <div className="min-w-0">
               <h2 className="inline-flex rounded-full border border-[#afd2ca] bg-[#d7eee7] px-2.5 py-0.5 text-xs font-bold tracking-[0.11em] text-brand-navy">BUYERS</h2>
               <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-[#527063] desktop:space-y-0 desktop:text-sm desktop:leading-5">
