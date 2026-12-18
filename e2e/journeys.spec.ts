@@ -13,7 +13,7 @@ test("seller: can't publish without an account, picks at most 30 times, signs up
 
   // Opens the app and presses the posting action.
   await seller.goto("/");
-  await seller.getByRole("link", { name: /Post an (item|ad)/ }).first().click();
+  await seller.getByRole("link", { name: /Post (?:an (?:item|ad)|advertisement)/ }).first().click();
   await expect(seller).toHaveURL(/\/post$/);
 
   // Photo, then address, then name and description.
