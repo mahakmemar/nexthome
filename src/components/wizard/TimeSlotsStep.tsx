@@ -9,6 +9,7 @@ import {
   FIRST_START_HOUR,
   LAST_START_HOUR,
   MAX_TIME_SLOTS,
+  PICKUP_SLOT_HOURS,
   hoursLabel,
   addDays,
   isSlotInPast,
@@ -20,8 +21,8 @@ import {
 } from "@/lib/slots";
 
 const HOURS = Array.from(
-  { length: LAST_START_HOUR - FIRST_START_HOUR + 1 },
-  (_, i) => FIRST_START_HOUR + i,
+  { length: Math.floor((LAST_START_HOUR - FIRST_START_HOUR) / PICKUP_SLOT_HOURS) + 1 },
+  (_, i) => FIRST_START_HOUR + i * PICKUP_SLOT_HOURS,
 );
 
 /**

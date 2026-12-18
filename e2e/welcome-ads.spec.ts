@@ -13,7 +13,7 @@ async function preparedLink(admin: Page, email = "welcome-new@example.invalid", 
 }
 
 async function review(page: Page, count = 1) {
-  await page.getByRole("button", { name: "14:00–16:00", exact: true }).first().click();
+  await page.getByRole("button", { name: "13:00–15:00", exact: true }).first().click();
   await page.getByLabel(/I confirm these items/).check();
   await page.getByRole("button", { name: count === 1 ? "Publish ad" : `Publish ${count} ads`, exact: true }).click();
   await expect(page.getByRole("heading", { name: "Choose how to publish", exact: true })).toBeVisible();
@@ -79,7 +79,7 @@ test("OAuth return resumes reviewed drafts and separate schedules into the authe
   const seller = await newPage(browser, info.project.use.viewport);
   await seller.goto(invite.url);
   await seller.getByLabel("Use the same times for all ads").uncheck();
-  await seller.getByRole("button", { name: "14:00–16:00", exact: true }).nth(0).click();
+  await seller.getByRole("button", { name: "13:00–15:00", exact: true }).nth(0).click();
   await seller.getByRole("button", { name: "15:00–17:00", exact: true }).nth(1).click();
   await seller.getByLabel(/I confirm these items/).check();
   await seller.getByRole("button", { name: "Publish 2 ads", exact: true }).click();
@@ -127,7 +127,7 @@ test("guest can return to review and claim drafts with the selected account", as
   await seller.goto(invite.url);
   await review(seller);
   await seller.getByRole("button", { name: "Back to review", exact: true }).click();
-  await expect(seller.getByRole("button", { name: "14:00–16:00", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(seller.getByRole("button", { name: "13:00–15:00", exact: true })).toHaveAttribute("aria-pressed", "true");
   await seller.getByRole("button", { name: "Publish ad", exact: true }).click();
   await socialPublish(seller);
   await expect(seller.getByRole("heading", { name: "Your ad is published!", exact: true })).toBeVisible();
@@ -142,7 +142,7 @@ test("guest edits one ad before sign-in, keeps the other ad and pickup times, th
   const invite = await preparedLink(admin, "guest-edit-contact@example.invalid", 2);
   const guest = await newPage(browser, info.project.use.viewport);
   await guest.goto(invite.url);
-  await guest.getByRole("button", { name: "14:00–16:00", exact: true }).click();
+  await guest.getByRole("button", { name: "13:00–15:00", exact: true }).click();
   await guest.getByLabel(/I confirm these items/).check();
   await guest.getByRole("link", { name: "Edit Welcome item 1", exact: true }).click();
   await expect(guest).toHaveURL(/\/welcome\/edit\/[a-f0-9-]+$/);
@@ -156,7 +156,7 @@ test("guest edits one ad before sign-in, keeps the other ad and pickup times, th
   await expect(guest).toHaveURL(invite.url);
   await expect(guest.getByRole("heading", { name: "Guest edited chair", exact: true })).toBeVisible();
   await expect(guest.getByRole("heading", { name: "Welcome item 2", exact: true })).toBeVisible();
-  await expect(guest.getByRole("button", { name: "14:00–16:00", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(guest.getByRole("button", { name: "13:00–15:00", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(guest.getByLabel(/I confirm these items/)).not.toBeChecked();
   await guest.reload();
   await expect(guest.getByRole("heading", { name: "Guest edited chair", exact: true })).toBeVisible();
@@ -194,7 +194,7 @@ test("city-only guest drafts need no email and require an exact address before F
   const invite = await preparedLink(admin, "", 1, "");
   const guest = await newPage(browser, info.project.use.viewport);
   await guest.goto(invite.url);
-  await guest.getByRole("button", { name: "14:00–16:00", exact: true }).click();
+  await guest.getByRole("button", { name: "13:00–15:00", exact: true }).click();
   await guest.getByLabel(/I confirm these items/).check();
   await expect(guest.getByRole("button", { name: "Publish ad", exact: true })).toBeDisabled();
   await expect(guest.getByText(/Exact pickup address needed/)).toBeVisible();

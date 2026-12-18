@@ -60,10 +60,10 @@ test("cancelling time edits leaves the offered times unchanged; expired times ca
   await expect(seller.getByText("Your pick-up times have passed. Add new times so someone can book this item.")).toBeVisible();
   await seller.getByRole("button", { name: "Edit times", exact: true }).click();
   await expect(seller.getByRole("button", { name: "Save times", exact: true })).toBeDisabled();
-  await seller.getByRole("button", { name: "14:00–16:00", exact: true }).click();
+  await seller.getByRole("button", { name: "13:00–15:00", exact: true }).click();
   await seller.getByRole("button", { name: "Save times", exact: true }).click();
   await expect(seller.getByRole("status").filter({ hasText: "Pick-up times saved." })).toBeVisible();
-  expect(JSON.parse((await (await seller.request.get(`/api/ads/${ads.open}`)).json()).timeSlots)).toEqual(["2026-12-09@14-16"]);
+  expect(JSON.parse((await (await seller.request.get(`/api/ads/${ads.open}`)).json()).timeSlots)).toEqual(["2026-12-09@13-15"]);
 });
 
 test("time edits require the seller, valid slots and an unbooked item", async ({ browser, request }) => {

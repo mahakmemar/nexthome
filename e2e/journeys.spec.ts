@@ -29,18 +29,20 @@ test("seller: can't publish without an account, picks at most 30 times, signs up
   await seller.getByRole("button", { name: "M", exact: true }).click();
   await cont(seller);
 
-  // Thirty times across two dates, with a further date blocked at the limit.
+  // Thirty consecutive two-hour choices across four dates, then the limit blocks new times.
   const dates = seller.getByRole("group", { name: "Pick a date" }).getByRole("button");
-  for (const day of [1, 2]) {
+  let selectedCount = 0;
+  for (const day of [1, 2, 3, 4]) {
     await dates.nth(day).click();
-    for (let hour = 7; hour <= 21; hour++) {
+    for (let hour = 7; hour <= 21 && selectedCount < 30; hour += 2) {
+      selectedCount++;
       await seller.getByRole("button", { name: `${String(hour).padStart(2, "0")}:00–${String(hour + 2).padStart(2, "0")}:00`, exact: true }).click();
     }
   }
   await expect(seller.getByText("30/30 selected")).toBeVisible();
   await expect(seller.getByText("You've reached the limit. Remove a time to pick a different one.")).toBeVisible();
-  await dates.nth(3).click();
-  await expect(seller.getByRole("button", { name: "20:00–22:00", exact: true })).toBeDisabled();
+  await dates.nth(5).click();
+  await expect(seller.getByRole("button", { name: "19:00–21:00", exact: true })).toBeDisabled();
   await expect(seller.getByRole("button", { name: "21:00–23:00", exact: true })).toBeDisabled();
   await cont(seller);
 

@@ -31,7 +31,7 @@ test("small discard action clears a single ad and restarts blank even after relo
   await page.getByPlaceholder(/E\.g\. cardboards/).fill("Discard me");
   await page.getByPlaceholder(/Add important information/).fill("Discarded description");
   await page.getByRole("button", { name: "CONTINUE", exact: true }).click();
-  await page.getByRole("button", { name: "14:00–16:00", exact: true }).click();
+  await page.getByRole("button", { name: "13:00–15:00", exact: true }).click();
   await page.getByRole("button", { name: "CONTINUE", exact: true }).click();
   await page.getByLabel("Amount (CAD)", { exact: true }).fill("25");
   const discard = page.getByRole("button", { name: "Discard this ad", exact: true });
@@ -69,7 +69,7 @@ test("discarding a batch clears every item and returns to empty batch creation @
   await photos(page, 2);
   await page.getByRole("combobox").fill("Shared pickup to discard");
   await page.getByRole("button", { name: "CONTINUE", exact: true }).click();
-  await page.getByRole("button", { name: "14:00–16:00", exact: true }).click();
+  await page.getByRole("button", { name: "13:00–15:00", exact: true }).click();
   await page.getByRole("button", { name: "Discard these ads", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Post several items", exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: "Item 1", exact: true })).toHaveCount(0);

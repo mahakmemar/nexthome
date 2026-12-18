@@ -4,7 +4,7 @@
 // Every ad offers between 3 and 5 dated slots in the next few days. Which ones is decided
 // by a number (the `seed`), so the same ad always gets the same slots.
 
-const HOURS = [9, 10, 11, 13, 14, 15, 16, 17, 18];
+const HOURS = [9, 11, 13, 15, 17];
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function localDate(d: Date) {

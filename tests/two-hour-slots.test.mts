@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { makeDatedSlot, parseDatedSlot, slotEnd, isSlotInPast, bookingPhase, onTheWayWindow, validateOfferedSlots, zonedTime } from "../src/lib/slots";
 import { releaseDueAt } from "../src/lib/auto-release";
 import { getRules } from "../src/lib/rules";
-import { datedSlot, slotEndsAt } from "../prisma/slot-fill";
+import { datedSlot, slotEndsAt, futureSlots } from "../prisma/slot-fill";
 
 test("new pickup choices last two hours, with legacy agreed times still understood", () => {
   assert.equal(makeDatedSlot("2026-12-18", 10), "2026-12-18@10-12");
@@ -28,4 +28,16 @@ test("expiry, on-the-way and automatic release honor the entire pickup window", 
   assert.equal(slotEnd("2026-12-18@10-11")?.getTime(),zonedTime(2026,12,18,11).getTime());
   assert.equal(slotEnd("2026-12-18@23-01")?.getTime(),zonedTime(2026,12,19,1).getTime());
   assert.equal(slotEndsAt("2026-12-18@23-01")?.getTime(),new Date(2026,11,19,1).getTime());
+});
+
+// Seed/maintenance offers must use the same non-overlapping two-hour cadence as the picker.
+test("automatically generated pickup offers do not overlap on the same day", () => {
+  for (let seed = 0; seed < 20; seed++) {
+    const slots = futureSlots(20, seed, new Date(2026, 11, 5));
+    assert.equal(slots.length, 20);
+    const parsed = slots.map(slot => parseDatedSlot(slot)!).sort((a, b) => a.date.localeCompare(b.date) || a.startHour - b.startHour);
+    for (let i = 1; i < parsed.length; i++) {
+      if (parsed[i].date === parsed[i - 1].date) assert(parsed[i].startHour >= parsed[i - 1].endHour);
+    }
+  }
 });
