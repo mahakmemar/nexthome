@@ -55,7 +55,7 @@ export async function readWelcomeInvite(token: string, secret: string, userId?: 
 
 export async function publishWelcomeInvite(input: z.input<typeof welcomePublishSchema>, signedIn?: { id: string; email: string | null }) {
   const data = welcomePublishSchema.parse(input);
-  if (!signedIn) throw new WelcomeError("Choose Facebook or Google to publish your reviewed ads.", 401);
+  if (!signedIn) throw new WelcomeError("Choose Facebook to publish your reviewed ads.", 401);
   // The authenticated identity claims the guest bundle; invitation email is contact information only.
   return db.$transaction(async tx => {
     const invite = checkInvite(await tx.welcomeInvite.findFirst({ where: { OR: [{ tokenHash: hash(data.token) }, { shareTokenHash: hash(data.token) }] } }));
@@ -67,10 +67,12 @@ export async function publishWelcomeInvite(input: z.input<typeof welcomePublishS
       return { userId: invite.userId!, ads };
     }
     if (data.expectedVersion !== invite.draftVersion) throw new WelcomeError("An ad was updated. Refresh and review the latest details before publishing.", 409);
+    if (invite.userId && invite.userId !== signedIn.id) throw new WelcomeError("Sign in with the account that published this seller’s previous ads.", 403);
     if (data.timeSlots.length !== drafts.length) throw new WelcomeError("Choose pickup times for every ad");
     const items = [];
     for (const [index, draft] of drafts.entries()) {
       const item = preparedAdSchema.parse(draft.data);
+      if (item.address.trim().length < 3) throw new WelcomeError("Add your exact pickup address to every ad before publishing.");
       const slots = validateOfferedSlots(data.timeSlots[index]);
       if (!slots.ok) throw new WelcomeError(slots.error);
       const photos = await validatePhotoUrls(item.photos);

@@ -292,3 +292,75 @@ test("Admin-removed welcome ads lose their links and cannot be resurrected by pu
   assert.deepEqual((await publishWelcomeInvite(input, owner)).ads, []);
   assert.equal(await db.ad.count({ where: { id: ad.id } }), 0);
 });
+
+test("Marketplace import accepts city-only drafts without email, reuses links, appends new IDs and preserves edits", async () => {
+  const { importMarketplaceDrafts } = await import("../src/lib/marketplace-import");
+  const { editWelcomeDraft } = await import("../src/lib/welcome-invites");
+  const admin = await db.user.create({ data: { name: "Import admin", isAdmin: true } });
+  const data = { ...item, address: "", publicArea: "Surrey, BC" };
+  const input = { profileId: "61576827448389", sellerName: "Marketplace seller", createdById: admin.id,
+    items: Array.from({ length: 12 }, (_, i) => ({ sourceId: String(1000 + i), data })) };
+  const first = await importMarketplaceDrafts(input);
+  assert.equal(first.added, 12);
+  const view = await readWelcomeInvite(first.token, secret);
+  assert.equal(view.items.length, 12);
+  assert.equal((await db.welcomeInvite.findUniqueOrThrow({ where: { id: first.id } })).email, "");
+  const user = await db.user.create({ data: { name: "Marketplace seller" } });
+  await assert.rejects(publishWelcomeInvite({ token: first.token, browserSecret: secret, confirmed: true,
+    timeSlots: view.items.map(() => [tomorrow]) }, user), /exact pickup address/);
+  await editWelcomeDraft({ token: first.token, browserSecret: secret, draftId: view.itemIds[0], expectedVersion: 0,
+    data: { ...data, title: "Manually edited", address: "123 Private Street" } });
+  const repeated = await importMarketplaceDrafts({ ...input, items: [...input.items, { sourceId: "2000", data }] });
+  assert.equal(repeated.token, first.token);
+  assert.equal(repeated.added, 1);
+  const updated = await readWelcomeInvite(first.token, secret);
+  assert.equal(updated.items.length, 13);
+  assert.equal(updated.items[0].title, "Manually edited");
+  assert.equal(updated.items[0].address, "123 Private Street");
+  assert.equal(updated.draftVersion, 2);
+  assert.equal(await db.ad.count({ where: { posterId: user.id } }), 0);
+  await db.welcomeInvite.update({ where: { id: first.id }, data: { revokedAt: new Date() } });
+  await assert.rejects(importMarketplaceDrafts(input), /revoked/);
+});
+
+test("new Marketplace listings after publishing keep the link, account binding, old ads and edited content", async () => {
+  const { importMarketplaceDrafts } = await import("../src/lib/marketplace-import");
+  const admin = await db.user.create({ data: { name: "Batch admin", isAdmin: true } });
+  const input = { profileId: "999001", sellerName: "Repeat seller", createdById: admin.id, items: [{ sourceId: "9001", data: item }] };
+  const first = await importMarketplaceDrafts(input);
+  const owner = await db.user.create({ data: { name: "Original seller" } });
+  const other = await db.user.create({ data: { name: "Other account" } });
+  const access = { token: first.token, browserSecret: secret, confirmed: true as const, timeSlots: [[tomorrow]] };
+  const published = await publishWelcomeInvite(access, owner);
+  const oldAdId = published.ads[0].id;
+  const noChange = await importMarketplaceDrafts(input);
+  assert.equal(noChange.token, first.token);
+  assert.equal(noChange.added, 0);
+  assert((await db.welcomeInvite.findUniqueOrThrow({ where: { id: first.id } })).redeemedAt);
+  const appended = await importMarketplaceDrafts({ ...input, items: [...input.items, { sourceId: "9002", data: { ...item, title: "New listing" } }] });
+  assert.equal(appended.token, first.token);
+  const view = await readWelcomeInvite(first.token, secret);
+  assert.deepEqual(view.items.map(item => item.title), ["New listing"]);
+  await assert.rejects(publishWelcomeInvite({ ...access, expectedVersion: view.draftVersion }, other), /account that published/);
+  await publishWelcomeInvite({ ...access, expectedVersion: view.draftVersion }, owner);
+  assert.equal(await db.ad.count({ where: { posterId: owner.id } }), 2);
+  assert.equal((await db.ad.findUniqueOrThrow({ where: { id: oldAdId } })).title, item.title);
+  await assert.rejects(importMarketplaceDrafts({ ...input, profileId: "999002", createdById: other.id }), /administrator/);
+});
+
+test("guest drafts and upload validation accept 15 photos and reject a sixteenth", async () => {
+  const { randomUUID } = await import("node:crypto");
+  const { preparedAdSchema } = await import("../src/lib/welcome-schema");
+  const { validatePhotoUrls } = await import("../src/lib/uploads");
+  const photos = Array.from({ length: 16 }, () => `/uploads/${randomUUID()}.webp`);
+  for (const photo of photos) writeFileSync(`${directory}${photo}`, "uploaded-fixture");
+  const data = { ...item, photos: photos.slice(0, 15) };
+  assert(preparedAdSchema.safeParse(data).success);
+  assert(!preparedAdSchema.safeParse({ ...data, photos }).success);
+  assert.equal((await validatePhotoUrls(data.photos)).ok, true);
+  const rejected = await validatePhotoUrls(photos);
+  assert.equal(rejected.ok, false);
+  if (!rejected.ok) assert.match(rejected.error, /up to 15 photos/);
+  const created = await createWelcomeInvite({ name: "Fifteen photos", email: "", items: [data] }, "test-admin");
+  assert.equal((await readWelcomeInvite(created.token, secret)).items[0].photos.length, 15);
+});

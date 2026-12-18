@@ -1,15 +1,16 @@
 import { z } from "zod";
-import { draftFieldsSchema, MAX_BATCH_ITEMS } from "@/lib/ad-drafts";
+import { draftFieldsSchema } from "@/lib/ad-drafts";
 import { adPriceSchema } from "@/lib/validation";
 
 // Prepared ads deliberately have no pickup times; the recipient supplies them.
 export const preparedAdSchema = draftFieldsSchema.omit({ timeSlots: true }).extend({
   title: z.string().trim().min(1).max(25),
+  address: z.union([z.literal(""), draftFieldsSchema.shape.address]).default(""),
 }).refine(data => adPriceSchema.safeParse(data).success, "Check the price");
 export const welcomeCreateSchema = z.object({
   name: z.string().trim().min(1).max(100),
-  email: z.string().trim().toLowerCase().email().max(254),
-  items: z.array(preparedAdSchema).min(1).max(MAX_BATCH_ITEMS),
+  email: z.union([z.literal(""), z.string().trim().toLowerCase().email().max(254)]).default(""),
+  items: z.array(preparedAdSchema).min(1).max(1000),
 });
 export const welcomeAccessSchema = z.object({
   token: z.string().regex(/^[a-f0-9]{64}$/),
@@ -22,7 +23,7 @@ export const welcomeEditSchema = welcomeAccessSchema.extend({
 });
 export const welcomePublishSchema = welcomeAccessSchema.extend({
   expectedVersion: z.number().int().min(0).max(2147483647).default(0),
-  timeSlots: z.array(z.array(z.string().max(64)).min(1).max(30)).max(MAX_BATCH_ITEMS),
+  timeSlots: z.array(z.array(z.string().max(64)).min(1).max(30)).max(1000),
   confirmed: z.literal(true),
 });
 export type PreparedAd = z.infer<typeof preparedAdSchema>;

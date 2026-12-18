@@ -200,7 +200,7 @@ test("time slot rules: past hours, no flexible options, the 30-slot limit and th
   await expect(poster.getByText("30/30 selected")).toBeVisible();
 });
 
-test("photos: wrong type, too big and more than 5 are refused", async ({ browser, request }) => {
+test("photos: wrong type, too big and more than 15 are refused", async ({ browser, request }) => {
   await loadScenario(request, "empty");
   const poster = await pageAs(browser, "poster");
   await poster.goto("/post");
@@ -215,10 +215,10 @@ test("photos: wrong type, too big and more than 5 are refused", async ({ browser
   await input.setInputFiles({ name: "huge.png", mimeType: "image/png", buffer: await pngOver5MB() });
   await expect(poster.getByText("huge.png: too big. Use a photo under 5 MB.")).toBeVisible();
 
-  const six = await Promise.all([1, 2, 3, 4, 5, 6].map(async (n) => ({ name: `p${n}.png`, mimeType: "image/png", buffer: await pngPhoto(`#${n}0${n}0${n}0`) })));
-  await input.setInputFiles(six);
-  await expect(poster.getByText("You can add up to 5 photos. Some were skipped.")).toBeVisible();
-  await expect(poster.getByRole("img", { name: /^Photo \d$/ })).toHaveCount(5);
+  const sixteen = await Promise.all(Array.from({ length: 16 }, async (_, index) => ({ name: `p${index + 1}.png`, mimeType: "image/png", buffer: await pngPhoto(`#${(index + 1).toString(16).padStart(2, "0").repeat(3)}`) })));
+  await input.setInputFiles(sixteen);
+  await expect(poster.getByText("You can add up to 15 photos. Some were skipped.")).toBeVisible();
+  await expect(poster.getByRole("img", { name: /^Photo \d+$/ })).toHaveCount(15);
 });
 
 test("an uploaded photo has its GPS location removed", async ({ browser, request }) => {

@@ -474,3 +474,73 @@ Generate `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` once with `web-push.generate
 Location is optional and requested only through an explicit action unless permission was already granted. Denial leaves manual area/address search available. No background location watch is used. The service worker caches only a neutral offline page and its icon; private pages and API responses are never cached.
 
 Checks: `node --import tsx --test tests/*.test.mts`, `npm run lint`, `npm run build`, and `npx playwright test e2e/pwa.spec.ts e2e/posting.spec.ts e2e/journeys.spec.ts`.
+
+### Import a Facebook Marketplace seller into guest drafts
+
+`npm run marketplace:import` captures a seller profile, downloads available listings’
+photos into this app’s upload storage, and prints a private welcome link. It never
+sends a message or publishes an ad. The guest page offers Facebook sign-in only;
+other sign-in pages continue to offer their usual options. Configure Facebook Login
+before sharing welcome links.
+
+Run from a full source checkout with `npm ci` (including dev dependencies),
+against the intended application database and upload directory, with its
+`SESSION_SECRET` and `APP_URL`. The production web image does not include this CLI;
+run the source checkout on a host with access to those data paths. Schema setup: `npx prisma migrate deploy` and
+`npx prisma generate`. Capture uses Playwright Chromium (`npx playwright install
+chromium`), or installed Chrome with `--channel chrome`.
+
+```sh
+npm run marketplace:import -- \
+  'https://www.facebook.com/marketplace/profile/61576827448389/' \
+  --admin-id '<existing-admin-user-id>' --channel chrome
+```
+
+There is no review prompt. Only available listings are imported; sold/pending
+listings are skipped. Unknown availability, missing required listing details, or unverified pagination
+cause capture to fail before
+creating a welcome link. This prevents a blocked or incomplete capture from being
+reported as all of a seller’s ads. The adapter handles Facebook’s scrollable profile dialog, virtualized cards,
+`canonical_listing` wrappers, streamed pagination and separate photo/detail data.
+A readable Facebook browser session is required when public access is blocked.
+
+Facebook may require sign-in. `--browser-dir /absolute/path/to/private-browser-dir`
+opens a dedicated visible browser and waits up to five minutes for sign-in; reuse
+that directory on later runs. Keep it outside the repository. No existing browser’s
+cookies or saved credentials are read. If the profile redirects away, open the
+profile in that dedicated browser and rerun after sign-in.
+
+For capture on a desktop followed by import on the application host:
+
+```sh
+npm run marketplace:import -- '<seller-profile-url>' \
+  --capture-only --output /tmp/seller-capture.json --channel chrome
+# Transfer that file to the application host, then run there:
+npm run marketplace:import -- --input /tmp/seller-capture.json \
+  --admin-id '<existing-admin-user-id>'
+```
+
+The optional `--output` file contains source listing details and expiring Facebook
+photo URLs; retry promptly. An existing output file is never overwritten. The
+welcome URL is a private bearer link: share it only with the intended seller.
+
+The listed city (for example, Surrey, BC) becomes the public area. No email is
+required. To use a shared pickup location, pass `--pickup-address` and
+`--public-area`; matching pickup-location lines are removed from descriptions.
+Otherwise, the guest adds an exact pickup address through each ad’s Edit button
+before publication, and chooses pickup times. Imported ads use size M until edited;
+CAD prices are preserved. Captures retain original currencies; imports reject
+non-CAD prices by default. Use `--skip-non-cad` to explicitly omit those listings,
+or `--cad-price <listing-id>=<amount>` to set a specific listing’s CAD price without
+changing the source capture. For example, `--cad-price 123456789=10` imports that
+listing at CA$10 while retaining its original price in the capture. The app currently allows 25 title characters, 1,000
+description characters and 15 photos per ad; excess content is trimmed with a
+console notice. Bundles allow up to 1,000 ads and fail explicitly beyond that limit.
+
+Repeated imports reuse the seller’s welcome link, renew its seven-day expiry and
+add only unseen Facebook listing IDs. Existing draft edits remain intact; listings
+that disappear or later sell on Facebook are not automatically removed. After a
+batch is published, new listings open as a new private batch at the same link and
+must be published by the account that claimed the earlier batch. Existing published
+ads remain in that account. Revoked links are never revived by import. Failed
+imports remove newly downloaded photos and leave the previous bundle unchanged.

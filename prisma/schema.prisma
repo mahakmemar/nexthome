@@ -317,6 +317,8 @@ model WelcomeInvite {
   shareTokenEncrypted String?
   name String
   email String
+  sourceProfileId String? @unique
+  sourceListingIds String @default("[]")
   drafts String
   draftVersion Int @default(0)
   createdById String

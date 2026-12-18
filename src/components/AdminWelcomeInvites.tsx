@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { AddressAutocomplete, type AddressValue } from "@/components/AddressAutocomplete";
+import { MAX_PHOTOS } from "@/lib/photos";
 import type { PreparedAd } from "@/lib/welcome-schema";
 
 type Invite = { id: string; name: string; email: string; expiresAt: string; status: string };
@@ -24,7 +25,7 @@ export function AdminWelcomeInvites({ invites }: { invites: Invite[] }) {
     setBusy(true); setError(""); setUrl("");
     try {
       if (index === undefined && items.length + files.length > 10) throw new Error("Prepare up to 10 ads at a time.");
-      if (index !== undefined && items[index].photos.length + files.length > 5) throw new Error("Use up to 5 photos per ad.");
+      if (index !== undefined && items[index].photos.length + files.length > MAX_PHOTOS) throw new Error(`Use up to ${MAX_PHOTOS} photos per ad.`);
       for (const file of Array.from(files)) {
         const form = new FormData(); form.set("file", file);
         const response = await fetch("/api/uploads", { method: "POST", body: form });
@@ -56,7 +57,7 @@ export function AdminWelcomeInvites({ invites }: { invites: Invite[] }) {
   return <div className="space-y-8">
     <form onSubmit={create} data-observe="AdminWelcomeInvites" data-observe-target="AdminWelcomeInvites.create.1" className="space-y-5">
       <fieldset disabled={busy} className="space-y-5 disabled:opacity-60">
-        <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-semibold">Guest name<input data-observe="AdminWelcomeInvites" data-observe-target="AdminWelcomeInvites.edit.2" className={field} value={name} onChange={e => { setName(e.target.value); setUrl(""); }} required maxLength={100} /></label><label className="text-sm font-semibold">Guest email<input data-observe="AdminWelcomeInvites" data-observe-target="AdminWelcomeInvites.edit.2" className={field} type="email" value={email} onChange={e => { setEmail(e.target.value); setUrl(""); }} required /></label></div>
+        <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-semibold">Guest name<input data-observe="AdminWelcomeInvites" data-observe-target="AdminWelcomeInvites.edit.2" className={field} value={name} onChange={e => { setName(e.target.value); setUrl(""); }} required maxLength={100} /></label><label className="text-sm font-semibold">Guest email (optional)<input data-observe="AdminWelcomeInvites" data-observe-target="AdminWelcomeInvites.edit.2" className={field} type="email" value={email} onChange={e => { setEmail(e.target.value); setUrl(""); }} /></label></div>
         <section className="rounded-2xl border border-brand-border bg-white p-4"><h2 className="mb-3 font-bold">Shared pickup location</h2><AddressAutocomplete {...location} onChange={value => { setLocation(value); setUrl(""); }} /></section>
         <label className="block rounded-xl border border-dashed border-brand-border p-4 text-sm font-semibold">Add items (one photo per item to start, up to 10 ads)<input data-observe="AdminWelcomeInvites" data-observe-target="AdminWelcomeInvites.upload.3" className="mt-2 block w-full text-sm" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { void upload(e.target.files); e.target.value = ""; }} /></label>
         {items.map((item, index) => <section key={index} className="space-y-3 rounded-2xl border border-brand-border bg-white p-4"><h2 className="font-bold">Ad {index + 1}</h2><div className="flex gap-2 overflow-x-auto">{item.photos.map(photo => <Image key={photo} src={photo} alt={`Item ${index + 1}`} width={120} height={100} className="h-24 w-28 rounded-xl object-cover" />)}</div>

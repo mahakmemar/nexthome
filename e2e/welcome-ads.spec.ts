@@ -2,11 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { loadScenario, pageAs, newPage, BASE_URL } from "./sim";
 import { pngPhoto } from "./images";
 
-async function preparedLink(admin: Page, email = "welcome-new@example.invalid", count = 1) {
+async function preparedLink(admin: Page, email = "welcome-new@example.invalid", count = 1, address = "123 Test Street") {
   const upload = await admin.request.post("/api/uploads", { multipart: { file: { name: "chair.png", mimeType: "image/png", buffer: await pngPhoto() } } });
   const { url } = await upload.json();
   const response = await admin.request.post("/api/admin/welcome-invites", { headers: { origin: BASE_URL }, data: {
-    name: "New Seller", email, items: Array.from({ length: count }, (_, i) => ({ title: `Welcome item ${i + 1}`, description: "Ready for a lovely new home.", photos: [url], address: "123 Test Street", publicArea: "Vancouver", size: "M", price: 0, priceMode: "charge" })),
+    name: "New Seller", email, items: Array.from({ length: count }, (_, i) => ({ title: `Welcome item ${i + 1}`, description: "Ready for a lovely new home.", photos: [url], address, publicArea: "Vancouver", size: "M", price: 0, priceMode: "charge" })),
   } });
   expect(response.status(), await response.text()).toBe(201);
   return response.json() as Promise<{ url: string; id: string }>;
@@ -28,12 +28,12 @@ async function socialPublish(page: Page) {
   await page.goto("/welcome?welcomeSignedIn=1");
 }
 
-test("guest reviews unpublished ads before choosing Google or Facebook; no email signup is shown @desktop", async ({ browser, request }, info) => {
+test("guest reviews unpublished ads before choosing Facebook; no email signup is shown @desktop", async ({ browser, request }, info) => {
   await loadScenario(request, "admin-dashboard");
   const admin = await pageAs(browser, "poster", info.project.use.viewport);
   await admin.goto("/admin/welcome");
   await admin.getByLabel("Guest name", { exact: true }).fill("Morgan");
-  await admin.getByLabel("Guest email", { exact: true }).fill("contact-welcome@example.invalid");
+  await admin.getByLabel("Guest email (optional)", { exact: true }).fill("contact-welcome@example.invalid");
   await admin.getByRole("combobox").fill("123 Test Street");
   const photo = await pngPhoto();
   await admin.locator('input[type="file"]').first().setInputFiles([1, 2].map(i => ({ name: `item-${i}.png`, mimeType: "image/png", buffer: photo })));
@@ -52,7 +52,7 @@ test("guest reviews unpublished ads before choosing Google or Facebook; no email
   expect((await (await request.get("/api/sim/outbox")).json()).length).toBe(mailBefore);
   expect(await seller.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await review(seller, 2);
-  await expect(seller.getByRole("link", { name: "Continue with Google", exact: true })).toBeVisible();
+  await expect(seller.getByRole("link", { name: "Continue with Google", exact: true })).toHaveCount(0);
   await expect(seller.getByRole("link", { name: "Continue with Facebook", exact: true })).toBeVisible();
   expect((await (await request.get("/api/sim/outbox")).json()).length).toBe(mailBefore);
   await socialPublish(seller);
@@ -79,7 +79,8 @@ test("OAuth return resumes reviewed drafts and separate schedules into the authe
   await seller.getByRole("button", { name: "15:00–16:00", exact: true }).nth(1).click();
   await seller.getByLabel(/I confirm these items/).check();
   await seller.getByRole("button", { name: "Publish 2 ads", exact: true }).click();
-  await expect(seller.getByRole("link", { name: "Continue with Google", exact: true })).toHaveAttribute("href", "/api/auth/google/start?next=%2Fwelcome");
+  await expect(seller.getByRole("link", { name: "Continue with Facebook", exact: true })).toHaveAttribute("href", "/api/auth/facebook/start?next=%2Fwelcome");
+  await expect(seller.getByRole("link", { name: "Continue with Google", exact: true })).toHaveCount(0);
   // Provider identity/account resolution is covered for both providers in unit tests.
   // Resume here using a real authenticated fixture session, without contacting Google/Facebook.
   await seller.request.post("/api/sim/login-as", { data: { persona: "buyer" } });
@@ -180,4 +181,23 @@ test("guest edit cancel keeps the original ad, and draft IDs from another invita
   const otherEdit = await otherPage.getByRole("link", { name: "Edit Welcome item 1", exact: true }).getAttribute("href");
   await guest.goto(otherEdit!);
   await expect(guest.getByRole("alert").filter({ hasText: /not part of your welcome link/ })).toBeVisible();
+});
+
+test("city-only guest drafts need no email and require an exact address before Facebook sign-in @desktop", async ({ browser, request }, info) => {
+  await loadScenario(request, "admin-dashboard");
+  const admin = await pageAs(browser, "poster");
+  const invite = await preparedLink(admin, "", 1, "");
+  const guest = await newPage(browser, info.project.use.viewport);
+  await guest.goto(invite.url);
+  await guest.getByRole("button", { name: "14:00–15:00", exact: true }).click();
+  await guest.getByLabel(/I confirm these items/).check();
+  await expect(guest.getByRole("button", { name: "Publish ad", exact: true })).toBeDisabled();
+  await expect(guest.getByText(/Exact pickup address needed/)).toBeVisible();
+  await guest.getByRole("link", { name: "Edit Welcome item 1", exact: true }).click();
+  await guest.getByPlaceholder("Street and number, city", { exact: true }).fill("123 Private Guest Street");
+  await guest.getByRole("button", { name: "Save changes", exact: true }).click();
+  await guest.getByLabel(/I confirm these items/).check();
+  await guest.getByRole("button", { name: "Publish ad", exact: true }).click();
+  await expect(guest.getByRole("link", { name: "Continue with Facebook", exact: true })).toBeVisible();
+  await expect(guest.getByRole("link", { name: "Continue with Google", exact: true })).toHaveCount(0);
 });

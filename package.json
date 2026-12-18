@@ -10,6 +10,7 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "tsx prisma/seed.ts",
+    "marketplace:import": "tsx scripts/import-marketplace.ts",
     "seed:demo": "tsx prisma/seed-demo.ts",
     "slots:ensure": "tsx prisma/ensure-slots.ts",
     "slots:ensure:simulate": "DATABASE_URL=file:./simulate.db SLOT_NOW=2026-12-05T09:00:00 tsx prisma/ensure-slots.ts",

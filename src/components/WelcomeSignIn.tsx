@@ -27,7 +27,7 @@ export function WelcomeSignIn({ account, onSignedIn, onBack, onOAuth, busy }: {
       <p className="text-sm">Signed in as <strong>{account.name}</strong>{account.email && <span className="block break-all text-neutral-600">{account.email}</span>}</p>
       <button data-observe="WelcomeSignIn" data-observe-target="WelcomeSignIn.publish.1" type="button" disabled={busy || working} onClick={() => void onSignedIn()} className="w-full rounded-xl bg-brand-pink px-4 py-3 font-bold text-on-cta disabled:opacity-40">{busy ? "Publishing…" : "Publish with this account"}</button>
       <button data-observe="WelcomeSignIn" data-observe-target="WelcomeSignIn.logout.2" type="button" disabled={busy || working} onClick={() => void signOut()} className="text-sm text-brand-blue underline">Use a different account</button>
-    </> : <OAuthButtons next="/welcome" onContinue={onOAuth} showEmailDivider={false} />}
+    </> : <OAuthButtons next="/welcome" onContinue={onOAuth} showEmailDivider={false} facebookOnly />}
 
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     <button data-observe="WelcomeSignIn" data-observe-target="WelcomeSignIn.back.6" type="button" disabled={busy || working} onClick={onBack} className="text-sm text-brand-blue underline">Back to review</button>

@@ -65,7 +65,7 @@ async function handlePOST(req: NextRequest) {
     return NextResponse.json({ error: slots.error, passedSlots: slots.passed }, { status: 400 });
   }
 
-  // 1 to 5 photos, and only ones uploaded through /api/uploads (never another site's URL).
+  // Enforce the shared photo limit and require photos uploaded through /api/uploads.
   const photos = await validatePhotoUrls(body.photos);
   if (!photos.ok) {
     return NextResponse.json({ error: photos.error }, { status: 400 });
