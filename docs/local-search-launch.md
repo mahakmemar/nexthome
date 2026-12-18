@@ -1,6 +1,6 @@
 # Local search pages and Google Search Console
 
-The owner authorized production publication of these six guides on December 18, 2026. Header A remains local and is excluded from this SEO release. The sitemap is an explicit public-page allowlist; posting, account and My ads routes additionally carry noindex/nofollow metadata. Existing ownership checks still protect drafts and private welcome links.
+The owner authorized production publication of these six guides on December 18, 2026. Header A was initially kept local for review, then authorized for production when the owner confirmed it should be on the live website. The sitemap is an explicit public-page allowlist; posting, account and My ads routes additionally carry noindex/nofollow metadata. Existing ownership checks still protect drafts and private welcome links.
 
 ## Pages
 

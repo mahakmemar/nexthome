@@ -4,7 +4,16 @@ import { loadScenario, pageAs, postAd, setClock } from "./sim";
 test("home keeps only location search and All ads combines item, category and area filters @desktop", async ({ page, request }) => {
   await loadScenario(request, "booked-ads");
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Someone’s extra.");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("You list it.");
+  const header = page.getByTestId("home-header");
+  await expect(header).toContainText("They book it.");
+  await expect(header).toContainText("Pickup made easy.");
+  const sellerPath = header.getByRole("link", { name: "For sellers: post an ad", exact: true });
+  const buyerPath = header.getByRole("link", { name: "For buyers: browse ads", exact: true });
+  await expect(sellerPath).toHaveAttribute("href", "/post");
+  await expect(sellerPath).toContainText("Set pickup times");
+  await expect(buyerPath).toHaveAttribute("href", "/ads");
+  await expect(buyerPath).toContainText("Show up on time");
   await expect(page.getByPlaceholder("Search your area or address")).toBeVisible();
   await expect(page.getByRole("searchbox", { name: "Search ads", exact: true })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Item categories" })).toHaveCount(0);

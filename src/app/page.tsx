@@ -15,7 +15,7 @@ import { getSessionUser } from "@/lib/session";
 import { releaseMissedPickups } from "@/lib/auto-release";
 import { canSayOnTheWay, isSlotInPast, onTheWayWindow, parseSlots, slotLabel, sortSlots } from "@/lib/slots";
 import { getRules } from "@/lib/rules";
-import { ArrowPathIcon, CalendarDaysIcon, CheckIcon } from "@heroicons/react/24/outline";
+import { ArrowRightIcon, ArrowUpRightIcon, CalendarDaysIcon, CheckIcon } from "@heroicons/react/24/outline";
 import { currentTime } from "@/lib/now";
 import { TagMark } from "@/components/TagMark";
 import { adForViewer, approximatePickupPoint, PICKUP_AREA_GRID } from "@/lib/pickup-privacy";
@@ -118,19 +118,34 @@ export default async function HomePage({
         <TagMark className="h-7 w-7 shrink-0 text-brand-navy [--tag-hole:#ffffff]" />
         <span className="font-display text-xl font-extrabold tracking-tight text-brand-navy">SwapCommunity</span>
       </div>
-      <header className="flex items-center justify-between gap-8 pb-7 pt-8 desktop:pb-9 desktop:pt-11">
+      <header data-testid="home-header" className="grid items-center gap-5 pb-[30px] pt-[34px] desktop:grid-cols-[1fr_1.05fr] desktop:gap-12">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold tracking-[0.14em] text-brand-green uppercase">Your next good find is close by</p>
-          <h1 className="mt-3 font-display text-[clamp(2rem,10vw,2.6rem)] desktop:text-[3.5rem] font-bold leading-[1.05] tracking-tight text-brand-navy">Someone’s extra.<br />Your next <span className="text-brand-green">favourite.</span></h1>
-          <p className="mt-4 max-w-lg text-sm leading-relaxed text-neutral-600 desktop:text-base">Make pickup easier, with less messaging and chasing. Set pickup times in advance, with a waitlist for missed pickups.</p>
+          <p className="text-[10px] font-bold tracking-[0.12em] text-brand-green uppercase">Good things, right next door.</p>
+          <h1 className="mt-3 font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-brand-navy desktop:text-5xl">You list it.<br />They book it.<br /><span className="text-brand-green">Pickup made easy.</span></h1>
+          <p className="mt-4 max-w-lg text-xs leading-[1.7] text-neutral-600 desktop:text-sm">Sell, give away, or find your next favourite. Less messaging. Less chasing.</p>
           {viewer ? <p className="mt-4 text-sm font-semibold text-brand-navy">Hello {viewer.name}</p> : <p data-testid="home-auth-links" className="mt-4 text-sm">
             <Link data-observe="navigation" data-observe-target="navigation.navigate.12" href="/login" className="inline-flex min-h-11 items-center font-semibold text-brand-navy underline underline-offset-4">Log in or sign up</Link>
           </p>}
         </div>
-        <div aria-hidden="true" className="mr-4 hidden min-w-48 rotate-3 flex-col items-center rounded-t-[6rem] rounded-b-2xl bg-[#e6efdf] px-8 py-7 text-center text-[#38604a] desktop:flex">
-          <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full border border-[#b4cfad]"><ArrowPathIcon className="h-5 w-5" /></span>
-          <p className="font-display text-2xl font-bold leading-tight">A new home.<br />A little less waste.</p>
-          <p className="mt-3 text-xs leading-relaxed">You list it.<br />They book it.<br />Pickup made easy.</p>
+        <div className="grid min-w-0 gap-3">
+          <Link data-observe="HomeHeader" data-observe-target="HomeHeader.post.1" href="/post" aria-label="For sellers: post an ad" className="flex min-w-0 items-center gap-3 rounded-[13px] border border-[#d7e3d0] bg-[#edf4e7] px-4 py-[13px] text-brand-navy transition-colors hover:border-[#9cb9ab] desktop:px-5 desktop:py-[18px]">
+            <span aria-hidden="true" className="flex h-[29px] w-[29px] shrink-0 items-center justify-center rounded-full bg-white/65 desktop:h-[35px] desktop:w-[35px]"><ArrowUpRightIcon className="h-4 w-4" /></span>
+            <div className="min-w-0">
+              <p className="text-[8px] font-bold tracking-[0.11em] text-brand-green uppercase desktop:text-[9px]">For sellers</p>
+              <h2 className="mt-1 text-[17px] font-bold leading-tight tracking-tight desktop:text-[19px]">Post. Set times. Relax.</h2>
+              <p className="mt-1 text-[11px] leading-relaxed text-[#527063] desktop:text-xs">Post your ad. Set pickup times. Let buyers book.</p>
+            </div>
+            <ArrowRightIcon aria-hidden="true" className="ml-auto hidden h-[19px] w-[19px] shrink-0 desktop:block" />
+          </Link>
+          <Link data-observe="HomeHeader" data-observe-target="HomeHeader.browse.2" href="/ads" aria-label="For buyers: browse ads" className="flex min-w-0 items-center gap-3 rounded-[13px] border border-[#d1e4df] bg-[#edf6f4] px-4 py-[13px] text-brand-navy transition-colors hover:border-[#9cb9ab] desktop:px-5 desktop:py-[18px]">
+            <span aria-hidden="true" className="flex h-[29px] w-[29px] shrink-0 items-center justify-center rounded-full bg-white/65 desktop:h-[35px] desktop:w-[35px]"><CheckIcon className="h-4 w-4" /></span>
+            <div className="min-w-0">
+              <p className="text-[8px] font-bold tracking-[0.11em] text-brand-green uppercase desktop:text-[9px]">For buyers</p>
+              <h2 className="mt-1 text-[17px] font-bold leading-tight tracking-tight desktop:text-[19px]">Book. Show up. It’s yours.</h2>
+              <p className="mt-1 text-[11px] leading-relaxed text-[#527063] desktop:text-xs">Choose a pickup time. Show up on time. Take it home.</p>
+            </div>
+            <ArrowRightIcon aria-hidden="true" className="ml-auto hidden h-[19px] w-[19px] shrink-0 desktop:block" />
+          </Link>
         </div>
       </header>
 
