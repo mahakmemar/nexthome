@@ -75,7 +75,7 @@ export default async function MyAdsPage() {
               <div key={ad.id} className="min-w-0">
                 <AdCard ad={adForViewer(ad, null)} className="block w-full" />
                 <SellerAdActions ad={ad} />
-                {ad.status === "ACTIVE" && !ad.isPaused && <FacebookShare title={ad.title} adUrl={new URL(`/ads/${ad.id}`, appUrl).href} />}
+                {ad.status === "ACTIVE" && !ad.isPaused && <FacebookShare title={ad.title} description={ad.description} adUrl={new URL(`/ads/${ad.id}`, appUrl).href} />}
               </div>
             ))}
           </div>
