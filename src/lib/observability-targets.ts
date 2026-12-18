@@ -41,7 +41,7 @@ export const targets = [
   "AdminDashboard.query.3",
   "AdminDashboard.submit.4",
   "AdminDashboard.filter.5",
-  "FacebookShare.open.1",
+  "FacebookShare.open.1", "FacebookShare.install.6", "FacebookShare.autofill.7", "FacebookShare.download.8",
   "FacebookShare.copy.2",
   "FacebookShare.select.3",
   "FacebookShare.facebook.4",

@@ -44,13 +44,15 @@ test("Share on Facebook defaults to a Marketplace item listing for the seller's 
   await share.click();
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel("Link to this ad", { exact: true })).toHaveValue(`http://localhost:3000/ads/${ads.open}`);
-  const facebook = dialog.getByRole("link", { name: /Open Facebook/ });
+  const facebook = dialog.getByRole("link", { name: /Open Marketplace manually/ });
   const url = new URL((await facebook.getAttribute("href"))!);
   expect(url.origin).toBe("https://www.facebook.com");
   expect(url.pathname).toBe("/marketplace/create/item/");
   expect(url.search).toBe("");
-  await expect(dialog).toContainText("photos and item details");
-  await expect(dialog).toContainText("Review and publish your Marketplace listing there.");
+  await expect(dialog).toContainText("desktop helper fills your ad details");
+  await expect(dialog.getByRole("button", { name: "Open Facebook and fill listing", exact: true })).toBeDisabled();
+  await expect(dialog.getByRole("link", { name: "Install automatic filling", exact: true })).toHaveAttribute("href", "/marketplace-helper");
+
   await expect(facebook).toHaveAttribute("target", "_blank");
   await expect(facebook).toHaveAttribute("rel", "noopener noreferrer");
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
@@ -100,7 +102,7 @@ test("a blocked clipboard keeps the ad link available for manual copying", async
   await expect(dialog.getByRole("status")).toContainText("Select the link above and copy it");
 });
 
-test("Open Facebook opens a Marketplace item listing in a new tab and keeps the copy link available", async ({ browser, request }) => {
+test("manual Marketplace link stays available while automatic filling requires installation", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
   const seller = await pageAs(browser, "poster");
   await seller.context().route("https://www.facebook.com/**", route => route.fulfill({ contentType: "text/html", body: "<h1>Facebook Marketplace item listing</h1>" }));
@@ -108,7 +110,7 @@ test("Open Facebook opens a Marketplace item listing in a new tab and keeps the 
   await seller.getByRole("button", { name: "Share on Facebook", exact: true }).click();
   const dialog = seller.getByRole("dialog", { name: "Share on Facebook", exact: true });
   const popup = seller.waitForEvent("popup");
-  await dialog.getByRole("link", { name: /Open Facebook/ }).click();
+  await dialog.getByRole("link", { name: /Open Marketplace manually/ }).click();
   const facebook = await popup;
   await facebook.waitForLoadState();
   expect(new URL(facebook.url()).pathname).toBe("/marketplace/create/item/");
