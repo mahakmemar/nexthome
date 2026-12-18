@@ -1,6 +1,8 @@
 /* global chrome */
 (() => {
   if (window !== window.top) return;
+  if (globalThis.__swapMarketplaceBridge) { window.postMessage({ source: "swap-marketplace-extension", type: "AVAILABLE" }, location.origin); return; }
+  globalThis.__swapMarketplaceBridge = true;
   let lastStartClick = 0, busy = false;
   document.addEventListener("click", event => {
     if (event.isTrusted && event.target instanceof Element && event.target.closest("[data-swap-marketplace-start]")) lastStartClick = Date.now();
@@ -20,4 +22,5 @@
     } catch (error) { reply(data.requestId, { type: "STARTED", ok: false, error: error.message || "Could not prepare listing" }); }
     finally { busy = false; }
   });
+  window.postMessage({ source: "swap-marketplace-extension", type: "AVAILABLE" }, location.origin);
 })();

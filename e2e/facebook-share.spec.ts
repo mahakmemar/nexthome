@@ -49,9 +49,10 @@ test("Share on Facebook defaults to a Marketplace item listing for the seller's 
   expect(url.origin).toBe("https://www.facebook.com");
   expect(url.pathname).toBe("/marketplace/create/item/");
   expect(url.search).toBe("");
-  await expect(dialog).toContainText("desktop helper fills your ad details");
-  await expect(dialog.getByRole("button", { name: "Open Facebook and fill listing", exact: true })).toBeDisabled();
-  await expect(dialog.getByRole("link", { name: "Install automatic filling", exact: true })).toHaveAttribute("href", "/marketplace-helper");
+  await expect(dialog).toContainText("Enable Facebook sharing once");
+  await expect(dialog.getByRole("button", { name: "Enable Facebook sharing", exact: true })).toBeDisabled();
+  await expect(dialog).toContainText("Browser-store installation is coming soon");
+  await expect(dialog.getByRole("link", { name: /Download|Install automatic filling/ })).toHaveCount(0);
 
   await expect(facebook).toHaveAttribute("target", "_blank");
   await expect(facebook).toHaveAttribute("rel", "noopener noreferrer");

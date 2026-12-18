@@ -1,4 +1,5 @@
 /* global chrome */
+import { activateAppTabs } from "./onboarding.js";
 import { LIFETIME, FACEBOOK_URL, appOrigins, isComposer, checkedListing } from "./protocol.js";
 const key = id => `listing:${id}`;
 async function cleanup() {
@@ -55,3 +56,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
 });
 chrome.tabs.onRemoved.addListener(id => { void chrome.storage.session.remove(key(id)); });
 void cleanup();
+
+chrome.runtime.onInstalled.addListener(details => {
+  if (details.reason === "install" || details.reason === "update") void activateAppTabs(details.reason).catch(() => {});
+});

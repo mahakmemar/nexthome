@@ -1,20 +1,19 @@
 import Link from "next/link";
-export const metadata = { title: "Install Marketplace automatic filling | SwapCommunity", robots: { index: false, follow: false } };
+import { marketplaceStoreUrl } from "@/lib/marketplace-store";
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Enable Facebook sharing | SwapCommunity", robots: { index: false, follow: false } };
 export default function MarketplaceHelperPage() {
+  const storeUrl = marketplaceStoreUrl();
   return <div className="mx-auto max-w-xl space-y-5 px-4 pb-28 pt-6">
-    <h1 className="font-display text-2xl font-bold text-brand-navy">Automatic Marketplace filling</h1>
-    <p className="text-sm leading-relaxed text-neutral-700">Install the helper once in desktop Chrome or Edge. It opens Facebook and fills your title, price and description, including your app and ad links. It also sends up to ten photos to Facebook’s upload field. You review the listing and publish it yourself.</p>
-    <a data-observe="FacebookShare" data-observe-target="FacebookShare.download.8" href="/downloads/swapcommunity-marketplace-helper.zip" download className="block rounded-[var(--radius-btn)] bg-brand-pink px-4 py-3 text-center font-bold text-on-cta">Download desktop helper</a>
-    <ol className="list-decimal space-y-3 pl-5 text-sm leading-relaxed text-neutral-700">
-      <li>Download and unzip the helper into a folder you will keep on your computer.</li>
-      <li>In Chrome, open <code>chrome://extensions</code>. In Edge, open <code>edge://extensions</code>.</li>
-      <li>Enable Developer mode, choose <strong>Load unpacked</strong>, and select the unzipped <strong>swapcommunity-marketplace-helper</strong> folder containing <code>manifest.json</code>.</li>
-      <li>Refresh SwapCommunity. Open your ad’s <strong>Share on Facebook</strong> dialog. It should say <strong>Desktop helper connected</strong>.</li>
-      <li>Click <strong>Open Facebook and fill listing</strong>. Sign into Facebook if asked and use Facebook in English. The helper fills the new item form.</li>
-      <li>Check the helper’s status, photos, currency, category, condition and location. Publish in Facebook when ready.</li>
+    <p className="text-sm font-semibold text-brand-green">One-time setup · Desktop Chrome</p>
+    <h1 className="font-display text-3xl font-bold text-brand-navy">Enable Facebook sharing</h1>
+    <p className="text-base leading-relaxed text-neutral-700">Create a Facebook Marketplace listing from your ad without entering everything again.</p>
+    <ol className="space-y-3">
+      {[['Add to Chrome', 'Open the browser store and confirm Add extension.'], ['Return to your ad', 'We’ll detect the installation automatically. No refresh needed.'], ['Create Marketplace ad', 'Your details, pickup links and photos are filled in. Review and publish on Facebook.']].map(([title, detail], index) => <li key={title} className="flex gap-3 rounded-2xl border border-brand-border bg-white p-4"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-tint font-bold text-brand-navy">{index+1}</span><div><h2 className="font-bold text-brand-navy">{title}</h2><p className="mt-1 text-sm text-neutral-600">{detail}</p></div></li>)}
     </ol>
-    <p className="text-sm text-neutral-600">The helper works in desktop Chrome and Edge. Mobile browsers and the mobile PWA use the manual sharing link. This is an unpacked extension, so updates require replacing its folder and pressing Reload on the extensions page.</p>
-    <p className="text-sm text-neutral-600">It runs on SwapCommunity, this community’s preview site, and Facebook’s item-creation form. It transfers only the listing you select; it never submits or publishes. Prepared details expire after fifteen minutes and are discarded when the Marketplace tab or browser closes.</p>
-    <Link data-observe="navigation" data-observe-target="navigation.navigate.8" href="/my-ads" className="inline-flex min-h-11 items-center font-semibold text-brand-blue underline">Back to My ads</Link>
+    {storeUrl ? <a data-observe="FacebookShare" data-observe-target="FacebookShare.install.6" href={storeUrl} target="_blank" rel="noopener noreferrer" className="block rounded-[var(--radius-btn)] bg-brand-pink px-4 py-3 text-center font-bold text-on-cta">Add to Chrome</a> : <div className="space-y-2"><button data-observe="FacebookShare" data-observe-target="FacebookShare.install.6" type="button" disabled className="w-full rounded-[var(--radius-btn)] bg-brand-pink px-4 py-3 text-center font-bold text-on-cta disabled:opacity-50">Add to Chrome</button><p role="status" className="text-sm text-neutral-600">Browser-store installation is coming soon. You can still share manually from your ad.</p></div>}
+    <p className="text-sm text-neutral-600">The browser asks you to confirm installation once. Afterwards, use Create Marketplace ad whenever you want to share. Automatic filling works with Facebook in English; you stay in control of publishing.</p>
+    <p className="text-sm text-neutral-600">Mobile users can use the manual Marketplace link from their ad.</p>
+    <div className="flex flex-wrap gap-5"><Link data-observe="navigation" data-observe-target="navigation.navigate.8" href="/my-ads" className="inline-flex min-h-11 items-center font-semibold text-brand-blue underline">Back to My ads</Link><Link data-observe="navigation" data-observe-target="navigation.navigate.8" href="/marketplace-helper/privacy" className="inline-flex min-h-11 items-center text-sm text-brand-blue underline">Extension privacy</Link></div>
   </div>;
 }

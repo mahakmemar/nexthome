@@ -1,20 +1,25 @@
-SwapCommunity Marketplace Helper 1.0.0
+SwapCommunity Marketplace Helper 1.1.0
 
-Unzip, open chrome://extensions or edge://extensions, enable Developer mode,
-choose Load unpacked and select this folder. Refresh SwapCommunity afterwards.
+Customer installation: use the Chrome Web Store link shown by SwapCommunity.
+Confirm Add extension. Existing app tabs detect installation automatically, and
+installation from an ad returns to that ad without a refresh. Then click Create
+Marketplace ad. Review and publish in Facebook yourself. Facebook must be English.
 
-Open Share on Facebook on your own ad, then Open Facebook and fill listing.
-Facebook must use English labels. Review category, condition, location, photo
-uploads and the rest of the listing. The helper never presses Next or Publish.
+Developer testing only: unzip the developer archive, open chrome://extensions,
+enable Developer mode and Load unpacked the folder containing manifest.json.
+The customer store archive has manifest.json at its root, production-only site
+access, and must be uploaded by the publisher and approved before store install.
 
-Only the selected ad's public title, description, price, photos and pickup links
-are transferred. Up to ten photos are converted to JPEG without cropping.
-Each new Marketplace tab has its own prepared listing. Prepared jobs expire in
-15 minutes and are removed on tab close or browser exit. Existing nonempty form
-values are not overwritten. No Facebook password, cookie or account token is read.
+The helper transfers the selected ad's public title, description, price, photos
+and pickup links. Up to ten photos become JPEG files without cropping. It keeps
+separate temporary jobs for each new Marketplace tab and stops rather than
+replacing existing conflicting fields. No Next or Publish button is clicked.
+Jobs expire in15 minutes and disappear on tab close or browser exit.
 
-Desktop Chrome/Edge only. Not a mobile PWA extension. Facebook can change its form;
-if it is not recognized the helper shows guidance instead of clicking controls.
+Storage holds temporary jobs. Scripting activates only our app's existing tabs
+after installation, without page reloads. No Facebook credentials, browsing
+history or unrelated pages are read. Store build: production app and Facebook
+item form only. The developer archive additionally supports our preview site.
 
-Updates: replace this folder, click Reload in the browser's extensions page,
-and refresh SwapCommunity. Source is included in this download.
+Privacy: https://theswapcommunity.com/marketplace-helper/privacy
+Support: support@theswapcommunity.com

@@ -46,7 +46,7 @@ export function FacebookShare({ title, adUrl }: { title: string; adUrl: string }
             className="rounded-[var(--radius-btn)] px-3 py-2 text-xl">×</button>
         </div>
         <p className="mt-2 font-semibold">{title}</p>
-        <p className="mt-2 text-sm text-neutral-600">The desktop helper fills your ad details, app link, pickup link and photos in Facebook. Review the listing there before publishing.</p>
+        <p className="mt-2 text-sm text-neutral-600">Enable Facebook sharing once. Then create your Marketplace listing with the details, links and photos filled in for you.</p>
         <label htmlFor={linkId} className="mb-1 mt-5 block text-sm font-semibold">Link to this ad</label>
         <input data-observe="FacebookShare" data-observe-target="FacebookShare.select.3"
           id={linkId} type="url" readOnly value={adUrl} onClick={event => event.currentTarget.select()}
@@ -60,7 +60,7 @@ export function FacebookShare({ title, adUrl }: { title: string; adUrl: string }
         {manual && <p role="status" className="mt-2 text-sm text-neutral-600">Select the link above and copy it, then paste it into your Marketplace description.</p>}
         <MarketplaceAutofill key={active ? "sharing" : "closed"} adUrl={adUrl} active={active} />
         <a data-observe="FacebookShare" data-observe-target="FacebookShare.facebook.4" href={facebookUrl} target="_blank" rel="noopener noreferrer" className="mt-3 block text-center text-xs font-semibold text-brand-blue underline underline-offset-2">Open Marketplace manually<span className="sr-only"> (opens in a new tab)</span></a>
-        <p className="mt-3 text-xs text-neutral-600">Automatic filling requires the desktop extension and Facebook in English. Review currency, category, condition, location and photos before you publish. Mobile users can use the manual link.</p>
+        <p className="mt-3 text-xs text-neutral-600">Use desktop Chrome with Facebook in English for automatic filling. Review your listing before publishing. Mobile users can use the manual link.</p>
       </dialog>
     </div>
   );
