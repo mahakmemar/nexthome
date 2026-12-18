@@ -130,7 +130,7 @@ export default async function HomePage({
         <div aria-hidden="true" className="mr-4 hidden min-w-48 rotate-3 flex-col items-center rounded-t-[6rem] rounded-b-2xl bg-[#e6efdf] px-8 py-7 text-center text-[#38604a] desktop:flex">
           <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full border border-[#b4cfad]"><ArrowPathIcon className="h-5 w-5" /></span>
           <p className="font-display text-2xl font-bold leading-tight">A new home.<br />A little less waste.</p>
-          <p className="mt-3 text-xs leading-relaxed">Small handoffs.<br />Good things for everyone.</p>
+          <p className="mt-3 text-xs leading-relaxed">You list it.<br />They book it.<br />Pickup made easy.</p>
         </div>
       </header>
 
