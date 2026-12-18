@@ -44,16 +44,13 @@ test("Share on Facebook defaults to a Marketplace item listing for the seller's 
   await share.click();
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel("Link to this ad", { exact: true })).toHaveValue(`http://localhost:3000/ads/${ads.open}`);
-  const facebook = dialog.getByRole("link", { name: /Open Marketplace manually/ });
+  const facebook = dialog.getByRole("link", { name: /Open Facebook/ });
   const url = new URL((await facebook.getAttribute("href"))!);
   expect(url.origin).toBe("https://www.facebook.com");
   expect(url.pathname).toBe("/marketplace/create/item/");
   expect(url.search).toBe("");
-  await expect(dialog).toContainText("Enable Facebook sharing once");
-  await expect(dialog.getByRole("button", { name: "Enable Facebook sharing", exact: true })).toBeDisabled();
-  await expect(dialog).toContainText("Browser-store installation is coming soon");
-  await expect(dialog.getByRole("link", { name: /Download|Install automatic filling/ })).toHaveCount(0);
-
+  await expect(dialog).toContainText("photos and item details");
+  await expect(dialog).toContainText("Review and publish your Marketplace listing there.");
   await expect(facebook).toHaveAttribute("target", "_blank");
   await expect(facebook).toHaveAttribute("rel", "noopener noreferrer");
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
@@ -103,7 +100,7 @@ test("a blocked clipboard keeps the ad link available for manual copying", async
   await expect(dialog.getByRole("status")).toContainText("Select the link above and copy it");
 });
 
-test("manual Marketplace link stays available while automatic filling requires installation", async ({ browser, request }) => {
+test("Open Facebook opens a Marketplace item listing in a new tab and keeps the copy link available", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
   const seller = await pageAs(browser, "poster");
   await seller.context().route("https://www.facebook.com/**", route => route.fulfill({ contentType: "text/html", body: "<h1>Facebook Marketplace item listing</h1>" }));
@@ -111,7 +108,7 @@ test("manual Marketplace link stays available while automatic filling requires i
   await seller.getByRole("button", { name: "Share on Facebook", exact: true }).click();
   const dialog = seller.getByRole("dialog", { name: "Share on Facebook", exact: true });
   const popup = seller.waitForEvent("popup");
-  await dialog.getByRole("link", { name: /Open Marketplace manually/ }).click();
+  await dialog.getByRole("link", { name: /Open Facebook/ }).click();
   const facebook = await popup;
   await facebook.waitForLoadState();
   expect(new URL(facebook.url()).pathname).toBe("/marketplace/create/item/");
