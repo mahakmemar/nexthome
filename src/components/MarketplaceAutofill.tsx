@@ -39,7 +39,7 @@ export function MarketplaceAutofill({ adUrl, active }: { adUrl: string; active: 
     timer.current = setTimeout(() => { pending.current.start = undefined; setBusy(false); setMessage("The helper did not respond. Refresh SwapCommunity after installing or enabling it, then try again."); }, 20000);
   }
   return <div className="mt-5 space-y-3">
-    <p className="text-sm text-neutral-600">{ready ? "Desktop helper connected. Your ad details, pickup links and photos are ready to transfer." : "Install the desktop helper once to fill Facebook automatically in Chrome or Edge."}</p>
+    <p className="text-sm text-neutral-600">{ready ? "Desktop helper connected. Your ad details, pickup links and photos are ready to transfer." : "Click below to create a Facebook Marketplace ad."}</p>
     {!ready && <Link data-observe="FacebookShare" data-observe-target="FacebookShare.install.6" href="/marketplace-helper" target="_blank" rel="noopener noreferrer" className="block min-h-11 rounded-[var(--radius-btn)] border border-brand-blue px-4 py-3 text-center text-sm font-bold text-brand-blue">Install automatic filling</Link>}
     <button data-observe="FacebookShare" data-observe-target="FacebookShare.autofill.7" data-swap-marketplace-start type="button" disabled={!ready || busy} onClick={start} className="w-full rounded-[var(--radius-btn)] bg-brand-pink px-4 py-3 text-sm font-bold text-on-cta disabled:opacity-50">{busy ? "Opening prepared listing…" : "Open Facebook and fill listing"}</button>
     {message && <p role="status" className="text-sm text-neutral-700">{message}</p>}
