@@ -1,3 +1,4 @@
+import { openAdminTables } from "./admin-helpers";
 import { expect, test, type Page } from "@playwright/test";
 import { BASE_URL, loadScenario, pageAs, newPage, setClock } from "./sim";
 import { pngPhoto } from "./images";
@@ -20,6 +21,7 @@ test("Admin lists guest links and every prepared ad, records guest openings and 
   const invite = await createLink(admin);
   await admin.addInitScript(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (value: string) => { (window as Window & { copiedWelcomeLink?: string }).copiedWelcomeLink = value; } } }));
   await admin.goto("/admin");
+  await openAdminTables(admin);
   await expect(section(admin).getByRole("heading", { name: "Guest users & welcome links", exact: true })).toBeVisible();
   await expect(row(admin)).toContainText("No recorded opens");
   await expect(row(admin)).toContainText("Guest · Unpublished");
@@ -36,21 +38,25 @@ test("Admin lists guest links and every prepared ad, records guest openings and 
   await expect(preview.getByRole("heading", { name: "Welcome, Tracked guest!", exact: true })).toBeVisible();
   await preview.close();
   await admin.reload();
+  await openAdminTables(admin);
   await expect(row(admin)).toContainText("No recorded opens");
   const guest = await newPage(browser, info.project.use.viewport);
   // Fetching the landing HTML/prefetching does not count as opening the guest ads.
   await guest.request.get("/welcome");
   await admin.reload();
+  await openAdminTables(admin);
   await expect(row(admin)).toContainText("No recorded opens");
   await guest.goto(invite.url);
   await expect(guest.getByRole("heading", { name: "Welcome, Tracked guest!", exact: true })).toBeVisible();
   await admin.reload();
+  await openAdminTables(admin);
   await expect(row(admin).getByText("Opened", { exact: true })).toBeVisible();
   const firstTimes = await row(admin).locator("time").evaluateAll(times => times.slice(0, 2).map(time => time.getAttribute("datetime")));
   await setClock(request, "2026-12-05T09:05", false);
   await guest.reload();
   await expect(guest.getByRole("heading", { name: "Welcome, Tracked guest!", exact: true })).toBeVisible();
   await admin.reload();
+  await openAdminTables(admin);
   const laterTimes = await row(admin).locator("time").evaluateAll(times => times.slice(0, 2).map(time => time.getAttribute("datetime")));
   expect(laterTimes[0]).toBe(firstTimes[0]);
   expect(new Date(laterTimes[1]!).getTime()).toBeGreaterThan(new Date(firstTimes[1]!).getTime());
@@ -59,6 +65,7 @@ test("Admin lists guest links and every prepared ad, records guest openings and 
   const published = await guest.request.post("/api/welcome/publish", { headers: { origin: BASE_URL }, data: { ...access, timeSlots: [["2026-12-06@14-15"], ["2026-12-06@15-16"]], confirmed: true } });
   expect(published.status(), await published.text()).toBe(200);
   await admin.reload();
+  await openAdminTables(admin);
   await expect(row(admin)).toContainText("Published");
   await expect(row(admin)).toContainText("Linked account: Bea Buyer");
   await expect(row(admin).getByRole("link", { name: "View published ad", exact: true })).toHaveCount(2);
@@ -77,6 +84,7 @@ test("guest link section is private and a revoked link cannot register an openin
   await guest.goto(invite.url);
   await expect(guest.getByRole("alert").filter({ hasText: /no longer available/ })).toBeVisible();
   await admin.goto("/admin");
+  await openAdminTables(admin);
   await expect(row(admin, "revoked-tracking@example.invalid")).toContainText("Revoked");
   await expect(row(admin, "revoked-tracking@example.invalid").getByRole("button", { name: "Copy link", exact: true })).toHaveCount(0);
   await expect(row(admin, "revoked-tracking@example.invalid")).toContainText("No recorded opens");

@@ -1,3 +1,4 @@
+import { openAdminTables } from "./admin-helpers";
 import { expect, test, type Page } from "@playwright/test";
 import { loadScenario, newPage, pageAs, setClock, SIM_PASSWORD } from "./sim";
 
@@ -28,12 +29,16 @@ test("only administrators can access dashboard data and the account link @deskto
   await expect(buyer.getByRole("link", { name: "Admin dashboard" })).toHaveCount(0);
   const admin = await pageAs(browser, "poster");
   await admin.goto("/account");
+  await openAdminTables(admin);
   await admin.getByRole("link", { name: "Admin dashboard" }).click();
+  await openAdminTables(admin);
   await expect(admin.getByRole("heading", { name: "Admin dashboard" })).toBeVisible();
   await expect(admin.getByRole("heading", { name: "Google Analytics", exact: true })).toBeVisible();
   await expect(admin.getByText("Google Analytics is disabled in simulate mode.", { exact: false })).toBeVisible();
   await admin.getByRole("navigation", { name: "Google Analytics date range" }).getByRole("link", { name: "7 days", exact: true }).click();
+  await openAdminTables(admin);
   await expect(admin).toHaveURL(/analyticsDays=7/);
+  await openAdminTables(admin);
   await expect(admin.getByRole("navigation", { name: "Google Analytics date range" }).getByRole("link", { name: "7 days", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(metric(admin, "Total users")).toHaveText("4");
   await expect(metric(admin, "Users with a recorded sign-in")).toHaveText("2");
@@ -48,15 +53,19 @@ test("only administrators can access dashboard data and the account link @deskto
   await expect(bookedAd).toContainText("Today 10:00–11:00");
   await expect(allAds.getByRole("row").filter({ hasText: "Admin sample desk" })).toContainText("Not booked");
   await users.getByRole("link", { name: "View 1 ads by Bea Buyer" }).click();
+  await openAdminTables(admin);
   await expect(admin).toHaveURL(/analyticsDays=7/);
+  await openAdminTables(admin);
   await expect(admin.getByRole("heading", { name: "Ads by Bea Buyer" })).toBeVisible();
   const ads = admin.getByRole("table", { name: "Ads, their owners and audience" });
   await expect(ads.getByRole("link", { name: "Buyer sample lamp" })).toBeVisible();
   await expect(ads.getByRole("link", { name: "Admin sample desk" })).toHaveCount(0);
   await expect(ads.getByText("Completed", { exact: true })).toBeVisible();
   await admin.getByRole("link", { name: "Clear filters" }).click();
+  await openAdminTables(admin);
   await admin.getByLabel("Search users or ads").fill("poster@sim.test");
   await admin.getByRole("button", { name: "Search", exact: true }).click();
+  await openAdminTables(admin);
   await expect(users.getByRole("row")).toHaveCount(2);
   await expect(ads.getByRole("row")).toHaveCount(3);
   await expect(ads.getByText("Booked", { exact: true })).toBeVisible();
@@ -79,6 +88,7 @@ test("guest views count once per browser and ad while signed-in repeats and owne
   const repeatRequests = await Promise.all(Array.from({ length: 3 }, () => guest.request.post(`/api/ads/${ads.open}/view`, { headers: { origin: "http://localhost:3000" } })));
   for (const response of repeatRequests) expect(response.status()).toBe(204);
   await admin.goto("/admin");
+  await openAdminTables(admin);
   await expect(metric(admin, "Ad views")).toHaveText("3");
   await expect(metric(admin, "Signed-in ad viewers")).toHaveText("1");
   await expect(metric(admin, "Unique guest browsers viewing ads")).toHaveText("1");
@@ -93,10 +103,12 @@ test("guest views count once per browser and ad while signed-in repeats and owne
   expect((await request.post(`/api/ads/${ads.open}/view`, { headers: { origin: "https://untrusted.invalid" } })).status()).toBe(403);
   expect((await request.post("/api/ads/does-not-exist/view", { headers: { origin: "http://localhost:3000" } })).status()).toBe(404);
   await admin.reload();
+  await openAdminTables(admin);
   await expect(metric(admin, "Ad views")).toHaveText("3");
   const anotherBrowser = await newPage(browser);
   await view(anotherBrowser, ads.open);
   await admin.reload();
+  await openAdminTables(admin);
   await expect(metric(admin, "Ad views")).toHaveText("4");
   await expect(metric(admin, "Unique guest browsers viewing ads")).toHaveText("2");
   await expect(row.getByRole("cell").nth(4)).toHaveText("2");
@@ -104,6 +116,7 @@ test("guest views count once per browser and ad while signed-in repeats and owne
   await view(guest, ads.booked);
   await view(guest, ads.booked);
   await admin.reload();
+  await openAdminTables(admin);
   await expect(metric(admin, "Ad views")).toHaveText("5");
   await expect(metric(admin, "Unique guest browsers viewing ads")).toHaveText("2");
   await expect(row.getByRole("cell").nth(2)).toHaveText("4");
@@ -124,6 +137,7 @@ test("successful logins are counted and signup cannot grant administrator access
   expect((await buyer.goto("/admin"))?.status()).toBe(404);
   const admin = await pageAs(browser, "poster");
   await admin.goto("/admin");
+  await openAdminTables(admin);
   await expect(metric(admin, "Total users")).toHaveText("5");
   await expect(metric(admin, "Users signed in in the last 24 hours")).toHaveText("3");
   const row = admin.getByRole("table", { name: "Users, posted ads and sign-in activity" }).getByRole("row").filter({ hasText: "buyer@sim.test" });
@@ -144,11 +158,14 @@ test("user pagination preserves search and does not skip or duplicate users", as
   }
   const admin = await pageAs(browser, "poster");
   await admin.goto("/admin?q=pagination-");
+  await openAdminTables(admin);
   const users = admin.getByRole("table", { name: "Users, posted ads and sign-in activity" });
   await expect(users.getByRole("row")).toHaveCount(26);
   const firstPage = await users.locator("tbody th").allTextContents();
   await admin.getByRole("navigation", { name: "users pages" }).getByRole("link", { name: "Next" }).click();
+  await openAdminTables(admin);
   await expect(admin).toHaveURL(/q=pagination-/);
+  await openAdminTables(admin);
   await expect(users.getByRole("row")).toHaveCount(2);
   expect(firstPage).not.toContain(await users.locator("tbody th").textContent());
 });

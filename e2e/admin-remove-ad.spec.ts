@@ -1,3 +1,4 @@
+import { openAdminTables } from "./admin-helpers";
 import { expect, test } from "@playwright/test";
 import { BASE_URL, loadScenario, pageAs } from "./sim";
 
@@ -5,6 +6,7 @@ test("Admin removal requires both confirmations; either cancellation keeps the a
   await loadScenario(request, "admin-dashboard");
   const admin = await pageAs(browser, "poster", info.project.use.viewport);
   await admin.goto("/admin");
+  await openAdminTables(admin);
   const row = admin.getByRole("table", { name: "Ads, their owners and audience" }).getByRole("row").filter({ hasText: "Admin sample desk" });
   const button = row.getByRole("button", { name: "Remove ad", exact: true });
   const href = await row.getByRole("link", { name: "Admin sample desk", exact: true }).getAttribute("href");
@@ -44,6 +46,7 @@ test("Admin removal refuses an ad changed after the dashboard loaded", async ({ 
   await loadScenario(request, "admin-dashboard");
   const admin = await pageAs(browser, "poster");
   await admin.goto("/admin");
+  await openAdminTables(admin);
   const row = admin.getByRole("table", { name: "Ads, their owners and audience" }).getByRole("row").filter({ hasText: "Admin sample desk" });
   const href = await row.getByRole("link", { name: "Admin sample desk", exact: true }).getAttribute("href");
   const ad = await (await admin.request.get(`/api${href}`)).json();
@@ -69,6 +72,7 @@ test("removing a published guest ad clears its welcome links without reopening t
   const result = await owner.request.post("/api/welcome/publish", { headers: { origin: BASE_URL }, data: { ...access, expectedVersion: 0, timeSlots: [["2026-12-06@14-15"]], confirmed: true } });
   expect(result.status()).toBe(200);
   await admin.goto("/admin");
+  await openAdminTables(admin);
   const row = admin.getByRole("table", { name: "Ads, their owners and audience" }).getByRole("row").filter({ hasText: "Welcome removal fixture" });
   admin.on("dialog", dialog => dialog.accept());
   await row.getByRole("button", { name: "Remove ad", exact: true }).click();

@@ -1,3 +1,4 @@
+import { openAdminTables } from "./admin-helpers";
 import { expect, test, type Page } from "@playwright/test";
 import { choosePickupTime, loadScenario, newPage, pageAs, setClock, signUp } from "./sim";
 
@@ -25,6 +26,7 @@ test("pickup journeys show exits, social selection and email signup bookings wit
   expect((await left).status()).toBe(204);
   const admin = await pageAs(browser, "poster");
   await admin.goto("/admin");
+  await openAdminTables(admin);
   await expect(metric(admin, "Ad visits")).toHaveText("1");
   await expect(metric(admin, "Clicked Pick up")).toHaveText("1");
   await expect(metric(admin, "Opened sign-in")).toHaveText("1");
@@ -38,6 +40,7 @@ test("pickup journeys show exits, social selection and email signup bookings wit
   // Exercise our start route without following a redirect to an external provider.
   expect((await social.request.get(href!, { maxRedirects: 0 })).status()).toBe(307);
   await admin.reload();
+  await openAdminTables(admin);
   await expect(metric(admin, "Started Google/Facebook")).toHaveText("1");
   await expect(metric(admin, "Submitted email")).toHaveText("0");
   await expect(metric(admin, "Left before email")).toHaveText("1");
@@ -50,6 +53,7 @@ test("pickup journeys show exits, social selection and email signup bookings wit
   await buyer.getByRole("button", { name: "PICK UP", exact: true }).click();
   await expect(buyer.getByText("You have booked", { exact: false })).toBeVisible();
   await admin.reload();
+  await openAdminTables(admin);
   await expect(metric(admin, "Ad visits")).toHaveText("3");
   await expect(metric(admin, "Submitted email")).toHaveText("1");
   await expect(metric(admin, "Signed in from pickup")).toHaveText("1");
@@ -79,17 +83,23 @@ test("public events cannot spoof identities or successful bookings and seller vi
   const admin = await pageAs(browser, "poster");
   const ownerView = admin.waitForResponse(r => r.url().endsWith(`/api/ads/${ads.open}/view`));
   await admin.goto(`/ads/${ads.open}`);
+  await openAdminTables(admin);
   expect((await ownerView).headers()["x-swap-pickup-journey"]).toBeUndefined();
   await admin.goto("/admin");
+  await openAdminTables(admin);
   await expect(metric(admin, "Ad visits")).toHaveText("1");
   await expect(metric(admin, "Clicked Pick up")).toHaveText("1");
   await expect(metric(admin, "Signed in from pickup")).toHaveText("0");
   await expect(metric(admin, "Booked a pickup")).toHaveText("0");
   await expect(admin.getByRole("table", { name: "Individual pickup journeys" }).getByText("Anonymous", { exact: true })).toBeVisible();
   await admin.getByRole("navigation", { name: "Pickup funnel date range" }).getByRole("link", { name: "7 days", exact: true }).click();
+  await openAdminTables(admin);
   await expect(admin).toHaveURL(/funnelDays=7/);
+  await openAdminTables(admin);
   await admin.getByRole("navigation", { name: "Google Analytics date range" }).getByRole("link", { name: "90 days", exact: true }).click();
+  await openAdminTables(admin);
   await expect(admin).toHaveURL(/funnelDays=7/);
+  await openAdminTables(admin);
   await expect(metric(admin, "Ad visits")).toHaveText("1");
 });
 
@@ -99,10 +109,12 @@ test("inactive sign-in journeys count as leaving before email after thirty minut
   await openPickup(guest, ads.open);
   const admin = await pageAs(browser, "poster");
   await admin.goto("/admin");
+  await openAdminTables(admin);
   await expect(metric(admin, "Opened sign-in")).toHaveText("1");
   await expect(metric(admin, "Left before email")).toHaveText("0");
   await setClock(request, "2026-12-05T09:31", false);
   await admin.reload();
+  await openAdminTables(admin);
   await expect(metric(admin, "Left before email")).toHaveText("1");
   await expect(metric(admin, "Submitted email")).toHaveText("0");
 });
