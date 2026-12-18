@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccountMessages } from "@/components/AccountMessages";
 import Image from "next/image";
 import { getSessionUser } from "@/lib/session";
 import { LogoutButton } from "@/components/LogoutButton";
@@ -166,6 +167,8 @@ export default async function AccountPage() {
             <Link data-observe="navigation" data-observe-target="navigation.navigate.8" href="/my-ads" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-brand-navy">See my ads <ArrowRightIcon aria-hidden="true" className="h-4 w-4" /></Link>
           </div>}
         </section>
+
+        <AccountMessages userId={user.id} />
 
         <SellerPickupCalendar ads={sellerAds} />
 

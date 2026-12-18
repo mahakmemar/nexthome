@@ -2,7 +2,7 @@ import { observeRoute } from "@/lib/observe-route";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { getThread, getThreadAccess } from "@/lib/messages";
+import { getAccountThreadAccess, getThread, getThreadAccess } from "@/lib/messages";
 import { messageSchema } from "@/lib/message-rules";
 import { currentTime } from "@/lib/now";
 import { after } from "next/server";
@@ -10,13 +10,16 @@ import { notifyUser } from "@/lib/push";
 
 // Messages between the poster of an ad and the buyer who booked it.
 
-async function access(params: Promise<{ id: string }>) {
+async function access(req: Request, params: Promise<{ id: string }>) {
   const { id } = await params;
   const user = await getSessionUser();
   if (!user) {
     return { error: NextResponse.json({ error: "Log in first", code: "AUTH_REQUIRED" }, { status: 401 }) };
   }
-  const thread = await getThreadAccess(id, user.id);
+  const buyerId = new URL(req.url).searchParams.get("buyer");
+  const thread = buyerId !== null
+    ? await getAccountThreadAccess(id, buyerId, user.id)
+    : await getThreadAccess(id, user.id);
   if (!thread) {
     return {
       error: NextResponse.json(
@@ -28,20 +31,20 @@ async function access(params: Promise<{ id: string }>) {
   return { user, thread };
 }
 
-async function handleGET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const result = await access(params);
+async function handleGET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const result = await access(req, params);
   if (result.error) return result.error;
   const { user, thread } = result;
   return NextResponse.json({ canSend: thread.canSend, messages: await getThread(thread, user.id) });
 }
 
 async function handlePOST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const result = await access(params);
+  const result = await access(req, params);
   if (result.error) return result.error;
   const { user, thread } = result;
 
   if (!thread.canSend) {
-    return NextResponse.json({ error: "This task is completed, so messages are closed.", code: "CLOSED" }, { status: 409 });
+    return NextResponse.json({ error: "This conversation is closed.", code: "CLOSED" }, { status: 409 });
   }
   const parsed = messageSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

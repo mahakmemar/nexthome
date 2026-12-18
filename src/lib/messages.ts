@@ -6,7 +6,7 @@ import type { ThreadMessage } from "@/lib/message-rules";
 //
 // Messages exist only between the poster and the buyer who has the ad booked. Both can read the
 // thread while the ad is booked or completed. Only while it is booked can either of them write.
-// If the booking is cancelled or released there is no buyer, so nobody can read or write.
+// Account history also allows the two original participants to read closed conversations.
 
 export type ThreadAccess = {
   adId: string;
@@ -33,6 +33,47 @@ export async function getThreadAccess(adId: string, userId: string): Promise<Thr
     otherName: role === "poster" ? ad.claimedBy.name : ad.poster.name,
     canSend: ad.status === "CLAIMED",
   };
+}
+
+/** Account history is scoped to an exact ad/buyer pair, including closed bookings. */
+export async function getAccountThreadAccess(adId: string, buyerId: string, userId: string): Promise<ThreadAccess | null> {
+  const ad = await db.ad.findUnique({ where: { id: adId }, select: { posterId: true, claimedById: true, status: true, poster: { select: { name: true } } } });
+  if (!ad || (ad.posterId !== userId && buyerId !== userId)) return null;
+  const exists = await db.message.findFirst({ where: { adId, buyerId }, select: { id: true } });
+  if (!exists) return null;
+  const buyer = await db.user.findUnique({ where: { id: buyerId }, select: { name: true } });
+  return {
+    adId, buyerId,
+    role: ad.posterId === userId ? "poster" : "buyer",
+    otherName: ad.posterId === userId ? buyer?.name ?? "Neighbour" : ad.poster.name,
+    canSend: ad.status === "CLAIMED" && ad.claimedById === buyerId,
+  };
+}
+
+/** Only conversations this viewer participated in; newest activity first. */
+export async function getAccountConversations(userId: string, take = 5, skip = 0) {
+  const groups = await db.message.groupBy({
+    by: ["adId", "buyerId"],
+    where: { OR: [{ buyerId: userId }, { ad: { posterId: userId } }] },
+    _max: { createdAt: true },
+    orderBy: [{ _max: { createdAt: "desc" } }, { adId: "asc" }, { buyerId: "asc" }],
+    take: take + 1, skip,
+  });
+  const rows = await Promise.all(groups.slice(0, take).map(async ({ adId, buyerId }) => {
+    const latest = await db.message.findFirst({
+      where: { adId, buyerId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      include: { ad: { select: { title: true, posterId: true, claimedById: true, status: true, poster: { select: { name: true } } } } },
+    });
+    if (!latest) return null;
+    const buyer = latest.ad.posterId === userId ? await db.user.findUnique({ where: { id: buyerId }, select: { name: true } }) : null;
+    return {
+      adId, buyerId, title: latest.ad.title,
+      otherName: latest.ad.posterId === userId ? buyer?.name ?? "Neighbour" : latest.ad.poster.name,
+      preview: latest.body, mine: latest.senderId === userId, sentAt: sentAtLabel(latest.createdAt),
+      canSend: latest.ad.status === "CLAIMED" && latest.ad.claimedById === buyerId,
+    };
+  }));
+  return { conversations: rows.filter(row => row !== null), hasMore: groups.length > take };
 }
 
 const sentAtLabel = (date: Date) =>

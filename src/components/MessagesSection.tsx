@@ -6,15 +6,18 @@ import { MAX_MESSAGE_LENGTH, type ThreadMessage } from "@/lib/message-rules";
 /** The conversation between the poster and the buyer of a booked ad. */
 export function MessagesSection({
   adId,
+  buyerId,
   otherName,
   initialMessages,
   initialCanSend,
 }: {
   adId: string;
+  buyerId?: string;
   otherName: string;
   initialMessages: ThreadMessage[];
   initialCanSend: boolean;
 }) {
+  const endpoint = `/api/ads/${adId}/messages${buyerId ? `?buyer=${encodeURIComponent(buyerId)}` : ""}`;
   const [messages, setMessages] = useState(initialMessages);
   const [canSend, setCanSend] = useState(initialCanSend);
   const [body, setBody] = useState("");
@@ -25,14 +28,14 @@ export function MessagesSection({
   // Pick up new messages from the other person while this page is open.
   useEffect(() => {
     const timer = window.setInterval(async () => {
-      const res = await fetch(`/api/ads/${adId}/messages`).catch(() => null);
+      const res = await fetch(endpoint).catch(() => null);
       if (!res?.ok) return;
       const data = await res.json();
       setMessages(data.messages);
       setCanSend(data.canSend);
     }, 8000);
     return () => window.clearInterval(timer);
-  }, [adId]);
+  }, [endpoint]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
@@ -47,7 +50,7 @@ export function MessagesSection({
     setError(null);
     setSending(true);
     try {
-      const res = await fetch(`/api/ads/${adId}/messages`, {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ body }),
@@ -120,7 +123,7 @@ export function MessagesSection({
           </button>
         </form>
       ) : (
-        <p className="mt-3 text-sm text-neutral-500">This task is completed, so messages are closed.</p>
+        <p className="mt-3 text-sm text-neutral-500">{buyerId ? "This conversation is closed. You can still read your messages here." : "This task is completed, so messages are closed."}</p>
       )}
     </section>
   );
