@@ -8,7 +8,7 @@ export function FacebookShare({ title, adUrl }: { title: string; adUrl: string }
   const linkId = useId();
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState(false);
-  const facebookUrl = `https://www.facebook.com/sharer/sharer.php?${new URLSearchParams({ u: adUrl })}`;
+  const facebookUrl = "https://www.facebook.com/marketplace/create/item/";
 
   function open() {
     setCopied(false);
@@ -43,7 +43,7 @@ export function FacebookShare({ title, adUrl }: { title: string; adUrl: string }
             className="rounded-[var(--radius-btn)] px-3 py-2 text-xl">×</button>
         </div>
         <p className="mt-2 font-semibold">{title}</p>
-        <p className="mt-2 text-sm text-neutral-600">Copy the link to this ad, then open Facebook to share it.</p>
+        <p className="mt-2 text-sm text-neutral-600">Create a Marketplace listing with your photos and item details. Paste this ad link into its description so people can book a pickup.</p>
         <label htmlFor={linkId} className="mb-1 mt-5 block text-sm font-semibold">Link to this ad</label>
         <input data-observe="FacebookShare" data-observe-target="FacebookShare.select.3"
           id={linkId} type="url" readOnly value={adUrl} onClick={event => event.currentTarget.select()}
@@ -54,13 +54,13 @@ export function FacebookShare({ title, adUrl }: { title: string; adUrl: string }
           Copy link
         </button>
         {copied && <p role="status" className="mt-2 text-sm text-brand-green">Link copied.</p>}
-        {manual && <p role="status" className="mt-2 text-sm text-neutral-600">Select the link above and copy it, then paste it on Facebook.</p>}
+        {manual && <p role="status" className="mt-2 text-sm text-neutral-600">Select the link above and copy it, then paste it into your Marketplace description.</p>}
         <a data-observe="FacebookShare" data-observe-target="FacebookShare.facebook.4"
           href={facebookUrl} target="_blank" rel="noopener noreferrer"
           className="mt-5 block w-full rounded-[var(--radius-btn)] bg-brand-pink px-4 py-3 text-center text-sm font-bold text-on-cta">
-          Open Facebook<span className="sr-only"> (opens in a new tab)</span>
+          Open Facebook Marketplace<span className="sr-only"> (opens in a new tab)</span>
         </a>
-        <p className="mt-3 text-xs text-neutral-600">Facebook will use your existing login or ask you to sign in. You can finish sharing your ad there.</p>
+        <p className="mt-3 text-xs text-neutral-600">Facebook will use your existing login or ask you to sign in. Review and publish your Marketplace listing there.</p>
       </dialog>
     </div>
   );
