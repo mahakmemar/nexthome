@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { db } from "@/lib/db";
 import Link from "next/link";
@@ -8,6 +9,8 @@ import { FacebookShare } from "@/components/FacebookShare";
 import { SellerAdActions } from "@/components/SellerAdActions";
 import { adForViewer } from "@/lib/pickup-privacy";
 import { SavedAdDraft } from "@/components/SavedAdDraft";
+
+export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 export const dynamic = "force-dynamic";
 

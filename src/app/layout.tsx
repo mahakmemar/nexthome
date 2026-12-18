@@ -15,6 +15,7 @@ import { ExperienceObserver } from "@/components/ExperienceObserver";
 import { AvailabilityAlerts } from "@/components/AvailabilityAlerts";
 import { GoogleAnalyticsTracking } from "@/components/GoogleAnalyticsTracking";
 import { trackingMeasurementId } from "@/lib/analytics-tracking";
+import { googleSiteVerification, publicSeoSite, SEO_ORIGIN } from "@/lib/seo";
 
 const APPEARANCE_INIT_SCRIPT = `
   try {
@@ -45,12 +46,17 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "SwapCommunity",
-  description: "SwapCommunity: give away and pick up items in your community.",
-  appleWebApp: { capable: true, title: "SwapCommunity", statusBarStyle: "default" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
-};
+export function generateMetadata(): Metadata {
+  return {
+    metadataBase: new URL(SEO_ORIGIN),
+    verification: { google: googleSiteVerification() },
+    ...(!publicSeoSite() ? { robots: { index: false, follow: false } } : {}),
+    title: "SwapCommunity",
+    description: "SwapCommunity: give away and pick up items in your community.",
+    appleWebApp: { capable: true, title: "SwapCommunity", statusBarStyle: "default" },
+    icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  };
+}
 
 export const viewport: Viewport = { themeColor: "#0f4c52", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
