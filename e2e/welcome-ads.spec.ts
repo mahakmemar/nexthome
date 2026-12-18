@@ -46,7 +46,11 @@ test("guest reviews unpublished ads before choosing Facebook; no email signup is
   const mailBefore = (await (await request.get("/api/sim/outbox")).json()).length;
   await seller.goto(url);
   await expect(seller.getByRole("heading", { name: "Welcome, Morgan!" })).toBeVisible();
-  expect(new URL(seller.url()).hash).toBe("");
+  expect(new URL(seller.url()).hash).toBe(new URL(url).hash);
+  const copiedLink = await newPage(browser, info.project.use.viewport);
+  await copiedLink.goto(seller.url());
+  await expect(copiedLink.getByRole("heading", { name: "Welcome, Morgan!" })).toBeVisible();
+  await copiedLink.context().close();
   await expect(seller.getByRole("heading", { name: "Choose how to publish", exact: true })).toHaveCount(0);
   await expect(seller.getByLabel("Email", { exact: true })).toHaveCount(0);
   expect((await (await request.get("/api/sim/outbox")).json()).length).toBe(mailBefore);
@@ -86,6 +90,7 @@ test("OAuth return resumes reviewed drafts and separate schedules into the authe
   await seller.request.post("/api/sim/login-as", { data: { persona: "buyer" } });
   await seller.goto("/welcome?welcomeSignedIn=1");
   await expect(seller.getByRole("heading", { name: "Your ads are published!", exact: true })).toBeVisible();
+  await expect(seller).toHaveURL(invite.url);
   const ads = (await (await seller.request.get("/api/ads")).json()).filter((ad: { title: string }) => ad.title.startsWith("Welcome item"));
   expect(ads).toHaveLength(2);
   expect(new Set(ads.map((ad: { timeSlots: string }) => ad.timeSlots)).size).toBe(2);
@@ -148,7 +153,7 @@ test("guest edits one ad before sign-in, keeps the other ad and pickup times, th
   await guest.getByPlaceholder("Street and number, city", { exact: true }).fill("456 Updated Guest Street");
   await guest.getByLabel("Amount (CAD)", { exact: true }).fill("25");
   await guest.getByRole("button", { name: "Save changes", exact: true }).click();
-  await expect(guest).toHaveURL(/\/welcome$/);
+  await expect(guest).toHaveURL(invite.url);
   await expect(guest.getByRole("heading", { name: "Guest edited chair", exact: true })).toBeVisible();
   await expect(guest.getByRole("heading", { name: "Welcome item 2", exact: true })).toBeVisible();
   await expect(guest.getByRole("button", { name: "14:00–15:00", exact: true })).toHaveAttribute("aria-pressed", "true");

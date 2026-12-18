@@ -41,12 +41,11 @@ export function WelcomeAds() {
     const browserSecret = saved?.token === token && /^[a-f0-9]{64}$/.test(saved.browserSecret) ? saved.browserSecret : Array.from(crypto.getRandomValues(new Uint8Array(32)), n => n.toString(16).padStart(2, "0")).join("");
     access.current = { token, browserSecret };
     try { sessionStorage.setItem(key, JSON.stringify(access.current)); } catch { /* The current page still works. */ }
-    window.history.replaceState(null, "", window.location.pathname + window.location.search);
     setOrigin(window.location.origin);
     const query = new URLSearchParams(window.location.search);
     const cleanQuery = new URLSearchParams(query);
     for (const key of ["welcomeSignedIn", "authError", "connectionError"]) cleanQuery.delete(key);
-    window.history.replaceState(null, "", window.location.pathname + (cleanQuery.size ? `?${cleanQuery}` : ""));
+    window.history.replaceState(null, "", window.location.pathname + (cleanQuery.size ? `?${cleanQuery}` : "") + (token ? `#${token}` : ""));
     if (query.has("authError")) { setNeedsSignIn(true); setConfirmed(true); setError(query.get("authError") === "email_taken" ? "This sign-in matches an existing account. Connect Facebook from your account settings, then return here to publish." : "Sign-in wasn’t completed. Choose a login option below to try again."); }
     if (query.has("connectionError")) setError("We couldn't connect that login. It may already belong to another account. Try again with Facebook.");
     if (!token) { setError("Open the private welcome link you received to review your ads."); return; }
