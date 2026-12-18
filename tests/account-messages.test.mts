@@ -41,14 +41,14 @@ test("inbox is participant-only, newest first and paginates without losing conve
   assert.equal(updated.conversations[0].mine, true);
 });
 
-test("archived history is limited to its original pair and only the current buyer can receive replies", async () => {
+test("past conversations stay open only to their original pair after rebooking, completion and release", async () => {
   const ad = ads[0];
   await db.ad.update({ where: { id: ad.id }, data: { claimedById: nextBuyer.id } });
   await db.message.create({ data: { adId: ad.id, buyerId: nextBuyer.id, senderId: nextBuyer.id, body: "New buyer private message" } });
   const former = await getAccountThreadAccess(ad.id, buyer.id, buyer.id);
-  assert(former); assert.equal(former.canSend, false);
+  assert(former); assert.equal(former.canSend, true);
   assert((await getThread(former, buyer.id)).every(message => message.body !== "New buyer private message"));
-  assert.equal((await getAccountThreadAccess(ad.id, buyer.id, seller.id))?.canSend, false);
+  assert.equal((await getAccountThreadAccess(ad.id, buyer.id, seller.id))?.canSend, true);
   assert.equal((await getAccountThreadAccess(ad.id, nextBuyer.id, seller.id))?.canSend, true);
   for (const viewer of [stranger.id, nextBuyer.id]) assert.equal(await getAccountThreadAccess(ad.id, buyer.id, viewer), null);
   assert.equal(await getAccountThreadAccess(ad.id, nextBuyer.id, buyer.id), null);
@@ -56,7 +56,7 @@ test("archived history is limited to its original pair and only the current buye
   const inbox = await getAccountConversations(seller.id, 100);
   assert.equal(inbox.conversations.filter(t => t.adId === ad.id).length, 2);
   await db.ad.update({ where: { id: ad.id }, data: { status: "COMPLETED" } });
-  assert.equal((await getAccountThreadAccess(ad.id, nextBuyer.id, nextBuyer.id))?.canSend, false);
+  assert.equal((await getAccountThreadAccess(ad.id, nextBuyer.id, nextBuyer.id))?.canSend, true);
   await db.ad.update({ where: { id: ad.id }, data: { status: "ACTIVE", claimedById: null } });
-  assert.equal((await getAccountThreadAccess(ad.id, buyer.id, buyer.id))?.canSend, false);
+  assert.equal((await getAccountThreadAccess(ad.id, buyer.id, buyer.id))?.canSend, true);
 });

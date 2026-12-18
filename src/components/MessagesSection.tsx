@@ -123,7 +123,7 @@ export function MessagesSection({
           </button>
         </form>
       ) : (
-        <p className="mt-3 text-sm text-neutral-500">{buyerId ? "This conversation is closed. You can still read your messages here." : "This task is completed, so messages are closed."}</p>
+        <p className="mt-3 text-sm text-neutral-500">Messaging is unavailable.</p>
       )}
     </section>
   );

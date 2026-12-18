@@ -28,7 +28,7 @@ test("Account collects sent and received messages and opens a replyable conversa
   expect(await seller.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
 
-test("canceled conversations stay private and readable, with no sending to a new buyer @desktop", async ({ browser, request }, info) => {
+test("canceled conversations remain replyable only between the original pair after rebooking @desktop", async ({ browser, request }, info) => {
   const { ads, users } = await loadScenario(request, "booked-ads");
   const buyer = await pageAs(browser, "buyer", info.project.use.viewport);
   const seller = await pageAs(browser, "poster", info.project.use.viewport);
@@ -42,12 +42,15 @@ test("canceled conversations stay private and readable, with no sending to a new
   await other.request.post(`/api/ads/${ads.dated}/messages`, { data: { body: "Separate new conversation" } });
   for (const page of [buyer, seller]) {
     await page.goto("/account");
-    await page.getByRole("region", { name: "Messages", exact: true }).getByRole("link").filter({ hasText: "Private original conversation" }).click();
+    await page.getByRole("region", { name: "Messages", exact: true }).locator(`a[href="${path}"]`).click();
     await expect(page.getByTestId("messages")).toContainText("Private original conversation");
     await expect(page.getByTestId("messages")).not.toContainText("Separate new conversation");
-    await expect(page.getByRole("button", { name: "Send message" })).toHaveCount(0);
-    await expect(page.getByText("This conversation is closed. You can still read your messages here.")).toBeVisible();
-    expect((await page.request.post(api, { data: { body: "Stale reply" } })).status()).toBe(409);
+    await expect(page.getByRole("button", { name: "Send message" })).toBeVisible();
+    const reply = page === buyer ? "Following up after cancellation" : "Seller reply after cancellation";
+    await page.getByLabel(/Your message to/).fill(reply);
+    await page.getByRole("button", { name: "Send message" }).click();
+    await expect(page.getByTestId("messages")).toContainText(reply);
+    expect((await page.request.get(api)).ok()).toBeTruthy();
   }
   expect((await other.request.get(api)).status()).toBe(403);
   expect((await other.request.post(api, { data: { body: "Intruder" } })).status()).toBe(403);
@@ -55,6 +58,10 @@ test("canceled conversations stay private and readable, with no sending to a new
   await other.goto("/account/messages");
   await expect(other.getByRole("region", { name: "Messages", exact: true })).not.toContainText("Private original conversation");
   await expect(other.getByRole("region", { name: "Messages", exact: true })).toContainText("Separate new conversation");
+  const oldThread = await (await buyer.request.get(api)).json();
+  expect(oldThread.messages.map((message: { body: string }) => message.body).sort()).toEqual(["Private original conversation", "Following up after cancellation", "Seller reply after cancellation"].sort());
+  const newThread = await (await other.request.get(`/api/ads/${ads.dated}/messages`)).json();
+  expect(newThread.messages.map((message: { body: string }) => message.body)).toEqual(["Separate new conversation"]);
   expect((await buyer.request.get(`/api/ads/${ads.dated}/messages?buyer=${users.buyer2}`)).status()).toBe(403);
   const visitor = await newPage(browser);
   expect((await visitor.request.get(api)).status()).toBe(401);
@@ -62,7 +69,7 @@ test("canceled conversations stay private and readable, with no sending to a new
   await expect(visitor).toHaveURL(/\/login\?next=/);
 });
 
-test("Messages has an empty state and preserves completed pickup history @desktop", async ({ browser, request }, info) => {
+test("Messages has an empty state and allows continued replies after pickup completion @desktop", async ({ browser, request }, info) => {
   const { ads, users } = await loadScenario(request, "booked-ads");
   const buyer = await pageAs(browser, "buyer", info.project.use.viewport);
   const seller = await pageAs(browser, "poster", info.project.use.viewport);
@@ -73,7 +80,17 @@ test("Messages has an empty state and preserves completed pickup history @deskto
   expect((await seller.request.post(`/api/ads/${ads.dated}/rate`, { data: { outcome: "ON_TIME", stars: 5 } })).ok()).toBeTruthy();
   await buyer.goto(`/account/messages/${ads.dated}/${users.buyer}`);
   await expect(buyer.getByTestId("messages")).toContainText("Thanks for arranging the pickup");
-  await expect(buyer.getByRole("button", { name: "Send message" })).toHaveCount(0);
+  await buyer.getByLabel("Your message to Pat Poster").fill("Thanks again, the item is perfect!");
+  await buyer.getByRole("button", { name: "Send message" }).click();
+  await expect(buyer.getByTestId("messages")).toContainText("Thanks again, the item is perfect!");
+  await seller.goto(`/account/messages/${ads.dated}/${users.buyer}`);
+  await expect(seller.getByTestId("messages")).toContainText("Thanks again, the item is perfect!");
+  await seller.getByLabel("Your message to Bea Buyer").fill("Glad you like it!");
+  await seller.getByRole("button", { name: "Send message" }).click();
+  await expect(seller.getByTestId("messages")).toContainText("Glad you like it!");
+  await buyer.reload();
+  await expect(buyer.getByTestId("messages")).toContainText("Glad you like it!");
   await buyer.getByRole("link", { name: "All messages" }).click();
-  await expect(buyer.getByRole("region", { name: "Messages", exact: true })).toContainText("Conversation closed");
+  await expect(buyer.getByRole("region", { name: "Messages", exact: true })).toContainText("Past pickup");
+  await expect(buyer.getByRole("region", { name: "Messages", exact: true })).not.toContainText("Conversation closed");
 });

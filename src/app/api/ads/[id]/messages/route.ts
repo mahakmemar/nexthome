@@ -23,7 +23,7 @@ async function access(req: Request, params: Promise<{ id: string }>) {
   if (!thread) {
     return {
       error: NextResponse.json(
-        { error: "You can only message about an ad that is booked, and only if it is yours or you booked it.", code: "NOT_ALLOWED" },
+        { error: "Only the two participants can access this conversation.", code: "NOT_ALLOWED" },
         { status: 403 },
       ),
     };
@@ -43,9 +43,6 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ id: stri
   if (result.error) return result.error;
   const { user, thread } = result;
 
-  if (!thread.canSend) {
-    return NextResponse.json({ error: "This conversation is closed.", code: "CLOSED" }, { status: 409 });
-  }
   const parsed = messageSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Write a message first" }, { status: 400 });
@@ -62,9 +59,9 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ id: stri
   });
   after(async () => {
     const ad = await db.ad.findUnique({ where: { id: thread.adId } });
-    if (!ad || ad.claimedById !== thread.buyerId) return;
+    if (!ad) return;
     const recipient = thread.role === "poster" ? thread.buyerId : ad.posterId;
-    await notifyUser(recipient, { title: "New SwapCommunity message", body: "You have a new message about a pick-up. Open the app to read it.", url: `/ads/${thread.adId}`, tag: `message-${message.id}` });
+    await notifyUser(recipient, { title: "New SwapCommunity message", body: "You have a new message. Open the app to read it.", url: `/account/messages/${thread.adId}/${thread.buyerId}`, tag: `message-${message.id}` });
   });
   return NextResponse.json({ canSend: thread.canSend, messages: await getThread(thread, user.id) }, { status: 201 });
 }

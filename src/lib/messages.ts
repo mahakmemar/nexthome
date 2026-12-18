@@ -4,9 +4,8 @@ import type { ThreadMessage } from "@/lib/message-rules";
 
 // Server-only. Who may read and write the messages of an ad.
 //
-// Messages exist only between the poster and the buyer who has the ad booked. Both can read the
-// thread while the ad is booked or completed. Only while it is booked can either of them write.
-// Account history also allows the two original participants to read closed conversations.
+// Conversations stay open between their original poster and buyer after a pickup ends.
+// Account access always selects the exact ad/buyer pair, even after another buyer books.
 
 export type ThreadAccess = {
   adId: string;
@@ -15,7 +14,7 @@ export type ThreadAccess = {
   buyerId: string;
   /** The other person's name. */
   otherName: string;
-  /** True while the ad is booked. */
+  /** Authorized participants can keep messaging after the booking ends. */
   canSend: boolean;
 };
 
@@ -31,11 +30,11 @@ export async function getThreadAccess(adId: string, userId: string): Promise<Thr
     role,
     buyerId: ad.claimedById,
     otherName: role === "poster" ? ad.claimedBy.name : ad.poster.name,
-    canSend: ad.status === "CLAIMED",
+    canSend: true,
   };
 }
 
-/** Account history is scoped to an exact ad/buyer pair, including closed bookings. */
+/** Account history is scoped to an exact ad/buyer pair, including past bookings. */
 export async function getAccountThreadAccess(adId: string, buyerId: string, userId: string): Promise<ThreadAccess | null> {
   const ad = await db.ad.findUnique({ where: { id: adId }, select: { posterId: true, claimedById: true, status: true, poster: { select: { name: true } } } });
   if (!ad || (ad.posterId !== userId && buyerId !== userId)) return null;
@@ -46,7 +45,7 @@ export async function getAccountThreadAccess(adId: string, buyerId: string, user
     adId, buyerId,
     role: ad.posterId === userId ? "poster" : "buyer",
     otherName: ad.posterId === userId ? buyer?.name ?? "Neighbour" : ad.poster.name,
-    canSend: ad.status === "CLAIMED" && ad.claimedById === buyerId,
+    canSend: true,
   };
 }
 
@@ -70,7 +69,7 @@ export async function getAccountConversations(userId: string, take = 5, skip = 0
       adId, buyerId, title: latest.ad.title,
       otherName: latest.ad.posterId === userId ? buyer?.name ?? "Neighbour" : latest.ad.poster.name,
       preview: latest.body, mine: latest.senderId === userId, sentAt: sentAtLabel(latest.createdAt),
-      canSend: latest.ad.status === "CLAIMED" && latest.ad.claimedById === buyerId,
+      isBooked: latest.ad.status === "CLAIMED" && latest.ad.claimedById === buyerId,
     };
   }));
   return { conversations: rows.filter(row => row !== null), hasMore: groups.length > take };

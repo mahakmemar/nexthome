@@ -23,7 +23,7 @@ export async function AccountMessages({ userId, page = 1, full = false }: { user
                   <p className="break-words font-bold text-brand-navy">{thread.otherName}</p>
                   <p className="mt-1 truncate text-sm font-semibold text-neutral-800">{thread.title}</p>
                   <p className="mt-1 truncate text-sm text-neutral-600">{thread.mine ? "You: " : ""}{thread.preview}</p>
-                  <p className="mt-2 text-xs text-neutral-500">{thread.sentAt} · {thread.canSend ? "Pickup booked" : "Conversation closed"}</p>
+                  <p className="mt-2 text-xs text-neutral-500">{thread.sentAt} · {thread.isBooked ? "Pickup booked" : "Past pickup"}</p>
                 </div>
                 <ChevronRightIcon aria-hidden="true" className="h-5 w-5 shrink-0 text-brand-navy" />
               </Link>

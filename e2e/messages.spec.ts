@@ -57,7 +57,7 @@ test("a message can't be empty or too long", async ({ browser, request }) => {
   expect((await buyer.request.post(`/api/ads/${ads.dated}/messages`, { data: { body: "x".repeat(1001) } })).status()).toBe(400);
 });
 
-test("when the buyer cancels, the conversation closes and the next buyer starts fresh", async ({ browser, request }) => {
+test("when the buyer cancels, the next buyer starts fresh on the ad page", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
   const buyer = await pageAs(browser, "buyer");
   await buyer.request.post(`/api/ads/${ads.dated}/messages`, { data: { body: "Secret for the first buyer" } });
@@ -78,7 +78,7 @@ test("when the buyer cancels, the conversation closes and the next buyer starts 
   await expect(buyer2.getByText("Secret for the first buyer")).toHaveCount(0);
 });
 
-test("after the pick-up is completed the conversation can be read but not added to", async ({ browser, request }) => {
+test("after the pick-up is completed both participants can keep messaging", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
   const buyer = await pageAs(browser, "buyer");
   await buyer.request.post(`/api/ads/${ads.dated}/messages`, { data: { body: "On my way!" } });
@@ -89,7 +89,10 @@ test("after the pick-up is completed the conversation can be read but not added 
 
   await poster.goto(`/ads/${ads.dated}`);
   await expect(poster.getByTestId("messages").getByText("On my way!")).toBeVisible();
-  await expect(poster.getByRole("button", { name: "Send message" })).toHaveCount(0);
-  await expect(poster.getByText("This task is completed, so messages are closed.").first()).toBeVisible();
-  expect((await poster.request.post(`/api/ads/${ads.dated}/messages`, { data: { body: "Thanks!" } })).status()).toBe(409);
+  await poster.getByLabel("Your message to Bea Buyer").fill("Thanks for collecting!");
+  await poster.getByRole("button", { name: "Send message" }).click();
+  await expect(poster.getByTestId("messages")).toContainText("Thanks for collecting!");
+  expect((await buyer.request.post(`/api/ads/${ads.dated}/messages`, { data: { body: "Thank you too!" } })).status()).toBe(201);
+  await poster.reload();
+  await expect(poster.getByTestId("messages")).toContainText("Thank you too!");
 });
