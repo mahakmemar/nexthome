@@ -13,7 +13,7 @@ test("home keeps only location search and All ads combines item, category and ar
   await expect(sellerPath).toHaveAttribute("href", "/post");
   await expect(sellerPath).toContainText("Set pickup times");
   await expect(buyerPath).toHaveAttribute("href", "/ads");
-  await expect(buyerPath).toContainText("Show up on time");
+  await expect(buyerPath).toContainText("Pick it up.");
   await expect(page.getByPlaceholder("Search your area or address")).toBeVisible();
   await expect(page.getByRole("searchbox", { name: "Search ads", exact: true })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Item categories" })).toHaveCount(0);

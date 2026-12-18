@@ -131,18 +131,24 @@ export default async function HomePage({
           <Link data-observe="HomeHeader" data-observe-target="HomeHeader.post.1" href="/post" aria-label="For sellers: post an ad" className="flex min-w-0 items-center gap-3 rounded-[13px] border border-[#d7e3d0] bg-[#edf4e7] px-4 py-[13px] text-brand-navy transition-colors hover:border-[#9cb9ab] desktop:px-5 desktop:py-[18px]">
             <span aria-hidden="true" className="flex h-[29px] w-[29px] shrink-0 items-center justify-center rounded-full bg-white/65 desktop:h-[35px] desktop:w-[35px]"><ArrowUpRightIcon className="h-4 w-4" /></span>
             <div className="min-w-0">
-              <p className="text-[8px] font-bold tracking-[0.11em] text-brand-green uppercase desktop:text-[9px]">For sellers</p>
-              <h2 className="mt-1 text-[17px] font-bold leading-tight tracking-tight desktop:text-[19px]">Post. Set times. Relax.</h2>
-              <p className="mt-1 text-[11px] leading-relaxed text-[#527063] desktop:text-xs">Post your ad. Set pickup times. Let buyers book.</p>
+              <h2 className="text-[10px] font-bold tracking-[0.11em] text-brand-green uppercase desktop:text-xs">Sellers</h2>
+              <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-[#527063] desktop:text-sm">
+                <li>Post your item.</li>
+                <li>Set pickup times.</li>
+                <li>Let buyers book.</li>
+              </ol>
             </div>
             <ArrowRightIcon aria-hidden="true" className="ml-auto hidden h-[19px] w-[19px] shrink-0 desktop:block" />
           </Link>
           <Link data-observe="HomeHeader" data-observe-target="HomeHeader.browse.2" href="/ads" aria-label="For buyers: browse ads" className="flex min-w-0 items-center gap-3 rounded-[13px] border border-[#d1e4df] bg-[#edf6f4] px-4 py-[13px] text-brand-navy transition-colors hover:border-[#9cb9ab] desktop:px-5 desktop:py-[18px]">
             <span aria-hidden="true" className="flex h-[29px] w-[29px] shrink-0 items-center justify-center rounded-full bg-white/65 desktop:h-[35px] desktop:w-[35px]"><CheckIcon className="h-4 w-4" /></span>
             <div className="min-w-0">
-              <p className="text-[8px] font-bold tracking-[0.11em] text-brand-green uppercase desktop:text-[9px]">For buyers</p>
-              <h2 className="mt-1 text-[17px] font-bold leading-tight tracking-tight desktop:text-[19px]">Book. Show up. It’s yours.</h2>
-              <p className="mt-1 text-[11px] leading-relaxed text-[#527063] desktop:text-xs">Choose a pickup time. Show up on time. Take it home.</p>
+              <h2 className="text-[10px] font-bold tracking-[0.11em] text-brand-green uppercase desktop:text-xs">Buyers</h2>
+              <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-[#527063] desktop:text-sm">
+                <li>Find an item.</li>
+                <li>Book a pickup time.</li>
+                <li>Pick it up.</li>
+              </ol>
             </div>
             <ArrowRightIcon aria-hidden="true" className="ml-auto hidden h-[19px] w-[19px] shrink-0 desktop:block" />
           </Link>
