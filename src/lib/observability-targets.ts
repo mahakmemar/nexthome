@@ -50,7 +50,7 @@ export const targets = [
   "FacebookShare.facebook.4",
   "FacebookShare.close.5",
   "FacebookShare.groupForm.6", "FacebookShare.openGroup.7", "FacebookShare.removeGroup.8", "FacebookShare.retryGroups.9",
-  "FacebookShare.addGroup.10", "FacebookShare.groupName.11", "FacebookShare.groupUrl.12", "FacebookShare.saveGroup.13",
+  "FacebookShare.addGroup.10", "FacebookShare.groupName.11", "FacebookShare.groupUrl.12", "FacebookShare.saveGroup.13", "FacebookShare.community.14", "FacebookShare.shareGroup.15",
   "MarketplaceShare.open.1",
   "MarketplaceShare.copy.2",
   "MarketplaceShare.manual.3",

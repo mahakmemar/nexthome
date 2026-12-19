@@ -18,7 +18,7 @@ test("Only Facebook group URLs are accepted", () => {
 
 test("Saved group input trims names, rejects extra owner fields and limits input", () => {
   const input = { name: "  Vancouver neighbours  ", url: "https://facebook.com/groups/123/?ref=share" };
-  assert.deepEqual(facebookGroupInput.parse(input), { name: "Vancouver neighbours", url: "https://www.facebook.com/groups/123/" });
+  assert.deepEqual(facebookGroupInput.parse(input), { name: "Vancouver neighbours", url: "https://www.facebook.com/groups/123/", isSelected: false });
   for (const value of [{ ...input, name: " " }, { ...input, name: "a".repeat(101) }, { ...input, name: "One\nTwo" }, { ...input, userId: "another-user" }]) assert.equal(facebookGroupInput.safeParse(value).success, false);
 });
 

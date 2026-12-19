@@ -83,6 +83,7 @@ model FacebookGroup {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   name String
   url String
+  isSelected Boolean @default(false)
   createdAt DateTime @default(now())
   @@unique([userId, url])
   @@index([userId, createdAt])
