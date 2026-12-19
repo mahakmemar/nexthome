@@ -271,7 +271,7 @@ export default async function AdDetailPage({
           </div>
         )}
         {isPoster && <SellerAdActions ad={ad} />}
-        {isPoster && !ad.isPaused && <FacebookShare title={ad.title} description={ad.description} adUrl={new URL(`/ads/${ad.id}`, process.env.APP_URL || "http://localhost:3000").href} />}
+        {isPoster && !ad.isPaused && <FacebookShare title={ad.title} description={ad.description} price={ad.price} publicArea={ad.publicArea} status={ad.status} adUrl={new URL(`/ads/${ad.id}`, process.env.APP_URL || "http://localhost:3000").href} />}
 
         <div role="group" aria-label="Item size" className="mt-4 grid grid-cols-4 gap-2">
           {SIZES.map((size) => (

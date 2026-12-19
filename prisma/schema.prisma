@@ -73,6 +73,19 @@ model User {
   adViews AdView[]
   waitlistEntries AdWaitlist[]
   pickupJourneys PickupJourney[]
+  facebookGroups FacebookGroup[]
+}
+
+// Personal shortcuts only; group links never grant access to Facebook or publish posts.
+model FacebookGroup {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name String
+  url String
+  createdAt DateTime @default(now())
+  @@unique([userId, url])
+  @@index([userId, createdAt])
 }
 
 // Notifications are scoped to a browser sign-in and expire with that sign-in.
