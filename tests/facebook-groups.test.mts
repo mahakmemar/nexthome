@@ -24,7 +24,7 @@ test("Saved group input trims names, rejects extra owner fields and limits input
 
 const listing = { title: "Oak bookshelf", publicArea: "Mount Pleasant, Vancouver", description: "Solid oak.\nReady for a new home.", price: 0, adUrl: "https://theswapcommunity.com/ads/listing-123", status: "ACTIVE" as const };
 test("Copied post uses actual title, public location, description, price and listing URL in the requested order", () => {
-  assert.equal(facebookGroupPost(listing), "Oak bookshelf – Mount Pleasant, Vancouver\n\nSolid oak. Ready for a new home.\n\nFree\n\nBook your pickup directly on SwapCommunity!\n\nhttps://theswapcommunity.com/ads/listing-123");
+  assert.equal(facebookGroupPost(listing), "Oak bookshelf – Mount Pleasant, Vancouver\n\nSolid oak. Ready for a new home.\n\nFree\n\nPlease use the available pickup times at the following link to arrange pickup.\n\nhttps://theswapcommunity.com/ads/listing-123");
   assert.match(facebookGroupPost({ ...listing, price: 25 }), /\n\nCAD\s25\n\n/);
   assert.match(facebookGroupPost({ ...listing, price: -12.5 }), /Seller pays CAD\s12\.50/);
 });

@@ -23,7 +23,7 @@ export function facebookGroupPost(listing: FacebookListing) {
   const status = listing.status === "CLAIMED" ? "Pickup is currently booked." : listing.status === "COMPLETED" ? "This item has already been picked up." : "";
   const action = listing.status === "CLAIMED" ? "Join the waitlist on SwapCommunity for pickup availability!"
     : listing.status === "COMPLETED" ? "See this listing on SwapCommunity!"
-    : "Book your pickup directly on SwapCommunity!";
+    : "Please use the available pickup times at the following link to arrange pickup.";
   return [
     `${listing.title.trim()} – ${area}`,
     shortFacebookDescription(listing.description),

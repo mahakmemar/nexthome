@@ -14,7 +14,7 @@ test("Facebook preview uses the first photo, absolute canonical URL and known im
   const metadata = listingShareMetadata(ad, "https://theswapcommunity.com");
   assert.equal(metadata.alternates?.canonical, "https://theswapcommunity.com/ads/test-ad");
   assert.equal(metadata.openGraph?.title, `${ad.title} – ${ad.publicArea}`);
-  assert.equal(metadata.description?.replace(/\s/g, " "), "A clean chair. Ready for pickup. · CAD 25 · Pickup: Mount Pleasant, Vancouver. Book your pickup on SwapCommunity!");
+  assert.equal(metadata.description?.replace(/\s/g, " "), "A clean chair. Ready for pickup. · CAD 25 · Pickup: Mount Pleasant, Vancouver. Choose an available pickup time on SwapCommunity to arrange pickup.");
   assert.deepEqual(metadata.openGraph?.images, [{ url: "https://theswapcommunity.com/share-images/00000000-0000-0000-0000-000000000001.jpg", width: 1200, height: 630, type: "image/jpeg", alt: ad.title }]);
   const changed = listingShareMetadata({ ...ad, photos: JSON.stringify([second, first]) }, "https://theswapcommunity.com");
   assert.notDeepEqual(changed.openGraph?.images, metadata.openGraph?.images);

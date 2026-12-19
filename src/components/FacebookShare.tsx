@@ -121,7 +121,7 @@ export function FacebookShare(listing: FacebookListing) {
   if (listing.status !== "ACTIVE") return null;
 
   return <div className="mt-2">
-    <FacebookShareLink adUrl={listing.adUrl} />
+    <FacebookShareLink adUrl={listing.adUrl} post={post} />
     <button data-observe="FacebookShare" data-observe-target="FacebookShare.open.1"
       type="button" onClick={open} aria-haspopup="dialog" aria-controls={`${id}-dialog`}
       className="min-h-11 w-full py-2 text-sm font-semibold text-brand-blue underline underline-offset-4">Saved Facebook Groups</button>
@@ -140,7 +140,7 @@ export function FacebookShare(listing: FacebookListing) {
       <div className="mt-3 grid grid-cols-2 gap-3">
         <button data-observe="FacebookShare" data-observe-target="FacebookShare.copy.2" type="button" onClick={() => void copyPost()}
           className="min-h-12 rounded-[var(--radius-btn)] bg-brand-pink px-3 py-3 text-sm font-bold text-on-cta">Copy post</button>
-        <FacebookShareLink adUrl={listing.adUrl} secondary />
+        <FacebookShareLink adUrl={listing.adUrl} post={post} secondary />
       </div>
       {copyState === "copied" && <p role="status" className="mt-2 text-sm text-brand-green">Post copied.</p>}
       {copyState === "manual" && <p role="status" className="mt-2 text-sm text-neutral-600">Clipboard isn&apos;t available. Select the post above and copy it manually.</p>}

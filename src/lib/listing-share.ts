@@ -12,7 +12,7 @@ export function listingShareMetadata(ad: ShareListing | null, origin: string): M
   const url = publicListingUrl(ad.id, origin);
   const area = ad.publicArea?.replace(/\s+/g, " ").trim() || "Local pickup";
   const title = `${ad.title} – ${area}`;
-  const description = [shortFacebookDescription(ad.description), adPriceLabel(ad.price), `Pickup: ${area}. Book your pickup on SwapCommunity!`].filter(Boolean).join(" · ");
+  const description = [shortFacebookDescription(ad.description), adPriceLabel(ad.price), `Pickup: ${area}. Choose an available pickup time on SwapCommunity to arrange pickup.`].filter(Boolean).join(" · ");
   let first: unknown;
   try { const photos: unknown = JSON.parse(ad.photos); if (Array.isArray(photos)) first = photos[0]; } catch { /* Legacy listings may have no valid photos. */ }
   const images: { url: string; alt: string; width?: number; height?: number; type?: string }[] = [];
