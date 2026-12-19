@@ -136,8 +136,8 @@ export function FacebookShare(listing: FacebookListing) {
       <div className="mt-3 grid grid-cols-2 gap-3">
         <button data-observe="FacebookShare" data-observe-target="FacebookShare.copy.2" type="button" onClick={() => void copyPost()}
           className="min-h-12 rounded-[var(--radius-btn)] bg-brand-pink px-3 py-3 text-sm font-bold text-on-cta">Copy post</button>
-        <a data-observe="FacebookShare" data-observe-target="FacebookShare.facebook.4" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer"
-          className="flex min-h-12 items-center justify-center rounded-[var(--radius-btn)] border border-brand-blue px-3 py-3 text-center text-sm font-semibold text-brand-blue">Open Facebook<span className="sr-only"> (opens in a new tab)</span></a>
+        <a data-observe="FacebookShare" data-observe-target="FacebookShare.facebook.4" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(listing.adUrl)}`} target="_blank" rel="noopener noreferrer"
+          className="flex min-h-12 items-center justify-center rounded-[var(--radius-btn)] border border-brand-blue px-3 py-3 text-center text-sm font-semibold text-brand-blue">Open Facebook post<span className="sr-only"> (opens in a new tab)</span></a>
       </div>
       {copyState === "copied" && <p role="status" className="mt-2 text-sm text-brand-green">Post copied.</p>}
       {copyState === "manual" && <p role="status" className="mt-2 text-sm text-neutral-600">Clipboard isn&apos;t available. Select the post above and copy it manually.</p>}

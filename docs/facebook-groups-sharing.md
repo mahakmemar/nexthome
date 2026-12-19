@@ -4,7 +4,7 @@ Sellers use **Share** on a published listing or their published cards in My ads.
 
 The modal builds a post from the listing title, public pickup area, description (up to280 Unicode characters), existing CAD price label or Free, pickup call to action and actual configured listing URL. Only `publicArea` is shared; an exact address, door code, access instructions and buyer details are never supplied to the formatter. Legacy listings without a public area say Local pickup. The textarea stays selectable if clipboard permission is unavailable.
 
-**Copy post** reports clipboard success only. **Open Facebook** opens https://www.facebook.com/; saved group shortcuts open the chosen group. Sellers select a group, paste and publish manually. There is no Meta API, automatic posting, Facebook authorization, browser extension or publishing automation.
+**Copy post** reports clipboard success only. **Open Facebook post** opens Facebook’s share composer with the actual listing URL attached (`https://www.facebook.com/sharer/sharer.php?u=<encoded-listing-url>`). Sellers paste the copied post into Facebook’s message field; the message is not prefilled through URL parameters. Saved group shortcuts open the chosen group. Sellers select a group, paste and publish manually. There is no Meta API, automatic posting, Facebook authorization, browser extension or publishing automation.
 
 ## Storage and migration
 

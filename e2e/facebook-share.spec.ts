@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { BASE_URL, loadScenario, newPage, pageAs } from "./sim";
 import sharp from "sharp";
 
+const facebookPostUrl = (id: string) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${BASE_URL}/ads/${id}`)}`;
 const modal = (page: Page) => page.getByRole("dialog", { name: "Share to Facebook Groups", exact: true });
 async function openShare(page: Page, id: string) {
   await page.goto(`/ads/${id}`);
@@ -40,7 +41,7 @@ test("Share is available to publishers on published listings and never to viewer
   for (const id of [ads.open, ads.dated]) {
     const dialog = await openShare(seller, id);
     await expect(dialog).toContainText("Choose a Facebook Group, paste your post, and publish it.");
-    await expect(dialog.getByRole("link", { name: /^Open Facebook/ })).toHaveAttribute("href", "https://www.facebook.com/");
+    await expect(dialog.getByRole("link", { name: /^Open Facebook/ })).toHaveAttribute("href", facebookPostUrl(id));
     await expect(dialog.getByRole("link", { name: /^Open Facebook/ })).toHaveAttribute("rel", "noopener noreferrer");
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
     await expect(seller.getByRole("button", { name: "Share", exact: true })).toBeFocused();
@@ -130,15 +131,15 @@ test("Clipboard failure and unavailable group storage still allow manual sharing
   await dialog.getByRole("button", { name: "Copy post", exact: true }).click();
   await expect(dialog.getByRole("status").filter({ hasText: "Clipboard isn't available" })).toBeVisible();
   await expect(dialog.getByLabel("Your Facebook post", { exact: true })).toHaveAttribute("readonly", "");
-  await expect(dialog.getByRole("link", { name: /^Open Facebook/ })).toHaveAttribute("href", "https://www.facebook.com/");
+  await expect(dialog.getByRole("link", { name: /^Open Facebook/ })).toHaveAttribute("href", facebookPostUrl(ads.open));
   await seller.unroute("**/api/facebook-groups"); await dialog.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(dialog).toContainText("No saved groups yet.");
 });
 
-test("Open Facebook opens its home page in a new tab without publishing", async ({ browser, request }) => {
+test("Open Facebook opens the listing post composer in a new tab without publishing", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "booked-ads"); const seller = await pageAs(browser, "poster");
   await seller.context().route("https://www.facebook.com/**", route => route.fulfill({ contentType: "text/html", body: "<h1>Facebook</h1>" }));
   const dialog = await openShare(seller, ads.open); const opened = seller.waitForEvent("popup");
   await dialog.getByRole("link", { name: /^Open Facebook/ }).click(); const popup = await opened;
-  await popup.waitForLoadState(); expect(popup.url()).toBe("https://www.facebook.com/"); await popup.close(); await expect(dialog).toBeVisible();
+  await popup.waitForLoadState(); expect(popup.url()).toBe(facebookPostUrl(ads.open)); const shared = new URL(popup.url()); expect([...shared.searchParams.keys()]).toEqual(["u"]); expect(shared.searchParams.get("u")).toBe(`${BASE_URL}/ads/${ads.open}`); await popup.close(); await expect(dialog).toBeVisible();
 });
