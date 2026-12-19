@@ -1,8 +1,8 @@
 # Share to Facebook Groups
 
-Sellers use **Share** on a published listing or their published cards in My ads. Paused ads and unpublished drafts have no share action; viewers cannot see the seller's controls. Published booked/completed items remain shareable, with their true status and an appropriate waitlist/view action in the copied text.
+Available listing pages expose **Share on Facebook** to sellers and visitors. It opens Facebook's share composer directly in a new tab, using the same canonical public URL as the page metadata. Sellers also have **Saved Facebook Groups** to open the existing copy-post and favourite-groups modal. Drafts, paused, booked and completed listings have no sharing controls; deleted/missing listings return404. Unavailable listings receive generic noindex metadata without listing images or descriptions.
 
-The modal builds a post from the listing title, public pickup area, description (up to280 Unicode characters), existing CAD price label or Free, pickup call to action and actual configured listing URL. Only `publicArea` is shared; an exact address, door code, access instructions and buyer details are never supplied to the formatter. Legacy listings without a public area say Local pickup. The textarea stays selectable if clipboard permission is unavailable.
+The modal builds a post from the listing title, public pickup area, description (up to 280 Unicode characters), existing CAD price label or Free, pickup call to action and actual configured listing URL. Only `publicArea` is shared; an exact address, door code, access instructions and buyer details are never supplied to the formatter. Legacy listings without a public area say Local pickup. The textarea stays selectable if clipboard permission is unavailable.
 
 **Copy post** reports clipboard success only. **Open Facebook post** opens Facebook’s share composer with the actual listing URL attached (`https://www.facebook.com/sharer/sharer.php?u=<encoded-listing-url>`). Sellers paste the copied post into Facebook’s message field; the message is not prefilled through URL parameters. Saved group shortcuts open the chosen group. Sellers select a group, paste and publish manually. There is no Meta API, automatic posting, Facebook authorization, browser extension or publishing automation.
 
@@ -22,10 +22,19 @@ Migration: `20261219010000_saved_facebook_groups/migration.sql`. It creates the 
 
 ## API
 
-`/api/facebook-groups` supports authenticated GET, POST `{name,url}` and DELETE `{id}`. Owner IDs come exclusively from the server session. Client-supplied owner fields are rejected. Deleting a missing or another user's group returns the same404. Mutation requests require same-origin JSON; cross-site requests are rejected.
+`/api/facebook-groups` supports authenticated GET, POST `{name,url}` and DELETE `{id}`. Owner IDs come exclusively from the server session. Client-supplied owner fields are rejected. Deleting a missing or another user's group returns the same 404. Mutation requests require same-origin JSON; cross-site requests are rejected.
 
 Validation accepts Facebook/www/mobile group links and normalizes them to `https://www.facebook.com/groups/<id-or-slug>/`, stripping post paths, query strings and fragments. Other hosts, profiles, Marketplace, navigation-only group paths, credentials and nonstandard ports are rejected. The server never fetches these URLs. Validation does not check Facebook membership or whether a private group grants access.
 
 ## Verification
 
 Unit coverage checks URL validation/normalization, owner-field rejection, copy formatting, free/paid/seller-paid prices, public-location-only data, Unicode truncation and non-active listing status. Browser/API coverage checks persisted add/remove across reloads and listings, cross-user isolation, anonymous access, cross-site mutations, duplicates, clipboard failure, storage retry, popup targets and existing first-photo previews. Facebook navigation is intercepted during automated tests; no posts are published. Release verification also applies the new migration to an isolated database with an existing user, checks preservation and exercises the actual native production image before deployment.
+
+
+## Public previews and analytics
+
+Each available listing's server-generated Open Graph metadata includes title plus public area, short description plus CAD/Free price and public pickup area, canonical URL, primary photo, website type and SwapCommunity site name. Exact pickup addresses and access instructions are never used in metadata. Legacy listings without a public area say Local pickup. A branded1200×630 JPEG at `/images/listing-share-fallback.jpg` covers missing/invalid image data. Uploaded primary photos keep the existing1200×630 public JPEG conversion endpoint. Next.js metadata streaming is disabled so tags appear in the initial HTML head for browsers and crawler agents alike. This means responses wait for metadata generation.
+
+Composer clicks emit the GA4 recommended `share` event (`method: Facebook`, `content_type: listing`, `item_id: <listing-id>`) through the existing Google tag on public pages. Page URLs and referrers are sanitized; no post text, location, address, group names, email, or private URL parameters are sent. Existing observability click tracking is also reused. Do Not Track, Global Privacy Control, private routes, nonproduction hosts and absent/blocked Google tags suppress Google tracking without blocking sharing. A click measures opening the sharing interface, never successful publication. Facebook controls the destinations available to a user's account; cached previews of older shares may need refreshing in Facebook's Sharing Debugger.
+
+No additional migration or environment setup is needed for public previews, fallback artwork, direct sharing or analytics. Existing saved-group migration requirements above still apply to installations predating that feature.

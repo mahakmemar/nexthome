@@ -8,20 +8,20 @@ import { GET } from "../src/app/share-images/[name]/route";
 
 const first = "/uploads/00000000-0000-0000-0000-000000000001.webp";
 const second = "/uploads/00000000-0000-0000-0000-000000000002.webp";
-const ad = { id: "test-ad", title: "A useful chair", description: "A clean chair.\n  Ready for pickup.", photos: JSON.stringify([first, second]), isPaused: false };
+const ad = { id: "test-ad", title: "A useful chair", description: "A clean chair.\n  Ready for pickup.", photos: JSON.stringify([first, second]), isPaused: false, status: "ACTIVE" as const, price: 25, publicArea: "Mount Pleasant, Vancouver" };
 
 test("Facebook preview uses the first photo, absolute canonical URL and known image dimensions", () => {
   const metadata = listingShareMetadata(ad, "https://theswapcommunity.com");
   assert.equal(metadata.alternates?.canonical, "https://theswapcommunity.com/ads/test-ad");
-  assert.equal(metadata.openGraph?.title, ad.title);
-  assert.equal(metadata.description, "A clean chair. Ready for pickup.");
+  assert.equal(metadata.openGraph?.title, `${ad.title} – ${ad.publicArea}`);
+  assert.equal(metadata.description?.replace(/\s/g, " "), "A clean chair. Ready for pickup. · CAD 25 · Pickup: Mount Pleasant, Vancouver. Book your pickup on SwapCommunity!");
   assert.deepEqual(metadata.openGraph?.images, [{ url: "https://theswapcommunity.com/share-images/00000000-0000-0000-0000-000000000001.jpg", width: 1200, height: 630, type: "image/jpeg", alt: ad.title }]);
   const changed = listingShareMetadata({ ...ad, photos: JSON.stringify([second, first]) }, "https://theswapcommunity.com");
   assert.notDeepEqual(changed.openGraph?.images, metadata.openGraph?.images);
 });
 
 test("paused and missing listings do not disclose listing titles, descriptions or images", () => {
-  for (const listing of [null, { ...ad, isPaused: true }]) {
+  for (const listing of [null, { ...ad, isPaused: true }, { ...ad, status: "CLAIMED" as const }, { ...ad, status: "COMPLETED" as const }]) {
     const metadata = listingShareMetadata(listing, "https://theswapcommunity.com");
     assert.deepEqual(metadata.robots, { index: false, follow: false });
     assert.equal(metadata.openGraph, undefined);
@@ -32,7 +32,7 @@ test("paused and missing listings do not disclose listing titles, descriptions o
 
 test("invalid first photos do not inject URLs, select a different photo or break the listing", () => {
   for (const photos of ["bad-json", "null", "{}", "[]", JSON.stringify([null, second]), JSON.stringify(["javascript:alert(1)"]), JSON.stringify(["https://private.test/image.jpg"]), JSON.stringify(["/uploads/../secret.webp"])]) {
-    assert.deepEqual(listingShareMetadata({ ...ad, photos }, "https://theswapcommunity.com").openGraph?.images, []);
+    assert.deepEqual(listingShareMetadata({ ...ad, photos }, "https://theswapcommunity.com").openGraph?.images, [{ url: "https://theswapcommunity.com/images/listing-share-fallback.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "SwapCommunity – local finds and easy pickups" }]);
   }
   const demo = "https://picsum.photos/seed/chair/900/700";
   assert.deepEqual(listingShareMetadata({ ...ad, photos: JSON.stringify([demo]) }, "https://theswapcommunity.com").openGraph?.images, [{ url: demo, alt: ad.title }]);
@@ -66,4 +66,21 @@ test("the preview image handler rejects missing images, other files and path tra
     const response = await GET(new Request("http://localhost/"), { params: Promise.resolve({ name }) });
     assert.equal(response.status, 404);
   }
+});
+
+
+test("metadata includes free and seller-paid prices, public area fallback, and excludes private data", () => {
+  const listing = { ...ad, publicArea: null, address: "123 Hidden Street", doorCode: "private-code", photos: "[]" };
+  const metadata = listingShareMetadata({ ...listing, price: 0 }, "https://theswapcommunity.com");
+  assert.equal(metadata.openGraph?.title, `${ad.title} – Local pickup`);
+  assert.match(metadata.description!, /Free/);
+  assert.equal((metadata.openGraph as { type: string }).type, "website");
+  assert.equal(metadata.openGraph?.siteName, "SwapCommunity");
+  assert(!JSON.stringify(metadata).includes(listing.address)); assert(!JSON.stringify(metadata).includes(listing.doorCode));
+  assert.match(listingShareMetadata({ ...listing, price: -20 }, "https://theswapcommunity.com").description!, /Seller pays CAD\s20/);
+});
+
+test("fallback image is a public 1200 by 630 JPEG", async () => {
+  const meta = await sharp("public/images/listing-share-fallback.jpg").metadata();
+  assert.equal(meta.format, "jpeg"); assert.equal(meta.width, 1200); assert.equal(meta.height, 630);
 });

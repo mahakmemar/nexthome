@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent } from "react";
+import { FacebookShareLink } from "./FacebookShareLink";
 import { facebookGroupInput, type SavedFacebookGroup } from "@/lib/facebook-groups";
 import { facebookGroupPost, type FacebookListing } from "@/lib/facebook-post";
 
@@ -117,10 +118,13 @@ export function FacebookShare(listing: FacebookListing) {
     }
   }
 
+  if (listing.status !== "ACTIVE") return null;
+
   return <div className="mt-2">
+    <FacebookShareLink adUrl={listing.adUrl} />
     <button data-observe="FacebookShare" data-observe-target="FacebookShare.open.1"
       type="button" onClick={open} aria-haspopup="dialog" aria-controls={`${id}-dialog`}
-      className="w-full rounded-[var(--radius-btn)] bg-brand-pink px-3 py-3 text-sm font-bold text-on-cta">Share</button>
+      className="min-h-11 w-full py-2 text-sm font-semibold text-brand-blue underline underline-offset-4">Saved Facebook Groups</button>
     <dialog ref={dialog} id={`${id}-dialog`} aria-labelledby={`${id}-heading`} onClose={() => { version.current++; }}
       className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-[var(--radius-card)] border border-brand-border bg-white p-4 text-foreground shadow-xl backdrop:bg-black/50 sm:p-5">
       <div className="flex items-start justify-between gap-3">
@@ -136,8 +140,7 @@ export function FacebookShare(listing: FacebookListing) {
       <div className="mt-3 grid grid-cols-2 gap-3">
         <button data-observe="FacebookShare" data-observe-target="FacebookShare.copy.2" type="button" onClick={() => void copyPost()}
           className="min-h-12 rounded-[var(--radius-btn)] bg-brand-pink px-3 py-3 text-sm font-bold text-on-cta">Copy post</button>
-        <a data-observe="FacebookShare" data-observe-target="FacebookShare.facebook.4" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(listing.adUrl)}`} target="_blank" rel="noopener noreferrer"
-          className="flex min-h-12 items-center justify-center rounded-[var(--radius-btn)] border border-brand-blue px-3 py-3 text-center text-sm font-semibold text-brand-blue">Open Facebook post<span className="sr-only"> (opens in a new tab)</span></a>
+        <FacebookShareLink adUrl={listing.adUrl} secondary />
       </div>
       {copyState === "copied" && <p role="status" className="mt-2 text-sm text-brand-green">Post copied.</p>}
       {copyState === "manual" && <p role="status" className="mt-2 text-sm text-neutral-600">Clipboard isn&apos;t available. Select the post above and copy it manually.</p>}

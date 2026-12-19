@@ -6,7 +6,7 @@ const facebookPostUrl = (id: string) => `https://www.facebook.com/sharer/sharer.
 const modal = (page: Page) => page.getByRole("dialog", { name: "Share to Facebook Groups", exact: true });
 async function openShare(page: Page, id: string) {
   await page.goto(`/ads/${id}`);
-  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Saved Facebook Groups", exact: true }).click();
   await expect(modal(page)).toBeVisible();
   return modal(page);
 }
@@ -20,7 +20,7 @@ test("Facebook's crawler gets the first listing photo as a public JPEG preview @
   const response = await request.get(`/ads/${ads.open}?slot=private-query`, { headers });
   expect(response.status()).toBe(200);
   const head = (await response.text()).split("</head>")[0];
-  expect(head).toContain(`<meta property="og:title" content="${ad.title}"`);
+  expect(head).toContain(`<meta property="og:title" content="${ad.title} – Local pickup"`);
   expect(head).toContain(`<meta property="og:url" content="${BASE_URL}/ads/${ads.open}"`);
   expect(head).toContain(`<meta property="og:image" content="${expectedImage}"`);
   expect(head).not.toContain("private-query");
@@ -33,24 +33,35 @@ test("Facebook's crawler gets the first listing photo as a public JPEG preview @
   expect((await hidden.text()).split("</head>")[0]).not.toContain(expectedImage);
 });
 
-test("Share is available to publishers on published listings and never to viewers @desktop", async ({ browser, request }) => {
+test("Available listings share directly for sellers and visitors; unavailable listings have no share controls @desktop", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
   const seller = await pageAs(browser, "poster");
   await seller.goto("/my-ads");
-  await expect(seller.getByRole("button", { name: "Share", exact: true })).toHaveCount(4);
-  for (const id of [ads.open, ads.dated]) {
-    const dialog = await openShare(seller, id);
-    await expect(dialog).toContainText("Choose a Facebook Group, paste your post, and publish it.");
-    await expect(dialog.getByRole("link", { name: /^Open Facebook/ })).toHaveAttribute("href", facebookPostUrl(id));
-    await expect(dialog.getByRole("link", { name: /^Open Facebook/ })).toHaveAttribute("rel", "noopener noreferrer");
-    await dialog.getByRole("button", { name: "Close", exact: true }).click();
-    await expect(seller.getByRole("button", { name: "Share", exact: true })).toBeFocused();
+  await expect(seller.getByRole("link", { name: /^Share on Facebook/ })).toHaveCount(1);
+  const dialog = await openShare(seller, ads.open);
+  await expect(dialog.getByRole("link", { name: /^Open Facebook/ })).toHaveAttribute("href", facebookPostUrl(ads.open));
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(seller.getByRole("button", { name: "Saved Facebook Groups", exact: true })).toBeFocused();
+  const buyer = await pageAs(browser, "buyer"), guest = await newPage(browser);
+  for (const page of [buyer, guest]) {
+    await page.goto(`/ads/${ads.open}?slot=private-query`);
+    await expect(page.getByRole("link", { name: /^Share on Facebook/ })).toHaveAttribute("href", facebookPostUrl(ads.open));
+    await expect(page.getByRole("button", { name: "Saved Facebook Groups", exact: true })).toHaveCount(0);
+    await page.context().route("https://www.facebook.com/**", route => route.fulfill({ contentType: "text/html", body: "<h1>Facebook composer</h1>" }));
+    const opened = page.waitForEvent("popup"); await page.getByRole("link", { name: /^Share on Facebook/ }).click();
+    const popup = await opened; await popup.waitForLoadState(); expect(popup.url()).toBe(facebookPostUrl(ads.open)); await popup.close();
+  }
+  for (const page of [seller, buyer, guest]) {
+    await page.goto(`/ads/${ads.dated}`);
+    await expect(page.getByRole("link", { name: /^Share on Facebook/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Saved Facebook Groups", exact: true })).toHaveCount(0);
   }
   expect((await seller.request.post(`/api/ads/${ads.dated}/complete`)).status()).toBe(200);
-  await seller.goto("/my-ads"); await expect(seller.getByRole("button", { name: "Share", exact: true })).toHaveCount(4);
-  const buyer = await pageAs(browser, "buyer");
-  for (const path of ["/my-ads", `/ads/${ads.open}`, `/ads/${ads.dated}`]) { await buyer.goto(path); await expect(buyer.getByRole("button", { name: "Share", exact: true })).toHaveCount(0); }
-  const guest = await newPage(browser); await guest.goto(`/ads/${ads.open}`); await expect(guest.getByRole("button", { name: "Share", exact: true })).toHaveCount(0);
+  const completed = await request.get(`/ads/${ads.dated}`, { headers: { "user-agent": "facebookexternalhit/1.1" } });
+  expect((await completed.text()).split("</head>")[0]).not.toContain('property="og:image"');
+  await seller.goto("/my-ads"); await expect(seller.getByRole("link", { name: /^Share on Facebook/ })).toHaveCount(1);
+  const missing = await request.get("/ads/deleted-listing", { headers: { "user-agent": "facebookexternalhit/1.1" } });
+  expect(missing.status()).toBe(404); expect((await missing.text()).split("</head>")[0]).not.toContain('property="og:image"');
 });
 
 test("Copy post includes the actual price, public location and URL without private pickup details @desktop", async ({ browser, request }) => {
@@ -63,14 +74,23 @@ test("Copy post includes the actual price, public location and URL without priva
   const post = `${ad.title} – Mount Pleasant, Vancouver\n\n${ad.description.replace(/\s+/g, " ").trim()}\n\nFree\n\nBook your pickup directly on SwapCommunity!\n\n${BASE_URL}/ads/${ads.open}`;
   await expect(dialog.getByLabel("Your Facebook post", { exact: true })).toHaveValue(post);
   expect(post).not.toContain(ad.address);
+  for (const agent of ["facebookexternalhit/1.1", "meta-externalagent/1.1", "Mozilla/5.0"]) {
+    const response = await request.get(`/ads/${ads.open}?slot=private-query`, { headers: { "user-agent": agent } });
+    expect(response.status()).toBe(200); const head = (await response.text()).split("</head>")[0];
+    expect(head).toContain(`property="og:title" content="${ad.title} – Mount Pleasant, Vancouver"`);
+    expect(head).toContain('Pickup: Mount Pleasant, Vancouver.'); expect(head).toContain('Free');
+    expect(head).toContain('property="og:type" content="website"'); expect(head).toContain('property="og:site_name" content="SwapCommunity"');
+    expect(head).not.toContain(ad.address); expect(head).not.toContain("private-query");
+  }
+
   await dialog.getByRole("button", { name: "Copy post", exact: true }).click();
   await expect(dialog.getByRole("status").filter({ hasText: "Post copied." })).toBeVisible();
   expect(await seller.evaluate(() => navigator.clipboard.readText())).toBe(post);
 });
 
 test("Sellers save groups across reloads and listings, open them and remove them @desktop", async ({ browser, request }) => {
-  const { ads } = await loadScenario(request, "booked-ads");
-  const seller = await pageAs(browser, "poster"); const dialog = await openShare(seller, ads.open);
+  const { ads } = await loadScenario(request, "seller-and-buyer");
+  const seller = await pageAs(browser, "poster"); const dialog = await openShare(seller, ads.ad1);
   await expect(dialog.getByLabel("Group name", { exact: true })).toBeVisible();
   await dialog.getByLabel("Group name", { exact: true }).fill("Vancouver neighbours");
   await dialog.getByLabel("Facebook Group URL", { exact: true }).fill("https://example.invalid/groups/nope/");
@@ -79,10 +99,10 @@ test("Sellers save groups across reloads and listings, open them and remove them
   await dialog.getByLabel("Facebook Group URL", { exact: true }).fill("https://m.facebook.com/groups/vancouver.neighbours/?ref=share");
   await dialog.getByRole("button", { name: "Save group", exact: true }).click();
   await expect(dialog.getByRole("status").filter({ hasText: "Group saved." })).toBeVisible();
-  await seller.reload(); await seller.getByRole("button", { name: "Share", exact: true }).click();
+  await seller.reload(); await seller.getByRole("button", { name: "Saved Facebook Groups", exact: true }).click();
   await expect(modal(seller).getByRole("listitem")).toContainText("Vancouver neighbours");
   await modal(seller).getByRole("button", { name: "Close", exact: true }).click();
-  await openShare(seller, ads.tomorrow);
+  await openShare(seller, ads.ad2);
   const group = modal(seller).getByRole("link", { name: /Open Group: Vancouver neighbours/ });
   await expect(group).toHaveAttribute("href", "https://www.facebook.com/groups/vancouver.neighbours/");
   await seller.context().route("https://www.facebook.com/**", route => route.fulfill({ contentType: "text/html", body: "<h1>Facebook Group</h1>" }));
@@ -91,7 +111,7 @@ test("Sellers save groups across reloads and listings, open them and remove them
   await expect(modal(seller)).toBeVisible();
   await modal(seller).getByRole("button", { name: "Remove Vancouver neighbours", exact: true }).click();
   await expect(modal(seller).getByRole("status").filter({ hasText: "Group removed." })).toBeVisible();
-  await seller.reload(); await seller.getByRole("button", { name: "Share", exact: true }).click();
+  await seller.reload(); await seller.getByRole("button", { name: "Saved Facebook Groups", exact: true }).click();
   await expect(modal(seller)).toContainText("No saved groups yet.");
   expect(await seller.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Social previews must be in the first HTML head, including new crawler agents.
+  htmlLimitedBots: /.*/,
   // The simulate scripts build into their own folder so they never clash with a running `npm run dev`.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   async headers() {

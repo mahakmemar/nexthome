@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getSessionUser } from "@/lib/session";
 import { releaseMissedPickups } from "@/lib/auto-release";
 import { AdCard } from "@/components/AdCard";
+import { publicListingUrl } from "@/lib/facebook-share";
 import { FacebookShare } from "@/components/FacebookShare";
 import { SellerAdActions } from "@/components/SellerAdActions";
 import { adForViewer } from "@/lib/pickup-privacy";
@@ -78,7 +79,7 @@ export default async function MyAdsPage() {
               <div key={ad.id} className="min-w-0">
                 <AdCard ad={adForViewer(ad, null)} className="block w-full" />
                 <SellerAdActions ad={ad} />
-                {!ad.isPaused && <FacebookShare title={ad.title} description={ad.description} price={ad.price} publicArea={ad.publicArea} status={ad.status} adUrl={new URL(`/ads/${ad.id}`, appUrl).href} />}
+                {!ad.isPaused && ad.status === "ACTIVE" && <FacebookShare title={ad.title} description={ad.description} price={ad.price} publicArea={ad.publicArea} status={ad.status} adUrl={publicListingUrl(ad.id, appUrl)} />}
               </div>
             ))}
           </div>
@@ -111,7 +112,6 @@ export default async function MyAdsPage() {
             {completed.map((ad) => (
               <div key={ad.id} className="min-w-0"><AdCard ad={adForViewer(ad, null)} className="block w-full" />
                 {ad.posterId === viewer?.id && <SellerAdActions ad={ad} />}
-                {ad.posterId === viewer?.id && !ad.isPaused && <FacebookShare title={ad.title} description={ad.description} price={ad.price} publicArea={ad.publicArea} status={ad.status} adUrl={new URL(`/ads/${ad.id}`, appUrl).href} />}
               </div>
             ))}
           </div>
