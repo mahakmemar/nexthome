@@ -31,8 +31,6 @@ import { SellerAdActions } from "@/components/SellerAdActions";
 import { AdWaitlist } from "@/components/AdWaitlist";
 import { PickupLocation } from "@/components/PickupLocation";
 import { adForViewer } from "@/lib/pickup-privacy";
-import { facebookGroupPost } from "@/lib/facebook-post";
-import { FacebookShareLink } from "@/components/FacebookShareLink";
 import { publicListingUrl } from "@/lib/facebook-share";
 import { FacebookShare } from "@/components/FacebookShare";
 import { listingShareMetadata } from "@/lib/listing-share";
@@ -276,7 +274,6 @@ export default async function AdDetailPage({
           </div>
         )}
         {isPoster && <SellerAdActions ad={ad} />}
-        {!isPoster && !ad.isPaused && ad.status === "ACTIVE" && <div className="mt-4"><FacebookShareLink adUrl={publicListingUrl(ad.id, appUrl())} post={facebookGroupPost({ title: ad.title, description: ad.description, price: ad.price, publicArea: ad.publicArea, status: ad.status, adUrl: publicListingUrl(ad.id, appUrl()) })} /></div>}
 
         <div role="group" aria-label="Item size" className="mt-4 grid grid-cols-4 gap-2">
           {SIZES.map((size) => (

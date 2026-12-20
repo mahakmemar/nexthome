@@ -38,7 +38,7 @@ test("Facebook's crawler gets the first listing photo as a public JPEG preview @
   expect((await hidden.text()).split("</head>")[0]).not.toContain(expectedImage);
 });
 
-test("Available listings share directly for sellers and visitors; unavailable listings have no share controls @desktop", async ({ browser, request }) => {
+test("Only the poster sees Facebook sharing; buyers, visitors and unavailable listings have no share controls @desktop", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "booked-ads");
   const seller = await pageAs(browser, "poster");
   await seller.goto("/my-ads");
@@ -57,17 +57,10 @@ test("Available listings share directly for sellers and visitors; unavailable li
 
   const buyer = await pageAs(browser, "buyer"), guest = await newPage(browser);
   for (const page of [buyer, guest]) {
-    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto(`/ads/${ads.open}?slot=private-query`);
-    await expect(page.getByRole("link", { name: /^Share on Facebook/ })).toHaveAttribute("href", facebookPostUrl(ads.open));
-    await expect(page.getByRole("button", { name: "Share to Facebook communities", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^Share on Facebook|^Share a Facebook post instead/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^(Share to Facebook communities|Choose Facebook communities)$/ })).toHaveCount(0);
     await expect(page.getByTestId("facebook-community-card")).toHaveCount(0);
-    await page.context().route("https://www.facebook.com/**", route => route.fulfill({ contentType: "text/html", body: "<h1>Facebook composer</h1>" }));
-    const opened = page.waitForEvent("popup"); await page.getByRole("link", { name: /^Share on Facebook/ }).click();
-    const popup = await opened; await popup.waitForLoadState(); expect(popup.url()).toBe(facebookPostUrl(ads.open)); await popup.close();
-    await expect(page.getByRole("status").filter({ hasText: "Post copied. Paste it into your Facebook post." })).toBeVisible();
-    const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toContain("Solid wood bookshelf"); expect(copied).toContain("Please use the available pickup times at the following link to arrange pickup."); expect(copied).toContain(`${BASE_URL}/ads/${ads.open}`); expect(copied).not.toContain("private-query");
   }
   for (const page of [seller, buyer, guest]) {
     await page.goto(`/ads/${ads.dated}`);
@@ -204,15 +197,15 @@ test("Regular Facebook sharing remains outside the community modal", async ({ br
 
 
 test("Direct sharing keeps the composer usable and exposes the prepared post when clipboard access fails", async ({ browser, request }) => {
-  const { ads } = await loadScenario(request, "booked-ads"); const guest = await newPage(browser, { width: 390, height: 844 });
-  await guest.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw new Error("Blocked"); } } }));
-  await guest.context().route("https://www.facebook.com/**", route => route.fulfill({ contentType: "text/html", body: "<h1>Facebook composer</h1>" }));
-  await guest.goto(`/ads/${ads.open}`); const opened = guest.waitForEvent("popup"); await guest.getByRole("link", { name: /^Share on Facebook/ }).click();
+  const { ads } = await loadScenario(request, "booked-ads"); const seller = await pageAs(browser, "poster", { width: 390, height: 844 });
+  await seller.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw new Error("Blocked"); } } }));
+  await seller.context().route("https://www.facebook.com/**", route => route.fulfill({ contentType: "text/html", body: "<h1>Facebook composer</h1>" }));
+  await seller.goto(`/ads/${ads.open}`); const opened = seller.waitForEvent("popup"); await seller.getByRole("link", { name: /^Share a Facebook post instead/ }).click();
   const popup = await opened; await popup.waitForLoadState(); expect(popup.url()).toBe(facebookPostUrl(ads.open)); await popup.close();
-  await expect(guest.getByRole("status").filter({ hasText: "Copying was blocked." })).toBeVisible();
-  const post = guest.getByLabel("Facebook post to copy", { exact: true }); await expect(post).toHaveAttribute("readonly", "");
+  await expect(seller.getByRole("status").filter({ hasText: "Copying was blocked." })).toBeVisible();
+  const post = seller.getByLabel("Facebook post to copy", { exact: true }); await expect(post).toHaveAttribute("readonly", "");
   expect(await post.inputValue()).toContain("Solid wood bookshelf"); expect(await post.inputValue()).toContain(`Please use the available pickup times at the following link to arrange pickup.\n\n${BASE_URL}/ads/${ads.open}`);
-  expect(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await seller.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test("Community checkboxes remember defaults across listings, survive errors and open each chosen group manually @desktop", async ({ browser, request }) => {
