@@ -7,7 +7,7 @@ const facebookPostUrl = (id: string) => `https://www.facebook.com/sharer/sharer.
 const modal = (page: Page) => page.getByRole("dialog", { name: "Share to Facebook Groups", exact: true });
 async function openShare(page: Page, id: string) {
   await page.goto(`/ads/${id}`);
-  await page.getByRole("button", { name: "Choose Facebook communities", exact: true }).click();
+  await page.getByRole("button", { name: "Share to Facebook communities", exact: true }).click();
   await expect(modal(page)).toBeVisible();
   return modal(page);
 }
@@ -42,13 +42,22 @@ test("Available listings share directly for sellers and visitors; unavailable li
   const dialog = await openShare(seller, ads.open);
   await expect(dialog.getByRole("link", { name: /^Open Facebook/ })).toHaveAttribute("href", facebookPostUrl(ads.open));
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
-  await expect(seller.getByRole("button", { name: "Choose Facebook communities", exact: true })).toBeFocused();
+  await expect(seller.getByRole("button", { name: "Share to Facebook communities", exact: true })).toBeFocused();
+  const card = seller.getByTestId("facebook-community-card");
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("link", { name: /^Share a Facebook post instead/ })).toHaveAttribute("href", facebookPostUrl(ads.open));
+  expect(await card.evaluate(element => {
+    const times = document.getElementById("seller-times");
+    return !!times && !!(element.compareDocumentPosition(times) & Node.DOCUMENT_POSITION_FOLLOWING);
+  })).toBe(true);
+
   const buyer = await pageAs(browser, "buyer"), guest = await newPage(browser);
   for (const page of [buyer, guest]) {
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto(`/ads/${ads.open}?slot=private-query`);
     await expect(page.getByRole("link", { name: /^Share on Facebook/ })).toHaveAttribute("href", facebookPostUrl(ads.open));
-    await expect(page.getByRole("button", { name: "Choose Facebook communities", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Share to Facebook communities", exact: true })).toHaveCount(0);
+    await expect(page.getByTestId("facebook-community-card")).toHaveCount(0);
     await page.context().route("https://www.facebook.com/**", route => route.fulfill({ contentType: "text/html", body: "<h1>Facebook composer</h1>" }));
     const opened = page.waitForEvent("popup"); await page.getByRole("link", { name: /^Share on Facebook/ }).click();
     const popup = await opened; await popup.waitForLoadState(); expect(popup.url()).toBe(facebookPostUrl(ads.open)); await popup.close();
@@ -59,7 +68,8 @@ test("Available listings share directly for sellers and visitors; unavailable li
   for (const page of [seller, buyer, guest]) {
     await page.goto(`/ads/${ads.dated}`);
     await expect(page.getByRole("link", { name: /^Share on Facebook/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Choose Facebook communities", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Share to Facebook communities", exact: true })).toHaveCount(0);
+    await expect(page.getByTestId("facebook-community-card")).toHaveCount(0);
   }
   expect((await seller.request.post(`/api/ads/${ads.dated}/complete`)).status()).toBe(200);
   const completed = await request.get(`/ads/${ads.dated}`, { headers: { "user-agent": "facebookexternalhit/1.1" } });
@@ -107,7 +117,7 @@ test("Sellers save groups across reloads and listings, open them and remove them
   await dialog.getByLabel("Facebook Group URL", { exact: true }).fill("https://m.facebook.com/groups/vancouver.neighbours/?ref=share");
   await dialog.getByRole("button", { name: "Save group", exact: true }).click();
   await expect(dialog.getByRole("status").filter({ hasText: "Group saved." })).toBeVisible();
-  await seller.reload(); await seller.getByRole("button", { name: "Choose Facebook communities", exact: true }).click();
+  await seller.reload(); await seller.getByRole("button", { name: "Share to Facebook communities", exact: true }).click();
   await expect(modal(seller).getByRole("listitem").filter({ hasText: "Vancouver neighbours" })).toContainText("Vancouver neighbours");
   await modal(seller).getByRole("button", { name: "Close", exact: true }).click();
   await openShare(seller, ads.ad2);
@@ -119,7 +129,7 @@ test("Sellers save groups across reloads and listings, open them and remove them
   await expect(modal(seller)).toBeVisible();
   await modal(seller).getByRole("button", { name: "Remove Vancouver neighbours", exact: true }).click();
   await expect(modal(seller).getByRole("status").filter({ hasText: "Group removed." })).toBeVisible();
-  await seller.reload(); await seller.getByRole("button", { name: "Choose Facebook communities", exact: true }).click();
+  await seller.reload(); await seller.getByRole("button", { name: "Share to Facebook communities", exact: true }).click();
   await expect(modal(seller)).toContainText("No saved groups yet.");
   expect(await seller.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -207,7 +217,7 @@ test("Community checkboxes remember defaults across listings, survive errors and
   const checkbox = (name: string) => dialog.getByRole("checkbox", { name: `Share to ${name} by default`, exact: true });
   for (const name of names) { await expect(checkbox(name)).not.toBeChecked(); await checkbox(name).check(); await expect(dialog.getByRole("status").filter({ hasText: "Community selection saved." })).toBeVisible(); }
   await expect(dialog.getByRole("heading", { name: "Share to selected communities (2)", exact: true })).toBeVisible();
-  await seller.reload(); await seller.getByRole("button", { name: "Choose Facebook communities", exact: true }).click();
+  await seller.reload(); await seller.getByRole("button", { name: "Share to Facebook communities", exact: true }).click();
   dialog = modal(seller); for (const name of names) await expect(checkbox(name)).toBeChecked();
   await dialog.getByRole("button", { name: "Close", exact: true }).click(); dialog = await openShare(seller, ads.ad2);
   for (const name of names) await expect(checkbox(name)).toBeChecked();
@@ -240,7 +250,7 @@ test("Vancouver suggestions can be selected, remembered privately and removed ba
   const saved = (await (await seller.request.get("/api/facebook-groups")).json()).groups;
   expect(saved).toHaveLength(1); expect(saved[0].url).toBe(first.url); expect(saved[0].isSelected).toBe(true);
   const other = await pageAs(browser, "buyer"); expect((await (await other.request.get("/api/facebook-groups")).json()).groups).toEqual([]);
-  await seller.reload(); await seller.getByRole("button", { name: "Choose Facebook communities", exact: true }).click();
+  await seller.reload(); await seller.getByRole("button", { name: "Share to Facebook communities", exact: true }).click();
   await expect(modal(seller).getByRole("checkbox", { name: checkboxName, exact: true })).toBeChecked();
   await modal(seller).getByRole("button", { name: `Remove ${first.name}`, exact: true }).click();
   await expect(modal(seller).getByRole("status").filter({ hasText: "Group removed from your saved choices." })).toBeVisible();

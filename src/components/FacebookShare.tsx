@@ -1,9 +1,13 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent } from "react";
+import { ChevronRightIcon, UsersIcon } from "@heroicons/react/24/outline";
+import { trackFacebookShare } from "@/lib/facebook-share-tracking";
 import { FacebookShareLink } from "./FacebookShareLink";
 import { facebookCommunityOptions, facebookGroupInput, type FacebookCommunityOption, type SavedFacebookGroup } from "@/lib/facebook-groups";
 import { facebookGroupPost, type FacebookListing } from "@/lib/facebook-post";
+
+const suggestedCommunityCount = facebookCommunityOptions([]).length;
 
 async function groupsRequest(method = "GET", body?: unknown) {
   const response = await fetch("/api/facebook-groups", {
@@ -15,7 +19,7 @@ async function groupsRequest(method = "GET", body?: unknown) {
   return data;
 }
 
-export function FacebookShare(listing: FacebookListing) {
+export function FacebookShare({ prominent = false, ...listing }: FacebookListing & { prominent?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const postInput = useRef<HTMLTextAreaElement>(null);
   const version = useRef(0);
@@ -54,6 +58,7 @@ export function FacebookShare(listing: FacebookListing) {
   }
 
   function open() {
+    trackFacebookShare(listing.adUrl);
     setCopyState("idle");
     setGroups([]);
     setPendingSelection(null);
@@ -149,11 +154,30 @@ export function FacebookShare(listing: FacebookListing) {
 
   if (listing.status !== "ACTIVE") return null;
 
-  return <div className="mt-2">
-    <FacebookShareLink adUrl={listing.adUrl} post={post} />
-    <button data-observe="FacebookShare" data-observe-target="FacebookShare.open.1"
-      type="button" onClick={open} aria-haspopup="dialog" aria-controls={`${id}-dialog`}
-      className="min-h-11 w-full py-2 text-sm font-semibold text-brand-blue underline underline-offset-4">Choose Facebook communities</button>
+  return <div className={prominent ? "mt-6" : "mt-2"}>
+    {prominent ? <section data-testid="facebook-community-card" aria-labelledby={`${id}-card-title`}
+      className="rounded-[var(--radius-card)] border border-brand-navy/25 bg-brand-tint/50 p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-btn)] bg-brand-tint text-brand-navy"><UsersIcon className="h-5 w-5" aria-hidden="true" /></span>
+        <div className="min-w-0">
+          <h2 id={`${id}-card-title`} className="text-xl font-extrabold leading-tight text-brand-navy">Find your item’s next neighbour.</h2>
+          <p className="mt-2 text-sm leading-relaxed text-brand-navy/80">Share to your local Facebook communities. Your post is already prepared.</p>
+        </div>
+      </div>
+      <button data-observe="FacebookShare" data-observe-target="FacebookShare.open.1" type="button" onClick={open}
+        aria-haspopup="dialog" aria-controls={`${id}-dialog`}
+        className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-[var(--radius-btn)] bg-brand-pink px-3 py-4 text-sm font-bold text-on-cta sm:text-base">
+        <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden="true"><path fill="currentColor" d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99A10 10 0 0 0 22 12Z" /></svg>
+        <span className="min-w-0 flex-1 text-center">Share to Facebook communities</span><ChevronRightIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </button>
+      {suggestedCommunityCount > 0 && <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs text-brand-navy/80"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-navy" />{suggestedCommunityCount} suggested communities</p>}
+      <div className="mt-1"><FacebookShareLink adUrl={listing.adUrl} post={post} textLink /></div>
+    </section> : <>
+      <FacebookShareLink adUrl={listing.adUrl} post={post} />
+      <button data-observe="FacebookShare" data-observe-target="FacebookShare.open.1"
+        type="button" onClick={open} aria-haspopup="dialog" aria-controls={`${id}-dialog`}
+        className="min-h-11 w-full py-2 text-sm font-semibold text-brand-blue underline underline-offset-4">Choose Facebook communities</button>
+    </>}
     <dialog ref={dialog} id={`${id}-dialog`} aria-labelledby={`${id}-heading`} onClose={() => { version.current++; }}
       className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-[var(--radius-card)] border border-brand-border bg-white p-4 text-foreground shadow-xl backdrop:bg-black/50 sm:p-5">
       <div className="flex items-start justify-between gap-3">

@@ -126,6 +126,8 @@ export default async function AdDetailPage({
 
         <p className="mt-4 whitespace-pre-line text-neutral-700">{ad.description}</p>
 
+        {isPoster && !ad.isPaused && ad.status === "ACTIVE" && <FacebookShare prominent title={ad.title} description={ad.description} price={ad.price} publicArea={ad.publicArea} status={ad.status} adUrl={publicListingUrl(ad.id, appUrl())} />}
+
         {isPoster && (ad.status === "ACTIVE" || ad.status === "CLAIMED") && (
           <SellerTimesSection key={`${ad.id}:${ad.status}`} adId={ad.id} timeSlots={ad.status === "CLAIMED" ? offered : upcoming} contentVersion={ad.contentVersion} booked={ad.status === "CLAIMED"} bookedSlot={ad.claimedSlot} />
         )}
@@ -274,9 +276,7 @@ export default async function AdDetailPage({
           </div>
         )}
         {isPoster && <SellerAdActions ad={ad} />}
-        {!ad.isPaused && ad.status === "ACTIVE" && (isPoster
-          ? <FacebookShare title={ad.title} description={ad.description} price={ad.price} publicArea={ad.publicArea} status={ad.status} adUrl={publicListingUrl(ad.id, appUrl())} />
-          : <div className="mt-4"><FacebookShareLink adUrl={publicListingUrl(ad.id, appUrl())} post={facebookGroupPost({ title: ad.title, description: ad.description, price: ad.price, publicArea: ad.publicArea, status: ad.status, adUrl: publicListingUrl(ad.id, appUrl()) })} /></div>)}
+        {!isPoster && !ad.isPaused && ad.status === "ACTIVE" && <div className="mt-4"><FacebookShareLink adUrl={publicListingUrl(ad.id, appUrl())} post={facebookGroupPost({ title: ad.title, description: ad.description, price: ad.price, publicArea: ad.publicArea, status: ad.status, adUrl: publicListingUrl(ad.id, appUrl()) })} /></div>}
 
         <div role="group" aria-label="Item size" className="mt-4 grid grid-cols-4 gap-2">
           {SIZES.map((size) => (

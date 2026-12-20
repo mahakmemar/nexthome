@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { facebookShareUrl } from "@/lib/facebook-share";
 import { trackFacebookShare } from "@/lib/facebook-share-tracking";
 
-export function FacebookShareLink({ adUrl, post, secondary = false }: { adUrl: string; post: string; secondary?: boolean }) {
+export function FacebookShareLink({ adUrl, post, secondary = false, textLink = false }: { adUrl: string; post: string; secondary?: boolean; textLink?: boolean }) {
   const id = useId();
   const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   async function copyPost() {
@@ -15,10 +15,10 @@ export function FacebookShareLink({ adUrl, post, secondary = false }: { adUrl: s
     <a data-observe="FacebookShare" data-observe-target="FacebookShare.facebook.4"
       href={facebookShareUrl(adUrl)} target="_blank" rel="noopener noreferrer"
       onClick={() => { trackFacebookShare(adUrl); void copyPost(); }}
-      className={`flex min-h-12 items-center justify-center rounded-[var(--radius-btn)] px-3 py-3 text-center text-sm font-semibold ${secondary ? "border border-brand-blue text-brand-blue" : "bg-brand-pink font-bold text-on-cta"}`}>
-      {secondary ? "Open Facebook post" : "Share on Facebook"}<span className="sr-only"> (opens in a new tab)</span>
+      className={textLink ? "flex min-h-11 items-center justify-center px-2 py-2 text-center text-xs font-medium text-brand-blue underline underline-offset-4" : `flex min-h-12 items-center justify-center rounded-[var(--radius-btn)] px-3 py-3 text-center text-sm font-semibold ${secondary ? "border border-brand-blue text-brand-blue" : "bg-brand-pink font-bold text-on-cta"}`}>
+      {textLink ? "Share a Facebook post instead" : secondary ? "Open Facebook post" : "Share on Facebook"}<span className="sr-only"> (opens in a new tab)</span>
     </a>
-    {!secondary && copyState === "idle" && <p className="mt-2 text-xs text-neutral-600">Copies the item details and pickup link for you to paste into Facebook.</p>}
+    {!secondary && !textLink && copyState === "idle" && <p className="mt-2 text-xs text-neutral-600">Copies the item details and pickup link for you to paste into Facebook.</p>}
     {copyState === "copied" && <p role="status" className="mt-2 text-sm text-brand-green">Post copied. Paste it into your Facebook post.</p>}
     {copyState === "manual" && (secondary
       ? <p role="status" className="mt-2 text-sm text-neutral-600">Copying was blocked. Copy the post above and paste it into Facebook.</p>
