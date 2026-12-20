@@ -190,10 +190,9 @@ export function FacebookShare({ prominent = false, ...listing }: FacebookListing
       <textarea ref={postInput} data-observe="FacebookShare" data-observe-target="FacebookShare.select.3"
         id={`${id}-post`} readOnly rows={8} value={post} onClick={event => event.currentTarget.select()}
         className="w-full rounded-[var(--radius-btn)] border border-brand-border px-3 py-3 text-sm leading-relaxed" />
-      <div className="mt-3 grid grid-cols-2 gap-3">
+      <div className="mt-3">
         <button data-observe="FacebookShare" data-observe-target="FacebookShare.copy.2" type="button" onClick={() => void copyPost()}
-          className="min-h-12 rounded-[var(--radius-btn)] bg-brand-pink px-3 py-3 text-sm font-bold text-on-cta">Copy post</button>
-        <FacebookShareLink adUrl={listing.adUrl} post={post} secondary />
+          className="min-h-12 w-full rounded-[var(--radius-btn)] bg-brand-pink px-3 py-3 text-sm font-bold text-on-cta">Copy post</button>
       </div>
       {copyState === "copied" && <p role="status" className="mt-2 text-sm text-brand-green">Post copied.</p>}
       {copyState === "manual" && <p role="status" className="mt-2 text-sm text-neutral-600">Clipboard isn&apos;t available. Select the post above and copy it manually.</p>}

@@ -40,7 +40,7 @@ test("Available listings share directly for sellers and visitors; unavailable li
   await seller.goto("/my-ads");
   await expect(seller.getByRole("link", { name: /^Share on Facebook/ })).toHaveCount(1);
   const dialog = await openShare(seller, ads.open);
-  await expect(dialog.getByRole("link", { name: /^Open Facebook/ })).toHaveAttribute("href", facebookPostUrl(ads.open));
+  await expect(dialog.getByRole("link", { name: /^Open Facebook/ })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await expect(seller.getByRole("button", { name: "Share to Facebook communities", exact: true })).toBeFocused();
   const card = seller.getByTestId("facebook-community-card");
@@ -178,18 +178,21 @@ test("Clipboard failure and unavailable group storage still allow manual sharing
   await dialog.getByRole("button", { name: "Copy post", exact: true }).click();
   await expect(dialog.getByRole("status").filter({ hasText: "Clipboard isn't available" })).toBeVisible();
   await expect(dialog.getByLabel("Your Facebook post", { exact: true })).toHaveAttribute("readonly", "");
-  await expect(dialog.getByRole("link", { name: /^Open Facebook/ })).toHaveAttribute("href", facebookPostUrl(ads.open));
+  await expect(dialog.getByRole("link", { name: /^Open Facebook/ })).toHaveCount(0);
   await seller.unroute("**/api/facebook-groups"); await dialog.getByRole("button", { name: "Try again", exact: true }).click();
   await expect(dialog).toContainText("No saved groups yet.");
 });
 
-test("Open Facebook opens the listing post composer in a new tab without publishing", async ({ browser, request }) => {
+test("Regular Facebook sharing remains outside the community modal", async ({ browser, request }) => {
   const { ads } = await loadScenario(request, "booked-ads"); const seller = await pageAs(browser, "poster");
   await seller.context().route("https://www.facebook.com/**", route => route.fulfill({ contentType: "text/html", body: "<h1>Facebook</h1>" }));
-  const dialog = await openShare(seller, ads.open); const opened = seller.waitForEvent("popup");
-  await dialog.getByRole("link", { name: /^Open Facebook/ }).click(); const popup = await opened;
-  await popup.waitForLoadState(); expect(popup.url()).toBe(facebookPostUrl(ads.open)); const shared = new URL(popup.url()); expect([...shared.searchParams.keys()]).toEqual(["u"]); expect(shared.searchParams.get("u")).toBe(`${BASE_URL}/ads/${ads.open}`); await popup.close(); await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("status").filter({ hasText: "Post copied. Paste it into your Facebook post." })).toBeVisible();
+  const dialog = await openShare(seller, ads.open);
+  await expect(dialog.getByRole("link", { name: /^Open Facebook/ })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  const opened = seller.waitForEvent("popup");
+  await seller.getByRole("link", { name: /^Share a Facebook post instead/ }).click(); const popup = await opened;
+  await popup.waitForLoadState(); expect(popup.url()).toBe(facebookPostUrl(ads.open)); const shared = new URL(popup.url()); expect([...shared.searchParams.keys()]).toEqual(["u"]); expect(shared.searchParams.get("u")).toBe(`${BASE_URL}/ads/${ads.open}`); await popup.close(); await expect(dialog).not.toBeVisible();
+  await expect(seller.getByRole("status").filter({ hasText: "Post copied. Paste it into your Facebook post." })).toBeVisible();
 });
 
 
