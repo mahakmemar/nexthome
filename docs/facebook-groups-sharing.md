@@ -6,7 +6,9 @@ The regular Facebook action copies the prepared post and opens Facebook's share 
 
 The modal builds a post from the listing title, public pickup area, description (up to 280 Unicode characters), existing CAD price label or Free, pickup call to action and actual configured listing URL. Only `publicArea` is shared; an exact address, door code, access instructions and buyer details are never supplied to the formatter. Legacy listings without a public area say Local pickup. The textarea stays selectable if clipboard permission is unavailable.
 
-**Copy post** reports clipboard success only and spans the modal width. The modal contains prepared text, community choices and saved-group shortcuts; it has no generic Open Facebook post action. The smaller regular Facebook link outside the modal opens Facebook’s share composer with the actual listing URL attached (`https://www.facebook.com/sharer/sharer.php?u=<encoded-listing-url>`). Sellers paste the copied post into Facebook’s message field; the message is not prefilled through URL parameters. Community shortcuts open the chosen group. Sellers select a group, paste and publish manually. There is no Meta API, automatic posting, Facebook authorization, browser extension or publishing automation.
+The modal has two numbered steps: **1 Copy post** shows a compact listing excerpt with **View full post** and an outlined **Copy post** button; **2 Select communities** shows remembered checkboxes. **Manage** reveals Open Group, Remove and Add group controls. The fixed footer contains the main **Continue to Facebook** action. It becomes available after copying (or explicitly confirming manual copying) and selecting at least one successfully saved community. Each click opens one selected group; the button then advances to **Next community**. Sellers paste and publish manually, then return for the next group. The header and footer stay visible while the body scrolls on small screens.
+
+Clipboard failure expands and selects the complete post and offers **I've copied the post** to continue after manual copying. Reopening waits for outstanding preference saves before reloading choices. Each listing requires its own copy step. The modal has no generic Open Facebook post action. The regular Facebook link outside it retains the share composer with the canonical listing URL. There is no Meta API, automatic posting, Facebook authorization, browser extension or publishing automation.
 
 ## Storage and migration
 
@@ -43,7 +45,7 @@ No additional migration or environment setup is needed for public previews, fall
 
 ## Remembered community selections
 
-**Choose Facebook communities** opens checkboxes for curated Vancouver suggestions and the user's saved groups. Checking a suggestion saves it privately to that account. Checked choices are remembered across reloads, listings and devices. Unchecking keeps a saved group but excludes it from the sharing list. Removing a saved suggestion returns it to its unchecked suggested state. Nothing posts automatically: the selected-community shortcuts copy the prepared post and open one group per click so the seller can paste and publish on Facebook.
+**Choose Facebook communities** opens checkboxes for curated Vancouver suggestions and the user's saved groups. Checking a suggestion saves it privately to that account. Checked choices are remembered across reloads, listings and devices. Unchecking keeps a saved group but excludes it from the sharing list. Removing a saved suggestion returns it to its unchecked suggested state. Nothing posts automatically: the footer opens one selected group per click after the seller copies the prepared post so the seller can paste and publish on Facebook.
 
 `FacebookGroup.isSelected` defaults to false, preserving existing favourites without selecting them on the user's behalf. Apply migration `20261219020000_facebook_group_selection` with the same Prisma generate/migrate commands above. PATCH `/api/facebook-groups` accepts exactly `{id,isSelected}` and enforces session ownership, same-origin JSON, strict boolean input, private/no-store responses, and indistinguishable missing/foreign IDs.
 
@@ -51,3 +53,5 @@ The public suggestion catalogue is `src/content/facebook-communities.ts`; it con
 
 
 Option A uses the existing brand colours, display font, component patterns and community dialog. The suggestion count comes from the curated catalogue, with no claim that users belong to those groups. The card appears only for the seller's available, unpaused listing. Community-selector clicks and regular Facebook-share clicks reuse the existing analytics helper and observability controls; opening an interface is never reported as successful publication. No additional migration, configuration or dependency is required for this layout.
+
+The numbered modal redesign requires no additional migration, configuration or dependencies. Browser coverage includes sequential popup URLs, copy prerequisites, manual-copy confirmation, mobile footer visibility and reopening during preference saves.
