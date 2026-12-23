@@ -15,7 +15,7 @@ import { getSessionUser } from "@/lib/session";
 import { releaseMissedPickups } from "@/lib/auto-release";
 import { canSayOnTheWay, isSlotInPast, onTheWayWindow, parseSlots, slotLabel, sortSlots } from "@/lib/slots";
 import { getRules } from "@/lib/rules";
-import { ArrowRightIcon, ArrowUpRightIcon, CalendarDaysIcon, CheckIcon } from "@heroicons/react/24/outline";
+import { ArrowRightIcon, ArrowUpRightIcon, CalendarDaysIcon, CheckIcon, PlayCircleIcon } from "@heroicons/react/24/outline";
 import { currentTime } from "@/lib/now";
 import { TagMark } from "@/components/TagMark";
 import { adForViewer, approximatePickupPoint, PICKUP_AREA_GRID } from "@/lib/pickup-privacy";
@@ -123,6 +123,10 @@ export default async function HomePage({
           <p className="text-[10px] font-bold tracking-[0.12em] text-brand-green uppercase">Good things, right next door.</p>
           <h1 className="mt-3 font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-brand-navy desktop:text-5xl">You list it.<br />They book it.<br /><span className="text-brand-green">Pickup made easy.</span></h1>
           <p className="mt-4 max-w-lg text-xs leading-[1.7] text-neutral-600 desktop:text-sm">Sell, give away, or find your next favourite. Less messaging. Less chasing.</p>
+          <a data-observe="HomeHeader" data-observe-target="HomeHeader.promo.3" href="/promo.html" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-brand-border px-4 py-2 text-sm font-semibold text-brand-navy transition-colors hover:bg-brand-tint focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-navy">
+            <PlayCircleIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
+            Watch how it works
+          </a>
           {viewer ? <p className="mt-4 text-sm font-semibold text-brand-navy">Hello {viewer.name}</p> : <p data-testid="home-auth-links" className="mt-4 text-sm">
             <Link data-observe="navigation" data-observe-target="navigation.navigate.12" href="/login" className="inline-flex min-h-11 items-center font-semibold text-brand-navy underline underline-offset-4">Log in or sign up</Link>
           </p>}
