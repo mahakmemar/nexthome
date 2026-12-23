@@ -19,7 +19,35 @@ export function AdminWelcomeInvites({ invites }: { invites: Invite[] }) {
   const [error, setError] = useState("");
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
+  const [suggestions, setSuggestions] = useState<Record<string, "working" | "done" | "failed">>({});
   function edit(index: number, patch: Partial<PreparedAd>) { setItems(old => old.map((item, i) => i === index ? { ...item, ...patch } : item)); setUrl(""); }
+  async function suggest(photos: string[]) {
+    const key = photos[0];
+    setSuggestions(old => ({ ...old, [key]: "working" }));
+    try {
+      const response = await fetch("/api/ads/describe", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photos }), signal: AbortSignal.timeout(30_000),
+      });
+      if (!response.ok) throw new Error("Suggestion unavailable");
+      const result = await response.json();
+      if (typeof result.title !== "string" || !result.title.trim()
+        || typeof result.description !== "string" || !result.description.trim()) throw new Error("Incomplete suggestion");
+      setItems(old => old.map(item => item.photos[0] === key ? {
+        ...item,
+        title: item.title.trim() ? item.title : result.title.trim().slice(0, 25),
+        description: item.description.trim() ? item.description : result.description.trim().slice(0, 1000),
+      } : item));
+      setSuggestions(old => ({ ...old, [key]: "done" }));
+    } catch {
+      setSuggestions(old => ({ ...old, [key]: "failed" }));
+    }
+  }
+  async function retry(photos: string[]) {
+    setBusy(true); setUrl("");
+    try { await suggest(photos); }
+    finally { setBusy(false); }
+  }
   async function upload(files: FileList | null, index?: number) {
     if (!files?.length) return;
     setBusy(true); setError(""); setUrl("");
@@ -30,8 +58,10 @@ export function AdminWelcomeInvites({ invites }: { invites: Invite[] }) {
         const form = new FormData(); form.set("file", file);
         const response = await fetch("/api/uploads", { method: "POST", body: form });
         const body = await response.json(); if (!response.ok) throw new Error(body.error);
-        if (index === undefined) setItems(old => [...old, { title: "", description: "", photos: [body.url], ...location, publicArea: location.publicArea ?? "", size: "M", price: 0, priceMode: "charge" }]);
-        else setItems(old => old.map((item, i) => i === index ? { ...item, photos: [...item.photos, body.url] } : item));
+        if (index === undefined) {
+          setItems(old => [...old, { title: "", description: "", photos: [body.url], ...location, publicArea: location.publicArea ?? "", size: "M", price: 0, priceMode: "charge" }]);
+          await suggest([body.url]);
+        } else setItems(old => old.map((item, i) => i === index ? { ...item, photos: [...item.photos, body.url] } : item));
       }
     } catch (error) { setError(error instanceof Error ? error.message : "Couldn't upload the photos. Try again."); }
     finally { setBusy(false); }
@@ -60,7 +90,13 @@ export function AdminWelcomeInvites({ invites }: { invites: Invite[] }) {
         <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm font-semibold">Guest name<input data-observe="AdminWelcomeInvites" data-observe-target="AdminWelcomeInvites.edit.2" className={field} value={name} onChange={e => { setName(e.target.value); setUrl(""); }} required maxLength={100} /></label><label className="text-sm font-semibold">Guest email (optional)<input data-observe="AdminWelcomeInvites" data-observe-target="AdminWelcomeInvites.edit.2" className={field} type="email" value={email} onChange={e => { setEmail(e.target.value); setUrl(""); }} /></label></div>
         <section className="rounded-2xl border border-brand-border bg-white p-4"><h2 className="mb-3 font-bold">Shared pickup location</h2><AddressAutocomplete {...location} onChange={value => { setLocation(value); setUrl(""); }} /></section>
         <label className="block rounded-xl border border-dashed border-brand-border p-4 text-sm font-semibold">Add items (one photo per item to start, up to 10 ads)<input data-observe="AdminWelcomeInvites" data-observe-target="AdminWelcomeInvites.upload.3" className="mt-2 block w-full text-sm" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e => { void upload(e.target.files); e.target.value = ""; }} /></label>
+        <p className="text-sm text-neutral-600">Upload a photo to automatically fill in the item’s title and description. Review and edit them before creating the welcome link.</p>
         {items.map((item, index) => <section key={index} className="space-y-3 rounded-2xl border border-brand-border bg-white p-4"><h2 className="font-bold">Ad {index + 1}</h2><div className="flex gap-2 overflow-x-auto">{item.photos.map(photo => <Image key={photo} src={photo} alt={`Item ${index + 1}`} width={120} height={100} className="h-24 w-28 rounded-xl object-cover" />)}</div>
+          <div role="status" aria-live="polite" className="text-sm text-neutral-600">
+            {suggestions[item.photos[0]] === "working" && "Filling in the title and description from your photo…"}
+            {suggestions[item.photos[0]] === "done" && "Title and description filled in from your photo. You can edit both below."}
+            {suggestions[item.photos[0]] === "failed" && <>We couldn’t fill in the details from this photo. Write them below or <button data-observe="AdminWelcomeInvites" data-observe-target="AdminWelcomeInvites.suggest.7" type="button" className="min-h-11 px-2 font-semibold text-brand-navy underline" onClick={() => void retry(item.photos)}>Try again</button>.</>}
+          </div>
           <label className="block text-sm">Title<input data-observe="AdminWelcomeInvites" data-observe-target="AdminWelcomeInvites.edit.2" className={field} value={item.title} maxLength={25} required onChange={e => edit(index, { title: e.target.value })} /></label>
           <label className="block text-sm">Description<textarea data-observe="AdminWelcomeInvites" data-observe-target="AdminWelcomeInvites.edit.2" className={field} value={item.description} maxLength={1000} rows={4} onChange={e => edit(index, { description: e.target.value })} /></label>
           <div className="grid grid-cols-2 gap-3"><label className="text-sm">Price (0 = free)<input data-observe="AdminWelcomeInvites" data-observe-target="AdminWelcomeInvites.edit.2" className={field} type="number" min={0} max={1000000} step="0.01" value={item.price} onChange={e => edit(index, { price: Number(e.target.value) })} required /></label><label className="text-sm">Size<select data-observe="AdminWelcomeInvites" data-observe-target="AdminWelcomeInvites.edit.2" className={field} value={item.size} onChange={e => edit(index, { size: e.target.value as PreparedAd["size"] })}>{["S", "M", "L", "XL"].map(size => <option key={size}>{size}</option>)}</select></label></div>
