@@ -74,7 +74,7 @@ export function DetailsStep({
             {status === "failed" && "We couldn't fill in the details from your photo. Try again or write them yourself."}
           </span>
           {status === "failed" && (!title.trim() || !description.trim()) && (
-            <button type="button" onClick={() => void suggest()} className="min-h-11 shrink-0 px-2 font-semibold text-brand-navy underline underline-offset-2">
+            <button data-observe="DetailsStep" data-observe-target="DetailsStep.click.1" type="button" onClick={() => void suggest()} className="min-h-11 shrink-0 px-2 font-semibold text-brand-navy underline underline-offset-2">
               Try again
             </button>
           )}
