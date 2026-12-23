@@ -97,6 +97,9 @@ export function PhotosStep({
       <p className="mb-1 text-center text-sm text-neutral-500">
         {oneItemPerPhoto ? "Each photo creates a separate ad for one item. Add one photo per item. Don’t add multiple views of the same item here." : "Add photos of one item. All photos will appear in the same ad. Take one now or choose from your files."}
       </p>
+      <p className="mb-3 text-center text-sm text-neutral-600">
+        We’ll automatically fill in {oneItemPerPhoto ? "each item’s" : "your item’s"} title and description from {oneItemPerPhoto ? "its photo" : "your photos"}. You can edit them before publishing.
+      </p>
       <p
         aria-live="polite"
         className={`mb-4 text-center text-sm font-medium ${full ? "text-brand-pink-dark" : "text-neutral-700"}`}

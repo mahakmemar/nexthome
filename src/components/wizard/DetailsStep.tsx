@@ -40,9 +40,13 @@ export function DetailsStep({
       });
       if (!res.ok) throw new Error("no suggestion");
       const suggestion = await res.json();
+      if (typeof suggestion.title !== "string" || !suggestion.title.trim()
+        || typeof suggestion.description !== "string" || !suggestion.description.trim()) {
+        throw new Error("incomplete suggestion");
+      }
       const patch: Partial<WizardData> = {};
-      if (!typed.current.title.trim()) patch.title = String(suggestion.title).slice(0, 25);
-      if (!typed.current.description.trim()) patch.description = String(suggestion.description).slice(0, 1000);
+      if (!typed.current.title.trim()) patch.title = suggestion.title.trim().slice(0, 25);
+      if (!typed.current.description.trim()) patch.description = suggestion.description.trim().slice(0, 1000);
       onChange(patch);
       setStatus("done");
     } catch {
@@ -50,10 +54,10 @@ export function DetailsStep({
     }
   }
 
-  // On arriving with a photo and nothing written yet, propose the name and description once.
+  // Fill either missing field, including a partly completed saved draft.
   // Anything the person has already typed (or coming back to this step) is left alone.
   useEffect(() => {
-    if (asked.current || photos.length === 0 || title || description) return;
+    if (asked.current || photos.length === 0 || (title.trim() && description.trim())) return;
     asked.current = true;
     void suggest();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -65,10 +69,15 @@ export function DetailsStep({
         <div aria-live="polite" data-testid="suggestion-status" className="mb-5 flex items-center gap-2 rounded-[var(--radius-btn)] bg-brand-tint px-3 py-2 text-sm text-foreground">
           <SparklesIcon className="h-4 w-4 flex-none text-brand-navy" />
           <span className="flex-1">
-            {status === "working" && "Writing a suggestion from your photo..."}
+            {status === "working" && "Filling in your title and description from your photo..."}
             {status === "done" && "Suggested from your photo. Change anything you like."}
-            {status === "failed" && "We couldn't write a suggestion this time. You can write it yourself."}
+            {status === "failed" && "We couldn't fill in the details from your photo. Try again or write them yourself."}
           </span>
+          {status === "failed" && (!title.trim() || !description.trim()) && (
+            <button type="button" onClick={() => void suggest()} className="min-h-11 shrink-0 px-2 font-semibold text-brand-navy underline underline-offset-2">
+              Try again
+            </button>
+          )}
         </div>
       )}
 
@@ -79,7 +88,10 @@ export function DetailsStep({
       <input data-observe="DetailsStep" data-observe-target="DetailsStep.change.1"
         value={title}
         maxLength={25}
-        onChange={(e) => onChange({ title: e.target.value })}
+        onChange={(e) => {
+          typed.current.title = e.target.value;
+          onChange({ title: e.target.value });
+        }}
         placeholder="E.g. cardboards, empty bottles, broken chair, etc."
         className="mb-5 w-full rounded-[var(--radius-btn)] border border-brand-border px-4 py-3 outline-none focus:border-brand-blue"
       />
@@ -91,7 +103,10 @@ export function DetailsStep({
       <textarea data-observe="DetailsStep" data-observe-target="DetailsStep.change.2"
         value={description}
         maxLength={1000}
-        onChange={(e) => onChange({ description: e.target.value })}
+        onChange={(e) => {
+          typed.current.description = e.target.value;
+          onChange({ description: e.target.value });
+        }}
         placeholder="Add important information, e.g. measurements, weight, and whether it fits in a regular car or if a van or trailer is needed."
         rows={4}
         className="mb-6 w-full rounded-[var(--radius-btn)] border border-brand-border px-4 py-3 outline-none focus:border-brand-blue"
