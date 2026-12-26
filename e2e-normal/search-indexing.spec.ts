@@ -13,13 +13,13 @@ test("non-search UI pages and their redirects carry noindex without covering pub
   }
 });
 
-test("old category URLs return permanent redirects while preserving search and location", async ({ request }) => {
+test("old category URLs return permanent redirects while preserving search and location", async ({ request, baseURL }) => {
   for (const path of ["/", "/ads"]) {
     for (const category of ["Furniture", "Electronics", "Clothes", "Other items", ""]) {
       const query = new URLSearchParams({ category, q: "oak chair", lat: "49.28", lon: "-123.12", place: "Vancouver" });
       const response = await request.get(`${path}?${query}`, { maxRedirects: 0 });
       expect(response.status()).toBe(308);
-      const target = new URL(response.headers().location);
+      const target = new URL(response.headers().location, baseURL);
       expect(target.pathname).toBe(path);
       expect(target.searchParams.has("category")).toBe(false);
       for (const name of ["q", "lat", "lon", "place"]) expect(target.searchParams.get(name)).toBe(query.get(name));
