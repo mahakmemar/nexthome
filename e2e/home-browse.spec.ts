@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { loadScenario, pageAs, postAd, setClock } from "./sim";
 
-test("home keeps only location search and All ads combines item, category and area filters @desktop", async ({ page, request }) => {
+test("home keeps only location search and All ads combines item and area search without category pages @desktop", async ({ page, request }) => {
   await loadScenario(request, "booked-ads");
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("You list it.");
@@ -25,12 +25,12 @@ test("home keeps only location search and All ads combines item, category and ar
   const results = page.getByRole("region", { name: "Ad results", exact: true });
   await expect(results.getByRole("link")).toHaveCount(1);
   await expect(results).toContainText("Free lamp (Ben, tomorrow 10:00)");
-  await page.getByRole("navigation", { name: "Item categories" }).getByRole("link", { name: "Furniture", exact: true }).click();
-  await expect(page).toHaveURL(/q=lamp&category=Furniture/);
+  await expect(page.getByRole("navigation", { name: "Item categories" })).toHaveCount(0);
+  await expect(page.locator('a[href*="category="]')).toHaveCount(0);
   await expect(results.getByRole("link")).toHaveCount(1);
   await page.getByPlaceholder("Search your area or address").fill("Victoria");
   await page.getByRole("button", { name: /Victoria/ }).first().click();
-  await expect(page).toHaveURL(/q=lamp&category=Furniture&lat=/);
+  await expect(page).toHaveURL(/q=lamp&lat=/);
   await expect(page.locator("body")).toContainText("No ads match these filters.");
   await page.getByRole("link", { name: "Clear filters", exact: true }).first().click();
   await expect(page).toHaveURL(/place=Victoria/);
@@ -59,7 +59,7 @@ test("pickup previews show the next offered time and completed items stay separa
   await expect(completed.getByRole("link", { name: /Free chair/ })).toContainText("Picked up");
 });
 
-test("new ads without an assigned category are included in Other items @desktop", async ({ browser, request }, info) => {
+test("legacy category links redirect to all ads including uncategorised items @desktop", async ({ browser, request }, info) => {
   await loadScenario(request, "empty");
   const seller = await pageAs(browser, "poster", info.project.use.viewport);
   const id = await postAd(seller, { title: "Unsorted lamp", timeSlots: ["2026-12-06@10-11"] });
@@ -71,5 +71,6 @@ test("new ads without an assigned category are included in Other items @desktop"
   } });
   expect(created.status()).toBe(201);
   await seller.goto("/ads?category=Other+items");
+  await expect(seller).toHaveURL(/\/ads$/);
   await expect(seller.getByRole("region", { name: "Ad results", exact: true }).getByRole("link", { name: /New unsorted item/ })).toBeVisible();
 });

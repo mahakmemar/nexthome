@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { NON_SEARCH_PAGE_ROOTS } from "./src/lib/search-indexing";
 
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -7,7 +8,10 @@ const nextConfig: NextConfig = {
   // The simulate scripts build into their own folder so they never clash with a running `npm run dev`.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   async headers() {
-    return [{ source: "/sw.js", headers: [
+    return [...NON_SEARCH_PAGE_ROOTS.map(path => ({
+      source: `${path}/:path*`,
+      headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+    })), { source: "/sw.js", headers: [
       { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
       { key: "Service-Worker-Allowed", value: "/" },
       { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },

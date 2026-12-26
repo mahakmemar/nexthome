@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { SEO_ORIGIN } from "@/lib/seo";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import {
@@ -21,6 +23,7 @@ import { TagMark } from "@/components/TagMark";
 import { adForViewer, approximatePickupPoint, PICKUP_AREA_GRID } from "@/lib/pickup-privacy";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { alternates: { canonical: `${SEO_ORIGIN}/` } };
 
 export default async function HomePage({
   searchParams,

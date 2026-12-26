@@ -16,7 +16,7 @@ type Suggestion = {
 
 type Coords = { latitude: number; longitude: number };
 
-export function LocationSearch({ initialPlace, compact = false, browseParams = {}, basePath = "/" }: { initialPlace?: string; compact?: boolean; browseParams?: { q?: string; category?: string }; basePath?: "/" | "/ads" }) {
+export function LocationSearch({ initialPlace, compact = false, browseParams = {}, basePath = "/" }: { initialPlace?: string; compact?: boolean; browseParams?: { q?: string }; basePath?: "/" | "/ads" }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialPlace ?? "");
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
